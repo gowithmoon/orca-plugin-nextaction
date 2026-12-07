@@ -235,10 +235,13 @@ Vitest 分三组（`vitest.config.ts`）：`logic`（`domain`、`application`、
 - 包管理：pnpm。所有依赖锁定精确版本，不使用 `^`、`~`。
 - TypeScript 7，开启 `strict`，并加上 `noUncheckedIndexedAccess`、`noImplicitOverride`、`noFallthroughCasesInSwitch`。
 - 构建用 Vite，测试用 Vitest，lint 和格式化用 Biome（ADR 0010）。
-- 提交信息遵循 Conventional Commits（`feat:`、`fix:`、`refactor:`、`test:`、`docs:`、`chore:`）。
+- 分支：从 main 切出 `<type>/<issue>-<slug>`，没有 Issue 时用 `<type>/<slug>`，`type` 与提交信息的前缀一致。有 Issue 的功能和修复在新分支上做，提 PR 后 squash 合并；文档、注释、小修补可以直接提交到 main。
+- 提交信息遵循 Conventional Commits：`<type>(<scope>): <中文简述>`，`type` 用 `feat`、`fix`、`refactor`、`test`、`docs`、`chore`；关联 Issue 时末尾写 `(#<编号>)`，squash 合并时 PR 标题用同一条提交信息。
+- 推送前：`pnpm install` 把 `core.hooksPath` 指向 `.githooks`。推分支时钩子跑类型检查、Biome、`rules` 测试和相对远端基线的改动测试；推 `v*` tag 时检查版本号、更新日志和 tag 是否在 main 上。钩子只是快检，完整检查仍以 CI 为准。
 - CI（GitHub Actions）在每次推送时运行：类型检查、Biome、Vitest、构建。
-- 发版：推送 `v<版本号>` tag 时，`release.yml` 检查 tag 与 `package.json` 的 `version` 一致，跑 `pnpm check`，把 `pnpm package` 的 zip 发到 GitHub Releases。插件市场的条目在 awesome-orcanote 的 `plugins.json` 里，`id` 是 `orca-plugin-nextaction`，与插件目录名相同。
+- 发版：先在 `CHANGELOG.md` 写新版本一节、升 `package.json` 的 `version` 并推到 main，再推 `v<版本号>` tag。`release.yml` 检查 tag 指向的提交在 main 上、tag 与 `version` 一致、`CHANGELOG.md` 有这一节且非空，跑 `pnpm check`，把 `pnpm package` 的 zip 发到 GitHub Releases。插件市场的条目在 awesome-orcanote 的 `plugins.json` 里，`id` 是 `orca-plugin-nextaction`，与插件目录名相同。
 - 本机测试：`pnpm deploy:local` 构建后把插件复制到 `ORCA_PLUGINS_DIR/orca-plugin-nextaction/`。`ORCA_PLUGINS_DIR` 写在仓库根目录的 `.env.local`（已被 git 忽略），例如 `ORCA_PLUGINS_DIR=/mnt/c/Users/<你>/Documents/orca/plugins`。复制后在 Orca 中停用再启用插件。
+- 回滚：已发布的 tag 和 Release 不删除、不移动。revert 出问题的提交，升修订版本号重新发版；旧版本可能读不懂新版本写入的数据，所以不靠让用户装回旧 zip 回滚。
 
 ## 7. 完成的定义
 

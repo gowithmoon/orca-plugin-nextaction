@@ -13,6 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          # The "tag is on main" check needs the history of main.
+          fetch-depth: 0
 
       # pnpm version comes from "packageManager" in package.json.
       - uses: pnpm/action-setup@v6.1.0
@@ -22,10 +25,7 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
 
-      - run: pnpm install --frozen-lockfile
-
-      # The tag must match package.json, or the zip name and the
-      # marketplace version would disagree with the tag.
+      # These checks fail fast, before installing dependencies.
       - name: Check tag matches package.json version
         run: |
           version=$(node -p "require('./package.json').version")
@@ -34,12 +34,28 @@ jobs:
             exit 1
           fi
 
-      # Fails when CHANGELOG.md has no section for this version.
-      - run: node scripts/release-notes.ts
+      - name: Check tag is on main
+        run: |
+          if ! git rev-parse --verify --quiet origin/main >/dev/null; then
+            echo "origin/main is not available"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "Tag $GITHUB_REF_NAME points at a commit that is not on main"
+            exit 1
+          fi
+
+      - name: Check CHANGELOG.md has this version
+        run: node scripts/release-notes.ts --check
+
+      - run: pnpm install --frozen-lockfile
 
       - run: pnpm check
 
       - run: pnpm package
+
+      - name: Write release notes
+        run: node scripts/release-notes.ts
 
       - name: Create GitHub Release
         env:

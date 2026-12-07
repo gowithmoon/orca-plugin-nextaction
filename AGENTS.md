@@ -9,7 +9,7 @@ Orca Note（虎鲸笔记）的 GTD 任务管理插件，插件标识 `orca-plugi
 | 文档 | 管什么 | 何时读 |
 |---|---|---|
 | `GLOSSARY.md` | 术语 | 每次。代码、文档、Issue、提交信息都用这里的词，_Avoid_ 列出的词不用 |
-| `docs/ARCHITECTURE.md` | 工程规矩：分层、目录、编码、Orca 行为约束、测试、完成的定义 | 写代码前 |
+| `docs/ARCHITECTURE.md` | 工程规矩：分层、目录、编码、分支与提交、Orca 行为约束、测试、完成的定义 | 写代码前 |
 | `docs/adr/` | 已做的决策及理由，文件名就是主题 | 改动碰到某个 ADR 的主题时 |
 | `docs/spikes/` | Orca 实际行为的实测结论，索引在 `README.md` | 依赖 Orca 文档没写清楚的行为时 |
 | GitHub Issue | 一项工作的需求 | 实施时以 Issue 为准 |
@@ -39,6 +39,7 @@ Orca Note（虎鲸笔记）的 GTD 任务管理插件，插件标识 `orca-plugi
 - 功能完成后跑 `pnpm check`（全量测试，含 `slow` 标签，再构建）。
 - TDD 只用于 `domain`、`application` 的业务规则。Orca 行为和界面由用户在 Orca 中手动验证：`pnpm build` 之后列出验证清单交给用户。
 - 代码审查的意见批判性地接受：只实现插件运行环境真正需要的东西。
+- 推送前钩子：`.githooks/pre-push` 由 `pnpm install` 自动安装。推分支时跑类型检查、Biome、`rules` 测试和改动测试；推 `v*` tag 时检查版本号、更新日志和 tag 是否在 main 上。钩子报错就修，不要用 `--no-verify` 绕过；只有用户明确要求跳过时才用。
 
 ## Orca API 资料
 

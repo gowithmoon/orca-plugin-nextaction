@@ -142,11 +142,31 @@ ORCA_PLUGINS_DIR=/path/to/Documents/orca/plugins
 
 Then run `pnpm deploy:local` to copy the build into the `orca-plugin-nextaction/` folder there.
 
+`pnpm install` points git's hooks at `.githooks`. A push runs the typecheck, Biome, `rules` tests and tests related to what changed since the remote tip; a `v*` tag push checks the version, changelog and that the tag is on main. CI still runs the full check; `git push --no-verify` skips the hook.
+
 ### Releasing a new version
 
 1. Add a section for the new version at the top of `CHANGELOG.md` (`## <version> - <date>`), grouped under 新功能 (features), 优化 (improvements), 问题修复 (fixes) and 其他 (other), skipping empty groups. Bump `version` in `package.json`, commit both and push to main.
-2. Push a matching tag, e.g. `git tag v1.0.1 && git push origin v1.0.1`. GitHub Actions checks that the tag matches the version, runs `pnpm check`, and publishes the zip from `pnpm package` to Releases. The release notes come from that version's section of `CHANGELOG.md`; the release fails if the section is missing.
-3. In [awesome-orcanote](https://github.com/sethyuan/awesome-orcanote), update this plugin's `version`, `updated` and `zip` in `plugins.json` and open a PR.
+2. Push a matching tag, e.g. `git tag v1.0.1 && git push origin v1.0.1`. The local hook checks the version and the changelog first; GitHub Actions also checks that the tag points at a commit on main, that the tag matches the version and that `CHANGELOG.md` has a section for it, runs `pnpm check`, and publishes the zip from `pnpm package` to Releases. The release notes come from that version's section of `CHANGELOG.md`; the release fails if the section is missing.
+3. Download the zip from Releases and install it once to confirm the plugin loads and its main views open.
+4. In [awesome-orcanote](https://github.com/sethyuan/awesome-orcanote), update this plugin's `version`, `updated` and `zip` in `plugins.json` and open a PR.
+
+#### Release failed
+
+If the workflow fails before creating the Release (version mismatch, missing changelog section, tag not on main, checks or packaging failed), fix the problem and move the tag:
+
+```bash
+git tag -d v1.0.1
+git push origin :refs/tags/v1.0.1
+```
+
+If the Release already exists, leave the tag alone and ship a patch release as described under Rollback.
+
+#### Rollback
+
+Published tags and Releases are never deleted or moved. Revert the commit at fault, bump the patch version and release again.
+
+An older version may not be able to read data a newer one wrote, so do not tell users to reinstall an old zip; verify on a test vault before rolling data back.
 
 ## License
 

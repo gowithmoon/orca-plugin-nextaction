@@ -25,6 +25,11 @@ if (section === "") {
   process.exit(1);
 }
 
+if (process.argv.includes("--check")) {
+  console.log(`CHANGELOG.md has a section for ${version}`);
+  process.exit(0);
+}
+
 const repo = "https://github.com/gowithmoon/orca-plugin-nextaction";
 const install = [
   "### 安装",

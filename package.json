@@ -12,6 +12,7 @@
     "deploy:local": "pnpm build && node --env-file-if-exists=.env.local scripts/deploy-local.ts",
     "deploy:local:dev": "pnpm build:dev && node --env-file-if-exists=.env.local scripts/deploy-local.ts",
     "package": "pnpm build && node scripts/package.ts",
+    "prepare": "git config core.hooksPath .githooks || true",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json",
     "lint": "biome check",

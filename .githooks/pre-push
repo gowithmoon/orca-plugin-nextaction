@@ -1,0 +1,67 @@
+#!/bin/sh
+# Runs before every push so obvious mistakes are caught locally instead of in
+# CI. A branch push runs the fast checks; a new "v*" tag is checked against
+# package.json and CHANGELOG.md. release.yml still checks that the tag is on
+# main and runs the full suite. Skip with `git push --no-verify` when needed.
+set -eu
+
+zero="0000000000000000000000000000000000000000"
+ran_checks=""
+
+if ! command -v pnpm >/dev/null 2>&1; then
+  echo "pre-push: pnpm not found; run pnpm install first." >&2
+  exit 1
+fi
+if [ ! -d node_modules ]; then
+  echo "pre-push: node_modules not found; run pnpm install first." >&2
+  exit 1
+fi
+
+while read -r _local_ref local_sha remote_ref remote_sha; do
+  # Deletions and refs already on the remote need no checks.
+  if [ "$local_sha" = "$zero" ] || [ "$remote_sha" = "$local_sha" ]; then
+    continue
+  fi
+
+  case "$remote_ref" in
+    refs/tags/v*)
+      version="${remote_ref#refs/tags/v}"
+      package_version="$(node -p "require('./package.json').version")"
+      if [ "$version" != "$package_version" ]; then
+        echo "pre-push: tag v$version does not match package.json version $package_version" >&2
+        exit 1
+      fi
+      if ! node scripts/release-notes.ts --check; then
+        exit 1
+      fi
+      if git rev-parse --verify --quiet origin/main >/dev/null; then
+        if ! git merge-base --is-ancestor "$local_sha" origin/main; then
+          echo "pre-push: tag v$version points at a commit that is not on origin/main." >&2
+          echo "pre-push: push main first, then push the tag." >&2
+          exit 1
+        fi
+      fi
+      ;;
+    refs/heads/*)
+      # One run is enough when several branches go out together.
+      if [ "$ran_checks" = "1" ]; then
+        continue
+      fi
+      ran_checks="1"
+      base="$remote_sha"
+      if [ "$base" = "$zero" ]; then
+        base="origin/main"
+      fi
+      if ! git rev-parse --verify --quiet "$base" >/dev/null; then
+        echo "pre-push: cannot find base commit $base; run git fetch first." >&2
+        exit 1
+      fi
+      pnpm typecheck
+      pnpm lint
+      pnpm test:rules
+      pnpm test:changed "$base"
+      ;;
+  esac
+done
+
+exit 0

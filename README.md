@@ -144,11 +144,31 @@ ORCA_PLUGINS_DIR=/path/to/Documents/orca/plugins
 
 然后运行 `pnpm deploy:local`，构建结果会复制到 `orca-plugin-nextaction/` 文件夹中。
 
+`pnpm install` 会把 git 钩子指向 `.githooks`。推分支时自动跑类型检查、Biome、`rules` 测试和相对远端基线的改动测试；推 `v*` tag 时检查版本号、更新日志和 tag 是否在 main 上。CI 仍会跑完整检查，`git push --no-verify` 可以跳过钩子。
+
 ### 发布新版本
 
 1. 在 `CHANGELOG.md` 顶部加上新版本的一节（`## <版本号> - <发布日期>`），按「新功能」「优化」「问题修复」「其他」分类写给用户看，没有的分类不写。改 `package.json` 的 `version`，一起提交并推到 main。
-2. 打同名 tag 并推送，例如 `git tag v1.0.1 && git push origin v1.0.1`。GitHub Actions 会检查 tag 与版本号一致，跑一遍 `pnpm check`，再把 `pnpm package` 打出的 zip 发到 Releases，Release 说明取自 `CHANGELOG.md` 中这个版本的一节，找不到这一节时发布失败。
-3. 在 [awesome-orcanote](https://github.com/sethyuan/awesome-orcanote) 的 `plugins.json` 里更新本插件的 `version`、`updated` 和 `zip`，提 PR。
+2. 打同名 tag 并推送，例如 `git tag v1.0.1 && git push origin v1.0.1`。本地钩子先检查版本号和更新日志；GitHub Actions 还会检查 tag 指向的提交在 main 上、tag 与版本号一致、更新日志有这一节，跑一遍 `pnpm check`，再把 `pnpm package` 打出的 zip 发到 Releases，Release 说明取自 `CHANGELOG.md` 中这个版本的一节，找不到这一节时发布失败。
+3. 从 Releases 下载 zip，按上面的步骤装一次，确认插件能加载、主要界面能打开。
+4. 在 [awesome-orcanote](https://github.com/sethyuan/awesome-orcanote) 的 `plugins.json` 里更新本插件的 `version`、`updated` 和 `zip`，提 PR。
+
+#### 发布失败
+
+创建 Release 之前失败时（版本号不一致、更新日志缺这一节、tag 不在 main 上、检查或打包出错），改好之后删掉 tag 重新打：
+
+```bash
+git tag -d v1.0.1
+git push origin :refs/tags/v1.0.1
+```
+
+Release 已经建出来之后才发现问题，不再动这个 tag，按「回滚」发一个修订版本。
+
+#### 回滚
+
+已发布的 tag 和 Release 都不删除、不移动。revert 出问题的提交，升修订版本号，按上面的步骤重新发版。
+
+旧版本可能读不懂新版本写进笔记的数据，所以不要让用户装回旧 zip 来降级；确实要回退数据时，先在测试库上确认。
 
 ## 许可证
 
