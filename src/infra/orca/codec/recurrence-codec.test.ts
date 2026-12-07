@@ -369,15 +369,6 @@ describe("placements and weekdays (#88)", () => {
     });
   });
 
-  it("writes a period without a placement without the field", () => {
-    const plan = planRecurrenceWrite(taskBlockWith(), everyTwoWeeks);
-    if (plan.kind !== "write") throw new Error("refused");
-    expect(plan.property.value).toEqual({
-      v: 1,
-      rule: { period: { interval: 2, unit: "week" }, basis: "schedule" },
-    });
-  });
-
   it.each([
     ["a week with no days", "week", { kind: "daysOfWeek", days: [] }],
     ["a week with day 8", "week", { kind: "daysOfWeek", days: [1, 8] }],

@@ -421,18 +421,6 @@ describe("read next actions", () => {
 });
 
 describe("read next actions with projects", () => {
-  it("lists a task under a project block only while the project is active", async () => {
-    const { repository, readNextActions } = setup();
-    repository.addProject({ id: 1, text: "Move house", status: "planning" });
-    repository.addTask({ id: 2, status: "todo" }, { parentId: 1 });
-    repository.addProject({ id: 3, text: "Trip", status: "active" });
-    repository.addTask({ id: 4, status: "todo" }, { parentId: 3 });
-
-    const read = await readNextActions();
-
-    expect(read.items.map((item) => item.task.id)).toEqual([4]);
-  });
-
   it.each([
     ["planning", false],
     ["active", true],

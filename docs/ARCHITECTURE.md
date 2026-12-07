@@ -228,6 +228,8 @@ AI（`orca-ai`，ADR 0026）：
 
 修复缺陷时，先写一个能复现缺陷的测试。
 
+Vitest 分三组（`vitest.config.ts`）：`logic`（`domain`、`application`、`infra`、`shared`）、`ui`、`rules`（`tests/` 下的架构、翻译、时区）。耗时的穷举检查加 `slow` 标签，只在全量测试里跑。测试文件之间不隔离模块，改了全局对象或模拟了模块的测试要在 `afterEach` 里还原。
+
 ## 6. 工具链
 
 - 包管理：pnpm。所有依赖锁定精确版本，不使用 `^`、`~`。

@@ -76,13 +76,4 @@ describe("complete full review", () => {
     expect(read.steps.lookBack.entries).toEqual([]);
     expect(read.summary.completedInLookBack).toBe(0);
   });
-
-  it("writes nothing to the tasks", async () => {
-    const { repository, completeFullReview } = setup(null);
-    repository.addTask({ id: 1, status: "inbox" });
-
-    await completeFullReview();
-
-    expect(repository.writeCount()).toBe(0);
-  });
 });

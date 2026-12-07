@@ -414,7 +414,9 @@ describe("would moving a task make a cycle", () => {
   });
 });
 
-describe("what would make a cycle agrees with what reading finds", () => {
+describe("what would make a cycle agrees with what reading finds", {
+  tags: ["slow"],
+}, () => {
   /** A small pseudo-random task tree with dependencies, the same each run. */
   function randomTasks(seed: number): SnapshotTask[] {
     let state = seed;

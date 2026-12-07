@@ -35,7 +35,8 @@ Orca Note（虎鲸笔记）的 GTD 任务管理插件，插件标识 `orca-plugi
 
 ## 验证
 
-- 改完跑 `pnpm check`（类型检查、Biome、Vitest、构建）。
+- 改动过程中跑 `pnpm check:quick`（类型检查、Biome、`rules` 测试、与未提交改动相关的测试）。只测某些文件用 `pnpm test:related <源文件>`，按分组用 `pnpm test:logic`、`test:ui`、`test:rules`，与分支比较用 `pnpm test:changed main`。
+- 功能完成后跑 `pnpm check`（全量测试，含 `slow` 标签，再构建）。
 - TDD 只用于 `domain`、`application` 的业务规则。Orca 行为和界面由用户在 Orca 中手动验证：`pnpm build` 之后列出验证清单交给用户。
 - 代码审查的意见批判性地接受：只实现插件运行环境真正需要的东西。
 

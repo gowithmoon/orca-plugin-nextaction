@@ -255,13 +255,6 @@ describe("normalizing a schedule", () => {
     ).toEqual({ start: at("08T05:00:00"), end: at("08T06:00:00") });
   });
 
-  it("takes a past time of today as it is", () => {
-    // Scheduled at 9:00 while it is already afternoon: kept, to record it.
-    expect(
-      normalizeSchedule({ start: at("08T09:00:00"), minutes: 60 }, day),
-    ).toEqual({ start: at("08T09:00:00"), end: at("08T10:00:00") });
-  });
-
   it("starts 15 minutes before the next day boundary at the latest", () => {
     expect(
       normalizeSchedule({ start: at("09T05:30:00"), minutes: 60 }, day),

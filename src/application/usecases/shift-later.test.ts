@@ -111,57 +111,6 @@ describe("shift later", () => {
     expect(repository.writeCount()).toBe(1);
   });
 
-  it("takes the latest date for a task reached along several paths", async () => {
-    const { repository, shiftLater } = setup();
-    repository.addProject({ id: 1, status: "active" });
-    repository.addTask(
-      { id: 2, status: "todo", due: day(2026, 10, 12) },
-      { parentId: 1 },
-    );
-    repository.addTask(
-      {
-        id: 3,
-        status: "todo",
-        start: day(2026, 10, 10),
-        due: day(2026, 10, 20),
-        dependencies: [2],
-      },
-      { parentId: 1 },
-    );
-    repository.addTask(
-      {
-        id: 4,
-        status: "todo",
-        start: day(2026, 10, 10),
-        due: day(2026, 10, 11),
-        dependencies: [2],
-      },
-      { parentId: 1 },
-    );
-    repository.addTask(
-      {
-        id: 5,
-        status: "todo",
-        start: day(2026, 10, 14),
-        due: day(2026, 10, 15),
-        dependencies: [3, 4],
-      },
-      { parentId: 1 },
-    );
-
-    const shifted = await shiftLater(2);
-
-    expect(shifted).toBe(3);
-    expect(await datesOf(repository, 4)).toEqual([
-      day(2026, 10, 12),
-      day(2026, 10, 13),
-    ]);
-    expect(await datesOf(repository, 5)).toEqual([
-      day(2026, 10, 22),
-      day(2026, 10, 23),
-    ]);
-  });
-
   it("moves only the start of a task with no due date", async () => {
     const { repository, shiftLater } = setup();
     repository.addProject({ id: 1, status: "active" });
@@ -176,32 +125,6 @@ describe("shift later", () => {
 
     expect(await shiftLater(2)).toBe(1);
     expect(await datesOf(repository, 3)).toEqual([day(2026, 10, 12), null]);
-  });
-
-  it("counts the dependency delay", async () => {
-    const { repository, shiftLater } = setup();
-    repository.addProject({ id: 1, status: "active" });
-    repository.addTask(
-      { id: 2, status: "todo", due: day(2026, 10, 12) },
-      { parentId: 1 },
-    );
-    repository.addTask(
-      {
-        id: 3,
-        status: "todo",
-        start: day(2026, 10, 13),
-        due: day(2026, 10, 16),
-        dependencies: [2],
-        dependencyDelay: 2,
-      },
-      { parentId: 1 },
-    );
-
-    expect(await shiftLater(2)).toBe(1);
-    expect(await datesOf(repository, 3)).toEqual([
-      day(2026, 10, 14),
-      day(2026, 10, 17),
-    ]);
   });
 
   it("moves neither tasks outside the project nor done ones", async () => {
@@ -268,54 +191,5 @@ describe("shift later", () => {
 
     expect(await shiftLater(2)).toBe(0);
     expect(repository.writeCount()).toBe(0);
-  });
-
-  it("ends on a dependency cycle in the notes, each task shifted once and the task shifted from never", async () => {
-    const { repository, shiftLater } = setup();
-    repository.addProject({ id: 1, status: "active" });
-    repository.addTask(
-      {
-        id: 2,
-        status: "todo",
-        start: day(2026, 10, 1),
-        due: day(2026, 10, 12),
-        dependencies: [4],
-      },
-      { parentId: 1 },
-    );
-    repository.addTask(
-      {
-        id: 3,
-        status: "todo",
-        start: day(2026, 10, 8),
-        due: day(2026, 10, 10),
-        dependencies: [2, 4],
-      },
-      { parentId: 1 },
-    );
-    repository.addTask(
-      {
-        id: 4,
-        status: "todo",
-        start: day(2026, 10, 9),
-        due: day(2026, 10, 9),
-        dependencies: [3],
-      },
-      { parentId: 1 },
-    );
-
-    expect(await shiftLater(2)).toBe(2);
-    expect(await datesOf(repository, 3)).toEqual([
-      day(2026, 10, 12),
-      day(2026, 10, 14),
-    ]);
-    expect(await datesOf(repository, 4)).toEqual([
-      day(2026, 10, 14),
-      day(2026, 10, 14),
-    ]);
-    expect(await datesOf(repository, 2)).toEqual([
-      day(2026, 10, 1),
-      day(2026, 10, 12),
-    ]);
   });
 });

@@ -17,7 +17,13 @@
     "lint": "biome check",
     "format": "biome check --write",
     "test": "vitest run",
-    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build"
+    "test:logic": "vitest run --tagsFilter=!slow --project logic",
+    "test:ui": "vitest run --tagsFilter=!slow --project ui",
+    "test:rules": "vitest run --tagsFilter=!slow --project rules",
+    "test:changed": "vitest run --passWithNoTests --tagsFilter=!slow --changed",
+    "test:related": "vitest related --run --passWithNoTests --tagsFilter=!slow",
+    "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
+    "check:quick": "pnpm typecheck && pnpm lint && pnpm test:rules && pnpm test:changed"
   },
   "peerDependencies": {
     "react": "18.3.1",

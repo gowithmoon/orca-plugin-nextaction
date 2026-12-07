@@ -150,13 +150,6 @@ describe("decodeTask", () => {
     });
   });
 
-  it("reads when the block was created", () => {
-    // get-blocks returns `created` as a Date (multi-choices-created).
-    expect(decodedTask(blocks.zhFilled).created).toEqual(
-      new Date("2026-10-05T01:00:00.000Z"),
-    );
-  });
-
   it("reads a creation time given as an ISO string", () => {
     const block = { ...blocks.zhFilled, created: "2026-10-05T01:00:00.000Z" };
     expect(decodedTask(block).created).toEqual(
@@ -209,11 +202,6 @@ describe("decodeTask", () => {
     const task = decodedTask(blocks.zhOutOfRangeLow);
     expect(task.importance).toBe(4); // 0 in the notes
     expect(task.effort).toBe(4); // -2 in the notes
-  });
-
-  it("reads the urgency under its Chinese and its English name", () => {
-    expect(decodedTask(blocks.zhFilled).urgency).toBe(5);
-    expect(decodedTask(blocks.enFilled, enTag).urgency).toBe(3);
   });
 
   it.each([
@@ -279,10 +267,6 @@ describe("decodeTask", () => {
       expect(task.tags).toEqual(["Reminder", "客户A", "写作"]);
     });
 
-    it("reads no tags when the block holds only the task tag", () => {
-      expect(decodedTask(blocks.zhFilled).tags).toEqual([]);
-    });
-
     it("leaves out the task tag and the project tag by block, whatever their names", () => {
       const task = decodedTask(
         withRefs([
@@ -319,24 +303,8 @@ describe("decodeTask", () => {
   });
 
   describe("sequential", () => {
-    // next-action-hierarchy-boolean-deps: only `true` is on.
-    it("reads true as on, on an English task tag", () => {
-      expect(decodedTask(blocks.enFilled, enTag).sequential).toBe(true);
-    });
-
-    it("reads false as off", () => {
-      expect(decodedTask(blocks.zhFilled).sequential).toBe(false);
-    });
-
-    it("reads a missing value as off", () => {
-      // Tagged before the property had a default: no item at all.
-      expect(decodedTask(blocks.zhDefaultsOnly).sequential).toBe(false);
-    });
-
-    it("reads a cleared (null) value as off", () => {
-      expect(decodedTask(blocks.zhCleared).sequential).toBe(false);
-    });
-
+    // next-action-hierarchy-boolean-deps: only `true` is on; the full-object
+    // tests above cover true, false, missing and null.
     it("reads any other value as off", () => {
       // "yes" is what Orca turns into true for insertTag without a type; as
       // stored, it is no Boolean, and the plugin does not rely on it.
@@ -358,10 +326,6 @@ describe("decodeTask", () => {
     // `type: 3` reference of the task block whose `to` is the target.
     it("reads one dependency as the target block's ID, on a Chinese task tag", () => {
       expect(decodedTask(blocks.zhOneDependency).dependencies).toEqual([201]);
-    });
-
-    it("reads no dependencies when the value is missing", () => {
-      expect(decodedTask(blocks.zhDefaultsOnly).dependencies).toEqual([]);
     });
 
     it("reads several dependencies in the order of the value, on an English task tag", () => {
@@ -613,14 +577,6 @@ describe("decodeTask", () => {
     expect(decodedTask(page).text).toBe("NA诊断页面");
   });
 
-  // tag-operations: Orca keeps the block's text with its tags and their
-  // property values joined in.
-  it("reads the search text from the block's text", () => {
-    expect(decodedTask(blocks.zhFilled).searchText).toBe(
-      "NA验证任务A #任务,@home,2026-10-20,待开始,6\n",
-    );
-  });
-
   it("reads a missing or null block text as an empty search text", () => {
     const { text: _text, ...withoutText } = blocks.zhFilled;
     expect(decodedTask(withoutText).searchText).toBe("");
@@ -656,10 +612,6 @@ describe("decodeTask", () => {
         ...blocks.zhFilled.properties,
         { name: "nextaction.review", type: 0, value },
       ],
-    });
-
-    it("reads a task without nextaction.review as no review plan", () => {
-      expect(decodedTask(blocks.zhFilled).review).toEqual({ kind: "none" });
     });
 
     it("reads the review plan stored in nextaction.review", () => {

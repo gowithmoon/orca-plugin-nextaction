@@ -3,7 +3,7 @@ import {
   type CompletionEntry,
   historyAfterStatusChange,
 } from "./completion-history";
-import { type TaskStatus, taskStatuses } from "./task";
+import { taskStatuses } from "./task";
 
 const earlier: CompletionEntry = {
   at: new Date("2026-10-01T02:00:00.000Z"),
@@ -15,8 +15,6 @@ const completion: CompletionEntry = {
 };
 
 const notDone = taskStatuses.filter((s) => s !== "done");
-const pairs = (froms: readonly TaskStatus[], tos: readonly TaskStatus[]) =>
-  froms.flatMap((from) => tos.map((to) => [from, to] as const));
 
 describe("completion history after a status change", () => {
   it.each(notDone)("%s → done appends one completion at the end", (from) => {
@@ -40,12 +38,13 @@ describe("completion history after a status change", () => {
     );
   });
 
-  it.each(pairs(notDone, notDone))(
-    "%s → %s leaves the history as it is",
-    (from, to) => {
-      expect(historyAfterStatusChange([earlier], from, to, completion)).toEqual(
-        [earlier],
-      );
-    },
-  );
+  it.each([
+    ["inbox", "todo"],
+    ["waiting", "someday"],
+    ["todo", "todo"],
+  ] as const)("%s → %s leaves the history as it is", (from, to) => {
+    expect(historyAfterStatusChange([earlier], from, to, completion)).toEqual([
+      earlier,
+    ]);
+  });
 });

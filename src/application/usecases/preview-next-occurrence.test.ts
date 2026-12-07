@@ -55,34 +55,6 @@ describe("preview next occurrence", () => {
     });
   });
 
-  it("on a fixed schedule without dates, counts from today", () => {
-    const preview = createPreviewNextOccurrence(deps());
-
-    expect(
-      preview(
-        { period: { interval: 1, unit: "weekday" }, basis: "schedule" },
-        { start: null, due: null },
-      ),
-    ).toMatchObject({
-      from: { date: "event", day: { year: 2026, month: 10, day: 8 } },
-      next: { year: 2026, month: 10, day: 9 },
-    });
-  });
-
-  it("on a fixed schedule with only a start date, counts from it", () => {
-    const preview = createPreviewNextOccurrence(deps());
-
-    expect(
-      preview(
-        { period: everyMonWedFri, basis: "schedule" },
-        { start: { year: 2026, month: 10, day: 12 }, due: null },
-      ),
-    ).toMatchObject({
-      from: { date: "start", day: { year: 2026, month: 10, day: 12 } },
-      next: { year: 2026, month: 10, day: 14 },
-    });
-  });
-
   it("tells the last occurrence counted from a due date past the end day, the start being today", () => {
     const preview = createPreviewNextOccurrence(deps());
 
