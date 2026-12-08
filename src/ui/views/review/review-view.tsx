@@ -389,7 +389,7 @@ function StepList(props: {
       <ViewNotice
         icon={list.emptyIcon}
         title={list.empty()}
-        detail={list.emptyDetail?.()}
+        hint={list.emptyHint?.()}
       />
     );
   }
@@ -619,7 +619,7 @@ function SummaryPage(props: {
       />
     );
   }
-  const { steps, summary, lastFullReview } = state.data;
+  const { steps, summary } = state.data;
   const notOpened = fullReviewSteps.filter(
     (step) =>
       step.id !== "summary" &&
@@ -670,11 +670,6 @@ function SummaryPage(props: {
           </li>
         ))}
       </ul>
-      <div className="nextaction-review-start-status">
-        {lastFullReview === null
-          ? t("This is your first full review.")
-          : lastFullReviewText(lastFullReview)}
-      </div>
       {notOpened.length > 0 && (
         <div className="nextaction-review-summary-unopened">
           <div>{t("Not opened in this review:")}</div>

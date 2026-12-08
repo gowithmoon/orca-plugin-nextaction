@@ -405,9 +405,7 @@ function ProjectsPausedNotice() {
     <ViewNotice
       icon="ti ti-player-pause"
       title={t("Projects are paused")}
-      detail={t(
-        "The project tag could not be set up. Check the project tag name in the plugin settings.",
-      )}
+      detail={t("Check the project tag name in the plugin settings.")}
     />
   );
 }

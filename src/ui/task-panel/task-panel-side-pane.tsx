@@ -25,9 +25,7 @@ export function createTaskPanelSidePane(
       return (
         <div className="nextaction-view-notice" role="status">
           <i className="ti ti-list-details" aria-hidden="true" />
-          <div className="nextaction-view-notice-detail">
-            {t("Pick a task to see and edit its properties here")}
-          </div>
+          <div className="nextaction-view-notice-title">{t("Pick a task")}</div>
         </div>
       );
     }

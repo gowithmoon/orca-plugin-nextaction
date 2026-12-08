@@ -115,10 +115,13 @@ export function CompletionDistribution(props: {
               name,
               completions: String(item.completions),
             });
+            const hint = t("${description}. Click to see its tasks", {
+              description,
+            });
             return (
               // A button, so the keyboard reaches and presses it (#137).
               <li key={itemKey(item)}>
-                <Tooltip text={description} defaultPlacement="top">
+                <Tooltip text={hint} defaultPlacement="top">
                   <button
                     type="button"
                     className="nextaction-stats-distribution-item"

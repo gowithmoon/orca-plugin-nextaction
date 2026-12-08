@@ -215,9 +215,26 @@ export function RecurrencePlacementField(props: {
   const { Segmented } = orca.components;
   const { unit, draft, onChange, labelId } = props;
   if (unit === "day" || unit === "weekday") return null;
+  const noneChosen =
+    unit === "week" && draft.weekDays.length === 0
+      ? t("None chosen: the weekday of the task's date.")
+      : unit === "month" &&
+          draft.monthKind === "daysOfMonth" &&
+          draft.monthDays.length === 0
+        ? t("None chosen: the day of the month of the task's date.")
+        : undefined;
   const label = (
     <span className="nextaction-recurrence-popup-label" id={labelId}>
       {t("On")}
+      {noneChosen !== undefined && (
+        <orca.components.Tooltip text={noneChosen}>
+          <i
+            className="ti ti-info-circle nextaction-field-hint"
+            role="img"
+            aria-label={noneChosen}
+          />
+        </orca.components.Tooltip>
+      )}
     </span>
   );
 
@@ -230,9 +247,6 @@ export function RecurrencePlacementField(props: {
           days={draft.weekDays}
           onChange={(weekDays) => onChange({ ...draft, weekDays })}
         />
-        <div className="nextaction-recurrence-popup-hint">
-          {t("None chosen: the weekday of the task's date.")}
-        </div>
       </div>
     );
   }
@@ -269,24 +283,12 @@ export function RecurrencePlacementField(props: {
             if (chosen) onChange({ ...draft, monthKind: chosen });
           }}
         />
-        {draft.monthKind === "same" && (
-          <div className="nextaction-recurrence-popup-hint">
-            {t("The day of the month of the task's date.")}
-          </div>
-        )}
         {draft.monthKind === "daysOfMonth" && (
-          <>
-            <DaysOfMonthPicker
-              labelId={labelId}
-              days={draft.monthDays}
-              onChange={(monthDays) => onChange({ ...draft, monthDays })}
-            />
-            {draft.monthDays.length === 0 && (
-              <div className="nextaction-recurrence-popup-hint">
-                {t("None chosen: the day of the month of the task's date.")}
-              </div>
-            )}
-          </>
+          <DaysOfMonthPicker
+            labelId={labelId}
+            days={draft.monthDays}
+            onChange={(monthDays) => onChange({ ...draft, monthDays })}
+          />
         )}
         {draft.monthKind === "weekdaysOfMonth" && (
           <PlacementRows
@@ -324,9 +326,7 @@ export function RecurrencePlacementField(props: {
         )}
         {skipsMonths && (
           <div className="nextaction-recurrence-popup-hint">
-            {t(
-              "Months without that day are skipped. To land in every month, choose the last day or the last day of the week.",
-            )}
+            {t("Months without that day are skipped.")}
           </div>
         )}
       </div>
@@ -352,11 +352,7 @@ export function RecurrencePlacementField(props: {
           })
         }
       />
-      {draft.yearKind === "same" ? (
-        <div className="nextaction-recurrence-popup-hint">
-          {t("The month and day of the task's date.")}
-        </div>
-      ) : (
+      {draft.yearKind === "same" ? null : (
         <PlacementRows
           rows={draft.yearDays}
           onChange={(yearDays) => onChange({ ...draft, yearDays })}

@@ -14,11 +14,6 @@ export const aiDraftCss = `
   padding: var(--orca-spacing-md) var(--orca-spacing-lg) var(--orca-spacing-lg);
 }
 
-.nextaction-ai-lead {
-  margin: 0;
-  color: var(--orca-color-text-2);
-}
-
 .nextaction-ai-question {
   display: flex;
   flex-direction: column;

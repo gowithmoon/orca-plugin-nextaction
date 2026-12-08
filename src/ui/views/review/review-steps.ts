@@ -56,7 +56,7 @@ export interface ReviewStepList {
   readonly emptyIcon: string;
   readonly empty: () => string;
   /** A line under it, when the title alone does not say enough. */
-  readonly emptyDetail?: () => string;
+  readonly emptyHint?: () => string;
 }
 
 export interface FullReviewStep {
@@ -185,7 +185,7 @@ export function dueForReviewList(): ReviewStepList {
     keptStatusShown: false,
     emptyIcon: "ti ti-list-check",
     empty: () => t("No tasks due for review"),
-    emptyDetail: () =>
+    emptyHint: () =>
       t(
         "Tasks with a review interval or a review-on day show here once their day comes.",
       ),

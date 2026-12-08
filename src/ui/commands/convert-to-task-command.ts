@@ -47,7 +47,7 @@ export function createConvertToTaskCommand(
     } catch (error) {
       notifyFailure(notify, error, {
         paused: t(
-          "Task features are paused, so the block was not converted. See the plugin's earlier notice or its task tag setting.",
+          "Task features are paused; the block was not converted. Check the task tag setting.",
         ),
         failed: (reason) =>
           t("Could not convert to a task: ${reason}", { reason }),

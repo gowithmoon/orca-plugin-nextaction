@@ -34,9 +34,7 @@ export function createNotify(pluginName: string): Notify {
 
 /** What the user is told while task features are paused. */
 export function pausedText(): string {
-  return t(
-    "Task features are paused. See the plugin's earlier notice or its task tag setting.",
-  );
+  return t("Task features are paused. Check the task tag setting.");
 }
 
 /**

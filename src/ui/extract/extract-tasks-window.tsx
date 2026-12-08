@@ -225,8 +225,13 @@ function Draft(props: {
       </AiBody>
       <WindowFooter>
         <span className="nextaction-extract-hint nextaction-extract-footer-hint">
-          <i className="ti ti-inbox" aria-hidden="true" />
-          {t("Created as inbox tasks")}
+          <orca.components.Tooltip text={t("Created as inbox tasks")}>
+            <i
+              className="ti ti-inbox"
+              role="img"
+              aria-label={t("Created as inbox tasks")}
+            />
+          </orca.components.Tooltip>
         </span>
         <Button variant="plain" onClick={props.onClose}>
           {t("Cancel")}
@@ -249,11 +254,21 @@ function NothingToExtract(props: { onClose: () => void }) {
   return (
     <>
       <AiBody role="status" className="nextaction-extract-nothing">
-        <i className="ti ti-info-circle" aria-hidden="true" />
-        <span>
-          {t(
+        <orca.components.Tooltip
+          text={t(
             "The AI found nothing to do in the selected blocks. Blocks that are tasks already are left out.",
           )}
+        >
+          <i
+            className="ti ti-info-circle"
+            role="img"
+            aria-label={t(
+              "The AI found nothing to do in the selected blocks. Blocks that are tasks already are left out.",
+            )}
+          />
+        </orca.components.Tooltip>
+        <span className="nextaction-extract-nothing-title">
+          {t("Nothing to extract")}
         </span>
       </AiBody>
       <WindowFooter>

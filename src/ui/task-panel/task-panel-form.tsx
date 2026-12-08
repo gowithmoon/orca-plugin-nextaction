@@ -347,7 +347,11 @@ function Fields(props: {
         />
       </Field>
       {/* Always shown, whether or not the task has subtasks (#59). */}
-      <Field label={t("Sequential")} labelId={id("sequential")}>
+      <Field
+        label={t("Sequential")}
+        labelId={id("sequential")}
+        hint={t("Subtasks one at a time, in note order")}
+      >
         <SequentialField
           labelId={id("sequential")}
           on={task.sequential}
@@ -369,7 +373,11 @@ function Fields(props: {
       )}
       {/* Only with dependencies, stale ones included (#77). */}
       {task.dependencies.length >= 1 && (
-        <Field label={t("Dependency delay")} labelId={id("dependency-delay")}>
+        <Field
+          label={t("Dependency delay")}
+          labelId={id("dependency-delay")}
+          hint={t("Days to wait after the dependencies are met")}
+        >
           <DependencyDelayField
             labelId={id("dependency-delay")}
             days={task.dependencyDelay}

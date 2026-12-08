@@ -24,12 +24,24 @@ export function Field(props: {
   label: string;
   /** Labels the control group, e.g. a radio group's `aria-labelledby`. */
   labelId: string;
+  /** What the field means, shown on the icon beside the label. */
+  hint?: string;
   children: React.ReactNode;
 }) {
+  const { Tooltip } = orca.components;
   return (
     <div className="nextaction-task-field">
       <div className="nextaction-task-field-label" id={props.labelId}>
         {props.label}
+        {props.hint && (
+          <Tooltip text={props.hint}>
+            <i
+              className="ti ti-info-circle nextaction-field-hint"
+              role="img"
+              aria-label={props.hint}
+            />
+          </Tooltip>
+        )}
       </div>
       <div className="nextaction-task-field-control">{props.children}</div>
     </div>
@@ -288,7 +300,7 @@ export function NoteField(props: {
     saved.current = latestFromNotes.current;
     setDraft(latestFromNotes.current);
   };
-  const placeholder = props.placeholder ?? t("A line about this task");
+  const placeholder = props.placeholder;
 
   return (
     <div className="nextaction-note-field">
@@ -368,14 +380,17 @@ export function RecurrenceField(props: {
  */
 export function NotAdvancedNotice(props: { onAdvance: () => void }) {
   const { Button } = orca.components;
+  const why = t(
+    "Marked done outside the plugin, so this recurring task did not advance.",
+  );
   return (
     <div className="nextaction-not-advanced" role="status">
       <i className="ti ti-alert-triangle" aria-hidden="true" />
-      <span className="nextaction-not-advanced-text">
-        {t(
-          "Marked done outside the plugin, so this recurring task did not advance.",
-        )}
-      </span>
+      <orca.components.Tooltip text={why}>
+        <span className="nextaction-not-advanced-text">
+          {t("Did not advance")}
+        </span>
+      </orca.components.Tooltip>
       <Button variant="outline" onClick={props.onAdvance}>
         {t("Advance")}
       </Button>
@@ -393,22 +408,17 @@ export function SequentialField(props: {
   onChange: (on: boolean) => void;
 }) {
   const { Switch } = orca.components;
-  const hintId = `${props.labelId}-hint`;
   return (
     <div className="nextaction-sequential-field">
       <Switch
         role="switch"
         aria-checked={props.on}
         aria-labelledby={props.labelId}
-        aria-describedby={hintId}
         on={props.on}
         onChange={(on) => {
           if (on !== props.on) props.onChange(on);
         }}
       />
-      <span id={hintId} className="nextaction-sequential-hint">
-        {t("Subtasks one at a time, in note order")}
-      </span>
     </div>
   );
 }
@@ -541,9 +551,7 @@ export function DependencyDelayField(props: {
           save();
         }}
       />
-      <span className="nextaction-delay-hint">
-        {t("days after the dependencies are met")}
-      </span>
+      <span className="nextaction-delay-hint">{t("days")}</span>
     </div>
   );
 }

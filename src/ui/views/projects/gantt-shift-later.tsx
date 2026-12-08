@@ -65,7 +65,7 @@ export function GanttShiftNotice(props: {
     <div className="nextaction-gantt-shift-notice" role="status">
       <i className="ti ti-alert-triangle" aria-hidden="true" />
       <span className="nextaction-gantt-shift-notice-text">
-        {t("${count} tasks after it conflict with its dates", {
+        {t("${count} later tasks conflict", {
           count: String(count),
         })}
       </span>
@@ -76,7 +76,7 @@ export function GanttShiftNotice(props: {
           void shiftLater(id);
         }}
       >
-        {t("Shift ${count} tasks later", { count: String(count) })}
+        {t("Shift later")}
       </Button>
     </div>
   );

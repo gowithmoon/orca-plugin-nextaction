@@ -176,11 +176,6 @@ function StatsContent(props: {
         </span>
         <span className="nextaction-stats-legend-skips">{t("Skips")}</span>
       </div>
-      {empty && (
-        <p className="nextaction-stats-empty" role="status">
-          {emptyText(period.scale, paging.current)}
-        </p>
-      )}
       <CompletionDistribution
         distributions={state.data.distributions}
         emptyMessage={

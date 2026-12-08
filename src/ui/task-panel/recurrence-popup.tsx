@@ -100,27 +100,12 @@ function previewText(
   if (preview.last) {
     // A count running out has no day to tell; an end day does.
     if (rule.end?.kind !== "until") {
-      return t(
-        "This is the last occurrence: once it is done, the task stays done and the rule is removed.",
-      );
+      return t("Last occurrence: once done, the rule is removed.");
     }
-    switch (preview.from.date) {
-      case "due":
-        return t(
-          "Counted from the due date ${from}, the next occurrence, ${date}, is after the end day. This is the last occurrence: once it is done, the task stays done and the rule is removed.",
-          values,
-        );
-      case "start":
-        return t(
-          "Counted from the start date ${from}, the next occurrence, ${date}, is after the end day. This is the last occurrence: once it is done, the task stays done and the rule is removed.",
-          values,
-        );
-      case "event":
-        return t(
-          "Done today, the next occurrence, ${date}, is after the end day. This is the last occurrence: once it is done, the task stays done and the rule is removed.",
-          values,
-        );
-    }
+    return t(
+      "Last occurrence (${date} is past the end day): once done, the rule is removed.",
+      values,
+    );
   }
   switch (preview.from.date) {
     case "due":
@@ -381,6 +366,27 @@ function RecurrencePopup(props: {
         <div className="nextaction-recurrence-popup-field">
           <span className="nextaction-recurrence-popup-label" id={id("basis")}>
             {t("Next occurrence counts from")}
+            <orca.components.Tooltip
+              text={
+                basis === "schedule"
+                  ? t(
+                      "From the task's due date (or start date), whenever it is done.",
+                    )
+                  : t("From the day it is done.")
+              }
+            >
+              <i
+                className="ti ti-info-circle nextaction-field-hint"
+                role="img"
+                aria-label={
+                  basis === "schedule"
+                    ? t(
+                        "From the task's due date (or start date), whenever it is done.",
+                      )
+                    : t("From the day it is done.")
+                }
+              />
+            </orca.components.Tooltip>
           </span>
           <Segmented
             role="group"
@@ -395,13 +401,6 @@ function RecurrencePopup(props: {
               if (chosen) setBasis(chosen);
             }}
           />
-          <div className="nextaction-recurrence-popup-hint">
-            {basis === "schedule"
-              ? t(
-                  "From the task's due date (or start date), whenever it is done.",
-                )
-              : t("From the day it is done.")}
-          </div>
         </div>
         <div className="nextaction-recurrence-popup-field">
           <span className="nextaction-recurrence-popup-label" id={id("end")}>
@@ -486,30 +485,36 @@ function RecurrencePopup(props: {
               id={id("paused")}
             >
               {t("Pause")}
+              <orca.components.Tooltip
+                text={
+                  paused && task.status === "done" && current?.paused
+                    ? t("Turning this off moves it to its next occurrence.")
+                    : t(
+                        "While paused, completing it does not repeat. The rule is kept.",
+                      )
+                }
+              >
+                <i
+                  className="ti ti-info-circle nextaction-field-hint"
+                  role="img"
+                  aria-label={
+                    paused && task.status === "done" && current?.paused
+                      ? t("Turning this off moves it to its next occurrence.")
+                      : t(
+                          "While paused, completing it does not repeat. The rule is kept.",
+                        )
+                  }
+                />
+              </orca.components.Tooltip>
             </span>
             <div className="nextaction-recurrence-popup-pause">
               <Switch
                 role="switch"
                 aria-checked={paused}
                 aria-labelledby={id("paused")}
-                aria-describedby={id("paused-hint")}
                 on={paused}
                 onChange={(on) => setPaused(on)}
               />
-              <span
-                className="nextaction-recurrence-popup-hint"
-                id={id("paused-hint")}
-              >
-                {paused
-                  ? task.status === "done" && current?.paused
-                    ? t(
-                        "The rule is kept but does not apply. Turning this off moves the done task to its next occurrence.",
-                      )
-                    : t(
-                        "The rule is kept but does not apply: done, the task stays done.",
-                      )
-                  : t("Keep the rule but stop it applying for a while.")}
-              </span>
             </div>
           </div>
         )}
@@ -519,21 +524,37 @@ function RecurrencePopup(props: {
             aria-live="polite"
           >
             {previewText(preview, draft, today)}
+            {task.due !== null && task.start === null && (
+              <orca.components.Tooltip
+                text={t(
+                  "Without a start date, it shows again right away once done.",
+                )}
+              >
+                <i
+                  className="ti ti-info-circle nextaction-field-hint"
+                  role="img"
+                  aria-label={t(
+                    "Without a start date, it shows again right away once done.",
+                  )}
+                />
+              </orca.components.Tooltip>
+            )}
           </div>
         )}
         {preview?.overlaps && task.start !== null && task.due !== null && (
           <div className="nextaction-recurrence-popup-warning">
-            {t(
-              "Its start and due dates span ${days} days, longer than the time between occurrences, so each occurrence overlaps the one before. To repeat it over a stretch of time, set the due date to its first occurrence and end the rule on the last day.",
-              { days: String(daysBetween(task.start, task.due)) },
-            )}
-          </div>
-        )}
-        {task.due !== null && task.start === null && (
-          <div className="nextaction-recurrence-popup-hint">
-            {t(
-              "Once done, it shows again right away. To have it show only when due, set a start date.",
-            )}
+            <orca.components.Tooltip
+              text={t(
+                "To repeat it over a stretch of time, set the due date to its first occurrence and end the rule on the last day.",
+              )}
+            >
+              <span>
+                {t(
+                  "The dates span ${days} days, longer than the interval: occurrences overlap.",
+                  { days: String(daysBetween(task.start, task.due)) },
+                )}
+              </span>
+            </orca.components.Tooltip>
           </div>
         )}
       </div>

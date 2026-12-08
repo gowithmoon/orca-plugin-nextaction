@@ -180,10 +180,7 @@ function NothingInMyDay() {
     <div className="nextaction-my-day-unscheduled-empty" role="status">
       <span className="nextaction-my-day-unscheduled-empty-title">
         {t("Nothing in My Day yet")}
-      </span>{" "}
-      {t(
-        "Search above to add a task, or choose “Add to My Day” in a task's menu.",
-      )}
+      </span>
     </div>
   );
 }
@@ -207,7 +204,7 @@ function UnscheduledList(props: {
   if (items.length === 0) {
     return (
       <div className="nextaction-my-day-unscheduled-empty">
-        {t("Everything in My Day is scheduled.")}
+        {t("All scheduled")}
       </div>
     );
   }

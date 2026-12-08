@@ -9,14 +9,28 @@ import { pausedText } from "../notify";
 export function ViewNotice(props: {
   icon: string;
   title?: string;
+  /** Why it is empty, shown on the icon beside the title. */
+  hint?: string;
   detail?: string;
   action?: React.ReactNode;
 }) {
+  const { Tooltip } = orca.components;
   return (
     <div className="nextaction-view-notice" role="status">
       <i className={props.icon} aria-hidden="true" />
       {props.title && (
-        <div className="nextaction-view-notice-title">{props.title}</div>
+        <div className="nextaction-view-notice-title">
+          {props.title}
+          {props.hint && (
+            <Tooltip text={props.hint}>
+              <i
+                className="ti ti-info-circle nextaction-view-notice-hint"
+                role="img"
+                aria-label={props.hint}
+              />
+            </Tooltip>
+          )}
+        </div>
       )}
       {props.detail && (
         <div className="nextaction-view-notice-detail">{props.detail}</div>

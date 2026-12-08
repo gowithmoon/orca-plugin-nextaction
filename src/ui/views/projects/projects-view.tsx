@@ -234,9 +234,7 @@ export function ProjectsPausedNotice() {
     <ViewNotice
       icon="ti ti-player-pause"
       title={t("Projects are paused")}
-      detail={t(
-        "The project tag could not be set up. Check the project tag name in the plugin settings.",
-      )}
+      detail={t("Check the project tag name in the plugin settings.")}
     />
   );
 }
@@ -275,7 +273,7 @@ function ProjectsContent(props: {
       <ViewNotice
         icon="ti ti-folder"
         title={t("No projects yet")}
-        detail={t(
+        hint={t(
           "To start a project, add the project tag to a page or block in Orca.",
         )}
       />

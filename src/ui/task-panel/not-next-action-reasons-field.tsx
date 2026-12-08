@@ -228,11 +228,16 @@ export function NotNextActionReasonsField(props: {
               );
             })}
             {waitsForRecurring(reason, tasks) && (
-              <div className="nextaction-not-next-action-reason-hint">
-                {t(
-                  "A recurring task advances to its next occurrence each time it is completed, so it holds back the subtasks after it until it no longer recurs.",
-                )}
-              </div>
+              <span className="nextaction-not-next-action-reason-hint">
+                <orca.components.Tooltip
+                  text={t("Subtasks after it wait until it stops recurring.")}
+                >
+                  <span>
+                    <i className="ti ti-repeat" aria-hidden="true" />
+                    {t("Recurring task")}
+                  </span>
+                </orca.components.Tooltip>
+              </span>
             )}
           </li>
         ))}

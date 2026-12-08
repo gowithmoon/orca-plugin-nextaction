@@ -40,9 +40,6 @@ function Questions(props: {
   return (
     <>
       <AiBody>
-        <p className="nextaction-ai-lead">
-          {t("The AI would like to know a few things first:")}
-        </p>
         {props.questions.map((question, index) => (
           <label
             // The questions do not change while shown.
@@ -55,7 +52,7 @@ function Questions(props: {
             <CompositionInput
               id={`${idPrefix}-${index}`}
               value={answers[index] ?? ""}
-              placeholder={t("Your answer (may be left empty)")}
+              placeholder={t("Optional")}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                 const value = e.target.value;
                 setAnswers((current) =>
@@ -69,7 +66,7 @@ function Questions(props: {
       <WindowFooter>
         <WindowSpacer />
         <Button variant="plain" onClick={() => props.onAnswer(null)}>
-          {t("Skip and get the draft")}
+          {t("Skip")}
         </Button>
         <Button variant="solid" onClick={() => props.onAnswer(answers)}>
           {t("Answer")}
@@ -130,10 +127,14 @@ export function AiDraftContent<D>(props: {
 
 /** Why the AI is unsure; shown only in the window, never written (GLOSSARY: 草稿). */
 export function UncertainNote(props: { reason: string }) {
+  const label = `${t("Unsure")}: ${props.reason}`;
   return (
     <div className="nextaction-ai-uncertain">
-      <span className="nextaction-ai-badge">{t("Unsure")}</span>
-      <span>{props.reason}</span>
+      <orca.components.Tooltip text={props.reason}>
+        <span className="nextaction-ai-badge" role="note" aria-label={label}>
+          {t("Unsure")}
+        </span>
+      </orca.components.Tooltip>
     </div>
   );
 }

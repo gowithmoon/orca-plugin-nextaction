@@ -149,7 +149,7 @@ function Draft(props: {
           <div className="nextaction-split-not-splittable" role="note">
             <i className="ti ti-info-circle" aria-hidden="true" />
             <span>
-              {t("The AI thinks this task need not be split: ${reason}", {
+              {t("No need to split: ${reason}", {
                 reason: props.notSplittable,
               })}
             </span>
@@ -194,8 +194,15 @@ function Draft(props: {
       </AiBody>
       <WindowFooter>
         <span className="nextaction-split-hint">
-          <i className="ti ti-subtask" aria-hidden="true" />
-          {t("Goes below the task as todo subtasks")}
+          <orca.components.Tooltip
+            text={t("Goes below the task as todo subtasks")}
+          >
+            <i
+              className="ti ti-subtask"
+              role="img"
+              aria-label={t("Goes below the task as todo subtasks")}
+            />
+          </orca.components.Tooltip>
         </span>
         <Button variant="plain" onClick={props.onClose}>
           {t("Cancel")}

@@ -916,21 +916,22 @@ function UnplacedSection(props: {
   });
   return (
     <section className="nextaction-gantt-unplaced" aria-label={title}>
-      <button
-        type="button"
-        className="nextaction-gantt-unplaced-head"
-        aria-expanded={!collapsed}
-        onClick={() => cards.unplacedCollapsed.set(!collapsed)}
+      <orca.components.Tooltip
+        text={t("No dates set, or dates outside the project's time range")}
       >
-        <i
-          className={collapsed ? "ti ti-chevron-right" : "ti ti-chevron-down"}
-          aria-hidden="true"
-        />
-        {title}
-      </button>
-      <p className="nextaction-gantt-unplaced-hint">
-        {t("No dates set, or dates outside the project's time range")}
-      </p>
+        <button
+          type="button"
+          className="nextaction-gantt-unplaced-head"
+          aria-expanded={!collapsed}
+          onClick={() => cards.unplacedCollapsed.set(!collapsed)}
+        >
+          <i
+            className={collapsed ? "ti ti-chevron-right" : "ti ti-chevron-down"}
+            aria-hidden="true"
+          />
+          {title}
+        </button>
+      </orca.components.Tooltip>
       {!collapsed && (
         <ul className="nextaction-gantt-unplaced-list">
           {unplaced.map((row) => {

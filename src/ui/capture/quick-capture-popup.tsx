@@ -407,7 +407,7 @@ function QuickCapturePopup(props: {
           // Orca's Input puts `style` on the input element itself.
           style={captureTextStyle}
           aria-label={t("Task name")}
-          placeholder={t("Task name, press Enter to create")}
+          placeholder={t("Task name")}
           value={text}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
             setText(e.target.value)
@@ -496,8 +496,9 @@ function QuickCapturePopup(props: {
       </div>
       <WindowFooter>
         <span className="nextaction-capture-hint">
-          <i className="ti ti-inbox" aria-hidden="true" />
-          {texts.hint()}
+          <orca.components.Tooltip text={texts.hint()}>
+            <i className="ti ti-inbox" role="img" aria-label={texts.hint()} />
+          </orca.components.Tooltip>
         </span>
         <Button variant="plain" onClick={props.onClose}>
           {t("Cancel")}

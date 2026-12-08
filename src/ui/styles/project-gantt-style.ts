@@ -527,12 +527,6 @@ button.nextaction-gantt-caret:hover {
   font-size: 12px;
 }
 
-.nextaction-gantt-unplaced-hint {
-  margin: 0 14px 4px 32px;
-  color: var(--orca-color-text-3);
-  font-size: var(--orca-fontsize-xs);
-}
-
 .nextaction-gantt-unplaced-list {
   margin: 0;
   padding: 0 10px 8px 26px;

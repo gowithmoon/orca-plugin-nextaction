@@ -6,6 +6,7 @@
 // hand in Orca (docs/ARCHITECTURE.md §5).
 import * as React from "react";
 import type { StatsCellRead } from "../../../application/usecases/read-stats";
+import { t } from "../../../shared/l10n/l10n";
 
 /** The chart's height and margins (px). */
 const chart = { height: 168, top: 8, bottom: 24, left: 28, right: 4 };
@@ -174,10 +175,13 @@ export function CompletionChart(props: {
       >
         {cells.map((cell, index) => {
           const description = props.cellDescription(cell);
+          const hint = t("${description}. Click to see its tasks", {
+            description,
+          });
           return (
             <Tooltip
               key={`${cell.first.year}-${cell.first.month}-${cell.first.day}`}
-              text={description}
+              text={hint}
               defaultPlacement="top"
             >
               <button

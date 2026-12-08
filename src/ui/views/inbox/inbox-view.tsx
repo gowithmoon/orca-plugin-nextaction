@@ -94,13 +94,7 @@ function InboxContent(props: {
   }
   const tasks = shownTasks(state.data, selectedTaskId);
   if (tasks.length === 0) {
-    return (
-      <ViewNotice
-        icon="ti ti-inbox"
-        title={t("Inbox is clear")}
-        detail={t("New tasks you capture appear here.")}
-      />
-    );
+    return <ViewNotice icon="ti ti-inbox" title={t("Inbox is clear")} />;
   }
   return (
     <CardDragArea onNoteDrop={linkTaskInNote}>

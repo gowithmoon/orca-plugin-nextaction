@@ -114,4 +114,9 @@ export const extractTasksCss = `
   gap: var(--orca-spacing-sm);
   color: var(--orca-color-text-2);
 }
+
+.nextaction-extract-nothing-title {
+  color: var(--orca-color-text-1);
+  font-weight: var(--orca-fontweight-lg);
+}
 `;

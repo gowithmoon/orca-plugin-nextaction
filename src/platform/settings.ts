@@ -34,9 +34,7 @@ export const settingsDefinition: SettingsDefinition = {
   taskTagName: {
     schema: () => ({
       label: t("Task tag name"),
-      description: t(
-        "The Orca tag that marks a block as a task. Changing it renames the tag; existing tasks keep it.",
-      ),
+      description: t("Changing it renames the tag; existing tasks keep it."),
       type: "string",
     }),
   },
@@ -45,9 +43,7 @@ export const settingsDefinition: SettingsDefinition = {
   projectTagName: {
     schema: () => ({
       label: t("Project tag name"),
-      description: t(
-        "The Orca tag that marks a page or block as a project. Changing it renames the tag; existing projects keep it.",
-      ),
+      description: t("Changing it renames the tag; existing projects keep it."),
       type: "string",
     }),
   },
@@ -58,9 +54,7 @@ export const settingsDefinition: SettingsDefinition = {
   dayBoundary: {
     schema: () => ({
       label: t("Day boundary"),
-      description: t(
-        "A day starts at this time. Usually set in the early morning.",
-      ),
+      description: t("When a new day starts."),
       type: "time",
       defaultValue: localTime(defaultDayBoundary),
     }),
@@ -71,9 +65,7 @@ export const settingsDefinition: SettingsDefinition = {
   reminderDefaultTime: {
     schema: () => ({
       label: t("Reminder default time"),
-      description: t(
-        "The time of day the quick reminder options fall at, such as on the due date or 3 days before it.",
-      ),
+      description: t("The time of day for the quick reminder options."),
       type: "time",
       defaultValue: localTime(defaultReminderTime),
     }),
@@ -85,9 +77,6 @@ export const settingsDefinition: SettingsDefinition = {
   projectDefaultLayout: {
     schema: () => ({
       label: t("Project view default layout"),
-      description: t(
-        "The layout a project's details show its tasks in. Changing it switches the layout at once.",
-      ),
       type: "singleChoice",
       choices: [
         { label: t("Tree"), value: "tree" },
@@ -104,9 +93,6 @@ export const settingsDefinition: SettingsDefinition = {
   myDayDefaultLayout: {
     schema: () => ({
       label: t("My Day default layout"),
-      description: t(
-        "The layout the My Day view shows today's tasks in. Changing it switches the layout at once.",
-      ),
       type: "singleChoice",
       choices: [
         { label: t("Timeline layout"), value: "timeline" },
@@ -122,7 +108,7 @@ export const settingsDefinition: SettingsDefinition = {
     schema: () => ({
       label: t("Start preview days"),
       description: t(
-        "Tasks that start within this many days show in the next actions already, with a slightly lower score. A whole number from 0 to 14; 0 shows only tasks that can start today.",
+        "Tasks starting within this many days show up in Next actions early. 0–14; 0 means today only.",
       ),
       type: "number",
       defaultValue: 0,
@@ -135,7 +121,7 @@ export const settingsDefinition: SettingsDefinition = {
     schema: () => ({
       label: t("AI instructions block"),
       description: t(
-        "The ID of a block in your notes, or ((ID)), telling the AI about you and your habits. The block and everything below it go with every AI request, to the AI service set up in Orca. Leave it empty for none.",
+        "A block ID or ((ID)). It and what is below go with every AI request to the AI service set up in Orca.",
       ),
       type: "string",
     }),

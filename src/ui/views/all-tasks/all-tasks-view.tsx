@@ -178,15 +178,7 @@ function AllTasksContent(props: {
     );
   }
   if (nodes.length === 0 && done.count === 0 && !done.hasEarlier) {
-    return (
-      <ViewNotice
-        icon="ti ti-list-tree"
-        title={t("No tasks yet")}
-        detail={t(
-          "Tasks not done show here as a tree, as they sit in the notes.",
-        )}
-      />
-    );
+    return <ViewNotice icon="ti ti-list-tree" title={t("No tasks yet")} />;
   }
   return (
     <TaskDragArea onMove={moveTask} onNoteDrop={linkTaskInNote}>

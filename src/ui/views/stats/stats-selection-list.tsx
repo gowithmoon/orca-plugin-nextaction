@@ -4,8 +4,8 @@
 // whether it was done or skipped and when, as the review's look back does,
 // above the task card every view uses: a click opens the task panel, a
 // right-click the task menu, and it drags into the notes. Without a
-// selection only a hint shows. Verified by hand in Orca
-// (docs/ARCHITECTURE.md §5).
+// selection nothing shows: the bars say on hover that a click lists its
+// tasks. Verified by hand in Orca (docs/ARCHITECTURE.md §5).
 import * as React from "react";
 import type { LinkTaskInNote } from "../../../application/usecases/link-task-in-note";
 import type { ReadStatsResult } from "../../../application/usecases/read-stats";
@@ -37,7 +37,7 @@ export interface StatsSelectionListDeps {
 export function StatsSelectionList(props: {
   /** The entries read for the selection. */
   entries: ReadStatsResult["selected"];
-  /** Whether something is selected; a hint shows otherwise. */
+  /** Whether something is selected; nothing shows otherwise. */
   selected: boolean;
   today: CalendarDate;
   deps: StatsSelectionListDeps;
@@ -52,13 +52,7 @@ export function StatsSelectionList(props: {
     deps.taskActions.notify,
   );
 
-  if (!props.selected) {
-    return (
-      <p className="nextaction-stats-empty">
-        {t("Pick a bar or an item above to see its tasks")}
-      </p>
-    );
-  }
+  if (!props.selected) return null;
   if (entries.length === 0) {
     return (
       <p className="nextaction-stats-empty" role="status">

@@ -127,6 +127,19 @@ export function StandingScheduleField(props: {
     <div className="nextaction-recurrence-popup-field">
       <span className="nextaction-recurrence-popup-label" id={labelId}>
         {t("Standing schedule")}
+        <orca.components.Tooltip
+          text={t(
+            "Each day it is to be done, it shows in My Day at these times.",
+          )}
+        >
+          <i
+            className="ti ti-info-circle nextaction-field-hint"
+            role="img"
+            aria-label={t(
+              "Each day it is to be done, it shows in My Day at these times.",
+            )}
+          />
+        </orca.components.Tooltip>
       </span>
       <div className="nextaction-recurrence-popup-standing">
         {time("start", t("Start time"))}
@@ -141,12 +154,8 @@ export function StandingScheduleField(props: {
           </Button>
         )}
       </div>
-      {problem !== undefined ? (
+      {problem !== undefined && (
         <div className="nextaction-recurrence-popup-warning">{problem}</div>
-      ) : (
-        <div className="nextaction-recurrence-popup-hint">
-          {t("Each day it is to be done, it shows in My Day at these times.")}
-        </div>
       )}
     </div>
   );

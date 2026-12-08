@@ -105,6 +105,13 @@ export const taskPanelCss = `
   font-size: var(--orca-fontsize-sm);
 }
 
+/* What a field means: hover to read it. */
+.nextaction-field-hint {
+  margin-left: var(--orca-spacing-xs);
+  color: var(--orca-color-text-3);
+  cursor: default;
+}
+
 .nextaction-task-field-control {
   min-width: 0;
 }
@@ -458,11 +465,6 @@ ${wideFieldsCss("nextaction-capture-fields", "300px")}
 
 /* The size of the Orca control beside them (sm). */
 .nextaction-delay-hint,
-.nextaction-sequential-hint {
-  color: var(--orca-color-text-2);
-  font-size: var(--orca-fontsize-sm);
-}
-
 .nextaction-block-refs-field {
   display: flex;
   flex-direction: column;
@@ -541,10 +543,13 @@ button.nextaction-block-ref-target:hover {
 }
 
 /* Recurring tasks (#94, ADR 0021): why the dependency or order stays unmet. */
-.nextaction-dependency-hint,
 .nextaction-not-next-action-reason-hint {
-  color: var(--orca-color-text-2);
-  font-size: var(--orca-fontsize-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--orca-spacing-xs);
+  margin-left: var(--orca-spacing-xs);
+  color: var(--orca-color-text-3);
+  font-size: var(--orca-fontsize-xs);
 }
 
 .nextaction-dependency-stale {

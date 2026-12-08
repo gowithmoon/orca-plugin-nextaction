@@ -627,7 +627,7 @@ function RootColumns(props: {
             stores={stores}
             empty={
               <div className="nextaction-board-column-empty">
-                {t("Drop here to make it a project root task")}
+                {t("As root task")}
               </div>
             }
           />

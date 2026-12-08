@@ -42,9 +42,7 @@ function cycleText(candidate: DependencyCandidate): string | null {
 
 /** Why depending on a recurring task keeps this one waiting (ADR 0021). */
 function recurringHint(): string {
-  return t(
-    "A recurring task advances to its next occurrence each time it is completed; the dependency is met only once it no longer recurs and is done at last.",
-  );
+  return t("Counts as met only once it stops recurring and is done.");
 }
 
 export function DependenciesField(props: {
@@ -74,9 +72,7 @@ export function DependenciesField(props: {
   const options: SelectOption[] = offered
     .map((candidate) => {
       const text = shownText(candidate).text;
-      const reason =
-        cycleText(candidate) ??
-        (candidate.recurring ? t("Recurring task") : null);
+      const reason = cycleText(candidate);
       return {
         text,
         cycles: candidate.cycle !== null,
@@ -124,11 +120,6 @@ export function DependenciesField(props: {
       onOpen={props.onSelectTask}
       removeLabel={t("Remove dependency")}
       onRemove={(id) => props.onChange(current.filter((d) => d !== id))}
-      below={
-        shown.some((dependency) => dependency.recurring) && (
-          <div className="nextaction-dependency-hint">{recurringHint()}</div>
-        )
-      }
       options={options}
       filterFunction={taskSearchFilter(offered, options)}
       filterPlaceholder={t("Search tasks")}

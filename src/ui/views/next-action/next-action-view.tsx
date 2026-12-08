@@ -125,8 +125,8 @@ function NextActionContent(props: {
       <ViewNotice
         icon="ti ti-player-play"
         title={t("Nothing to do right now")}
-        detail={t(
-          "Tasks to do or in progress show here once nothing blocks them and their start day has come.",
+        hint={t(
+          "Shows unblocked to-do and in-progress tasks whose start day has come.",
         )}
       />
     );

@@ -156,10 +156,8 @@ function AreaDropWindow(props: {
           detail={
             moveUnderProject.feasible
               ? moveUnderProject.clearsOwnSetting
-                ? t(
-                    "Goes to the end of the project's block. Its own project setting is cleared.",
-                  )
-                : t("Goes to the end of the project's block.")
+                ? t("Clears its own project setting.")
+                : undefined
               : reasonText(moveUnderProject.reason)
           }
           disabled={!moveUnderProject.feasible}
@@ -169,7 +167,7 @@ function AreaDropWindow(props: {
           label={t("Set the property only")}
           detail={
             setProjectOnly.feasible
-              ? t("Sets its project; the block stays where it is.")
+              ? undefined
               : reasonText(setProjectOnly.reason)
           }
           disabled={!setProjectOnly.feasible}
@@ -188,7 +186,7 @@ function AreaDropWindow(props: {
 
 function AreaDropOption(props: {
   label: string;
-  detail: string;
+  detail?: string;
   disabled: boolean;
   onClick: () => void;
 }) {
@@ -200,7 +198,11 @@ function AreaDropOption(props: {
       onClick={props.onClick}
     >
       <span className="nextaction-area-drop-option-label">{props.label}</span>
-      <span className="nextaction-area-drop-option-detail">{props.detail}</span>
+      {props.detail && (
+        <span className="nextaction-area-drop-option-detail">
+          {props.detail}
+        </span>
+      )}
     </button>
   );
 }

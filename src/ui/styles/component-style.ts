@@ -931,6 +931,14 @@ ${propertyChipDeclarations}
   font-weight: var(--orca-fontweight-lg);
 }
 
+/* Why the view is empty: hover to read it. */
+.nextaction-view-notice-hint {
+  margin-left: var(--orca-spacing-sm);
+  color: var(--orca-color-text-3);
+  font-size: var(--orca-fontsize-sm);
+  cursor: default;
+}
+
 .nextaction-view-notice-detail {
   max-width: 36em;
   font-size: var(--orca-fontsize-sm);

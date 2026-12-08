@@ -166,9 +166,25 @@ function ReviewPlacementField(props: {
   const { Segmented } = orca.components;
   const { labelId, unit, draft, onChange } = props;
   if (unit !== "week" && unit !== "month") return null;
+  const noneChosen =
+    (unit === "week" && draft.weekDays.length === 0) ||
+    (unit === "month" && draft.month === "none");
   const label = (
     <span className="nextaction-recurrence-popup-label" id={labelId}>
       {t("Review on days")}
+      {noneChosen && (
+        <orca.components.Tooltip
+          text={t("None chosen: a whole interval after the last review.")}
+        >
+          <i
+            className="ti ti-info-circle nextaction-field-hint"
+            role="img"
+            aria-label={t(
+              "None chosen: a whole interval after the last review.",
+            )}
+          />
+        </orca.components.Tooltip>
+      )}
     </span>
   );
   if (unit === "week") {
@@ -180,11 +196,6 @@ function ReviewPlacementField(props: {
           days={draft.weekDays}
           onChange={(weekDays) => onChange({ ...draft, weekDays })}
         />
-        {draft.weekDays.length === 0 && (
-          <div className="nextaction-recurrence-popup-hint">
-            {t("None chosen: a whole interval after the last review.")}
-          </div>
-        )}
       </div>
     );
   }
@@ -216,11 +227,6 @@ function ReviewPlacementField(props: {
           if (chosen) onChange({ ...draft, month: chosen });
         }}
       />
-      {draft.month === "none" && (
-        <div className="nextaction-recurrence-popup-hint">
-          {t("None chosen: a whole interval after the last review.")}
-        </div>
-      )}
       {draft.month === "dayOfMonth" && (
         <div className="nextaction-recurrence-popup-period">
           <Choice
@@ -234,9 +240,7 @@ function ReviewPlacementField(props: {
       )}
       {draft.month === "dayOfMonth" && draft.monthDay > 28 && (
         <div className="nextaction-recurrence-popup-hint">
-          {t(
-            "Months without that day are skipped. To review every month, choose the last day.",
-          )}
+          {t("Months without that day are skipped.")}
         </div>
       )}
     </div>
@@ -437,6 +441,19 @@ function ReviewPopup(props: {
         <div className="nextaction-recurrence-popup-field">
           <span className="nextaction-recurrence-popup-label" id={id("on")}>
             {t("Review on")}
+            <orca.components.Tooltip
+              text={t(
+                "A one-off day; cleared once the task is marked reviewed.",
+              )}
+            >
+              <i
+                className="ti ti-info-circle nextaction-field-hint"
+                role="img"
+                aria-label={t(
+                  "A one-off day; cleared once the task is marked reviewed.",
+                )}
+              />
+            </orca.components.Tooltip>
           </span>
           <DateField
             labelId={id("on")}
@@ -444,9 +461,6 @@ function ReviewPopup(props: {
             today={today}
             onChange={setReviewOn}
           />
-          <div className="nextaction-recurrence-popup-hint">
-            {t("A one-off day; cleared once the task is marked reviewed.")}
-          </div>
         </div>
         <div className="nextaction-recurrence-popup-field">
           <span className="nextaction-recurrence-popup-label">

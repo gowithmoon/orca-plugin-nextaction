@@ -30,14 +30,14 @@ function questionOf(crossing: MoveCrossing): string {
       );
     case "noProject":
       return t(
-        '"${task}" will leave the block of project "${project}", belong to no project and go from here. You can undo it.',
+        '"${task}" will leave project "${project}" and belong to no project. You can undo it.',
         { task, project },
       );
     case "otherProject":
-      return t(
-        '"${task}" will belong to project "${other}" once moved and go from here. You can undo it.',
-        { task, other: crossing.otherProject },
-      );
+      return t('"${task}" will move to project "${other}". You can undo it.', {
+        task,
+        other: crossing.otherProject,
+      });
   }
 }
 
