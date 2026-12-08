@@ -20,7 +20,7 @@ A GTD task manager for [Orca Note](https://www.orca-studio.com/orcanote/) (forme
 
 ### Tasks and capture
 
-- Use the Convert to task command to turn the current block into a task, or the Create task popup to jot down a new one, which goes to the end of today's journal. You can also tag a block with the task tag directly.
+- Use the Convert to task command to turn the current block into a task, or the Create task popup to jot down a new one, which goes to the end of today's journal. When created from a project's details, it goes to the end of the project by default. You can also tag a block with the task tag directly.
 - Six statuses: Inbox (where new tasks start), Todo, Doing, Waiting, Someday, Done.
 - Parent and subtask relations follow Orca's block hierarchy. A parent task can be set to Sequential, so its subtasks become next actions one at a time, in the order they appear in the note.
 - Recurring tasks and reminders.
@@ -50,14 +50,14 @@ A recurring task can have a standing schedule: on each day it is to be done, it 
 Tag a block with the project tag to make it a project. The project list groups projects by status (Planning, Active, Paused, Someday, Done) and shows each project's progress and whether it is overdue, has no next action, or has made no recent progress. A project's details come in three layouts:
 
 - Tree: like All tasks, all of the project's tasks in a tree.
-- Board: columns by status or by root task (the project's top-level tasks). Drag cards to change status or parent.
+- Board: columns by status or by project root task. Drag cards to change status or parent.
 - Gantt: day, week or month scale. Drag bars to change dates, see dependency arrows and date conflicts, and shift dependent tasks later in one click.
 
 The project panel edits a project's status, goal, dates, importance and urgency, and the custom properties you add to the project tag.
 
 ### Review
 
-Walk through the GTD weekly review step by step: Inbox, Look back, Overdue, Due in the next 7 days, Next actions, Waiting, Projects, Someday, Due for review, Summary. Each step has quick actions such as Add to My Day, change the due date, and Drop. Tasks can have a review interval or a review date, and show up under Due for review once they are due.
+Walk through the GTD weekly review step by step: Inbox, Look back, Overdue, Due in the next 7 days, Next actions, Waiting, Projects, Someday, Due for review, Summary. Steps offer their own quick actions, such as Add to My Day, change the due date, and Drop. Tasks can have a review interval or a review date, and show up under Due for review once they are due.
 
 ### Task Map
 
