@@ -40,10 +40,14 @@ export function weekday(date: CalendarDate): string {
 }
 
 /**
- * A date as "10月15日 周四"; with the year when it is not the year of
- * `today` (the current logical day).
+ * A date's day and weekday apart, for columns that align each: the day as
+ * "10月15日", with the year when it is not the year of `today` (the current
+ * logical day), and the weekday as "周四".
  */
-export function formatDate(date: CalendarDate, today: CalendarDate): string {
+export function formatDateParts(
+  date: CalendarDate,
+  today: CalendarDate,
+): { date: string; weekday: string } {
   const values = {
     year: String(date.year),
     month: String(date.month),
@@ -53,7 +57,16 @@ export function formatDate(date: CalendarDate, today: CalendarDate): string {
     date.year === today.year
       ? t("${month}/${day}", values)
       : t("${year}/${month}/${day}", values);
-  return `${day} ${weekday(date)}`;
+  return { date: day, weekday: weekday(date) };
+}
+
+/**
+ * A date as "10月15日 周四"; with the year when it is not the year of
+ * `today` (the current logical day).
+ */
+export function formatDate(date: CalendarDate, today: CalendarDate): string {
+  const parts = formatDateParts(date, today);
+  return `${parts.date} ${parts.weekday}`;
 }
 
 /** A time of the local clock as "9:05" (a schedule's times, the timeline's hours). */

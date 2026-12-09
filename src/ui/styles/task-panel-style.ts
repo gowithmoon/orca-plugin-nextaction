@@ -709,20 +709,57 @@ button.nextaction-block-ref-target:hover {
   margin-left: auto;
 }
 
-/* The completion history popup (completion-history-popup.tsx), in the
-   reminder popup's list look: the logical day and time, then the kind,
-   skips greyed. */
-.nextaction-completion-entry-when {
+/* The completion history popup (completion-history-popup.tsx): each record's
+   date, weekday, clock and kind in columns, so rows line up whatever the
+   date's length; the delete button stays at the right. */
+.nextaction-completion-entries {
+  display: grid;
+  /* date | weekday | clock | kind | delete */
+  grid-template-columns: max-content max-content max-content minmax(0, 1fr) auto;
+  column-gap: var(--orca-spacing-sm);
+  row-gap: var(--orca-spacing-xs);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.nextaction-completion-entry {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  min-width: 0;
+}
+
+.nextaction-completion-entry-date,
+.nextaction-completion-entry-weekday,
+.nextaction-completion-entry-clock {
   white-space: nowrap;
 }
 
+.nextaction-completion-entry-clock {
+  justify-self: end;
+  text-align: right;
+}
+
 .nextaction-completion-entry-kind {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--orca-color-text-2);
   font-size: var(--orca-fontsize-sm);
 }
 
 .nextaction-completion-entry-kind[data-skip] {
   opacity: 0.7;
+}
+
+.nextaction-completion-entry-delete {
+  display: inline-flex;
+  justify-self: end;
 }
 
 /* The quick options: toggles in a two-column grid of fixed cells, so

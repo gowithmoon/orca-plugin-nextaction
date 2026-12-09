@@ -1,10 +1,11 @@
 // The completion history popup (GLOSSARY: 完成历史, #209): every completion
 // and skip, newest first, each with its logical day, time and kind and a
-// delete button; "Clear all" below. Deleting and clearing ask first with
-// Orca's ConfirmBox, as dropping a project does, and each is one undo. A
-// history this plugin cannot read offers only "Discard and reset" (#106).
-// In a plugin window, rendered into its own React root, as the reminder
-// popup. Verified by hand in Orca (docs/ARCHITECTURE.md §5).
+// delete button, the columns aligned so dates of different lengths line up;
+// "Clear all" below. Deleting and clearing ask first with Orca's ConfirmBox,
+// as dropping a project does, and each is one undo. A history this plugin
+// cannot read offers only "Discard and reset" (#106). In a plugin window,
+// rendered into its own React root, as the reminder popup. Verified by hand in
+// Orca (docs/ARCHITECTURE.md §5).
 import * as React from "react";
 import type { TaskForPanel } from "../../application/usecases/read-task";
 import {
@@ -14,7 +15,7 @@ import {
 import type { CalendarDate } from "../../domain/task/task";
 import { t } from "../../shared/l10n/l10n";
 import { entryKindText } from "../components/completion-history-text";
-import { formatClock, formatDate } from "../components/format";
+import { formatClock, formatDateParts } from "../components/format";
 import {
   createTaskWindow,
   PluginWindow,
@@ -86,40 +87,46 @@ function EntryRow(props: {
   const { Button, Tooltip } = orca.components;
   const { entry } = props;
   const kind = entryKindText(entry);
-  const when = `${formatDate(entry.day, props.today)} ${formatClock(entry.at)}`;
+  const { date, weekday } = formatDateParts(entry.day, props.today);
+  const clock = formatClock(entry.at);
+  const when = `${date} ${weekday} ${clock}`;
   return (
-    <li className="nextaction-reminder-item">
-      <span className="nextaction-completion-entry-when">{when}</span>
+    <li className="nextaction-completion-entry">
+      <span className="nextaction-completion-entry-date">{date}</span>
+      <span className="nextaction-completion-entry-weekday">{weekday}</span>
+      <span className="nextaction-completion-entry-clock">{clock}</span>
       <span
         className="nextaction-completion-entry-kind"
         data-skip={entryKind(entry) === "skip" || undefined}
       >
         {kind}
       </span>
-      <ConfirmedButton
-        question={t("Delete this record (${kind}, ${when})? ${consequence}", {
-          kind,
-          when,
-          consequence: consequence(),
-        })}
-        onConfirm={props.onDelete}
-      >
-        {(open) => (
-          <Tooltip text={t("Delete record")}>
-            <Button
-              variant="plain"
-              disabled={props.busy}
-              aria-label={t("Delete the record ${kind} at ${when}", {
-                kind,
-                when,
-              })}
-              onClick={open}
-            >
-              <i className="ti ti-trash" aria-hidden="true" />
-            </Button>
-          </Tooltip>
-        )}
-      </ConfirmedButton>
+      <span className="nextaction-completion-entry-delete">
+        <ConfirmedButton
+          question={t("Delete this record (${kind}, ${when})? ${consequence}", {
+            kind,
+            when,
+            consequence: consequence(),
+          })}
+          onConfirm={props.onDelete}
+        >
+          {(open) => (
+            <Tooltip text={t("Delete record")}>
+              <Button
+                variant="plain"
+                disabled={props.busy}
+                aria-label={t("Delete the record ${kind} at ${when}", {
+                  kind,
+                  when,
+                })}
+                onClick={open}
+              >
+                <i className="ti ti-trash" aria-hidden="true" />
+              </Button>
+            </Tooltip>
+          )}
+        </ConfirmedButton>
+      </span>
     </li>
   );
 }
@@ -190,7 +197,10 @@ function CompletionHistoryPopup(
           </>
         ) : (
           <div className="nextaction-recurrence-popup-field">
-            <ul className="nextaction-reminder-list" aria-label={t("Records")}>
+            <ul
+              className="nextaction-completion-entries"
+              aria-label={t("Records")}
+            >
               {newestFirst.map((entry) => (
                 <EntryRow
                   key={`${entry.at.getTime()}:${entryKind(entry)}`}
