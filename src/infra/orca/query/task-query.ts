@@ -17,6 +17,15 @@ import {
   statusName,
 } from "../codec/names";
 import { OrcaError } from "../orca-error";
+import {
+  allResults,
+  ancestorAnd,
+  blockMatchKind,
+  inPageOrUnderParent,
+  selfAnd,
+  selfOr,
+  tagKind,
+} from "./query-protocol";
 
 /** The task tag's name, and the language of the names on it (ADR 0009). */
 export interface TaskTagNames {
@@ -35,17 +44,6 @@ function filteredProperties(filter: TaskFilter): PropertyKey[] {
   if (used(filter.contexts)) keys.push("context");
   return keys;
 }
-
-/** `query` returns only 20 results unless told otherwise. */
-const allResults = 100_000;
-
-/** Group and condition kinds (src/orca.d.ts, QueryKind*). */
-const selfAnd = 100;
-const selfOr = 101;
-const ancestorAnd = 102;
-const tagKind = 4;
-const blockKind = 9;
-const blockMatchKind = 12;
 
 /** Property operators (src/orca.d.ts, Query*). */
 const eq = 1;
@@ -131,13 +129,7 @@ export function buildTaskQuery(
         // Excludes orphans (deleted tasks still referenced elsewhere) and
         // journal blocks, but keeps pages: a task has a parent or an alias
         // (ADR 0013, page-task P2).
-        {
-          kind: selfOr,
-          conditions: [
-            { kind: blockKind, hasParent: true },
-            { kind: blockKind, hasAliases: true },
-          ],
-        },
+        inPageOrUnderParent(),
         ...groups,
       ],
     },

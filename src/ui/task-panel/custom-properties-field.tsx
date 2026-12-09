@@ -14,7 +14,7 @@ import type {
 import type { CalendarDate } from "../../domain/task/task";
 import type { TimeOfDay } from "../../domain/time/time-of-day";
 import { t } from "../../shared/l10n/l10n";
-import { formatClock } from "../components/format";
+import { formatTimeOfDay } from "../components/format";
 import { DatePicker } from "../components/popup-controls";
 import { formatMoment } from "../components/reminder-text";
 import type { Notify } from "../notify";
@@ -31,6 +31,7 @@ export function CustomPropertiesField(props: {
   idPrefix: string;
   properties: readonly TaskCustomProperty[];
   today: CalendarDate;
+  now: Date;
   saveOnLeave: () => boolean;
   /** Resolves to whether the write succeeded. */
   onChange: (name: string, value: CustomPropertyValue) => Promise<boolean>;
@@ -64,6 +65,7 @@ export function CustomPropertiesField(props: {
               blockRefs={props.blockRefs}
               value={property.value}
               today={props.today}
+              now={props.now}
               saveOnLeave={props.saveOnLeave}
               onChange={(value) =>
                 props.onChange(property.definition.name, value)
@@ -96,6 +98,7 @@ function CustomPropertyControl(props: {
   blockRefs: BlockRefsDeps | undefined;
   value: CustomPropertyValue;
   today: CalendarDate;
+  now: Date;
   saveOnLeave: () => boolean;
   onChange: (value: CustomPropertyValue) => Promise<boolean>;
 }) {
@@ -142,6 +145,7 @@ function CustomPropertyControl(props: {
           labelId={props.labelId}
           mode="datetime"
           value={value.value}
+          now={props.now}
           shown={value.value && formatMoment(value.value, props.today)}
           onChange={(at) => void onChange({ kind: "datetime", value: at })}
         />
@@ -152,6 +156,7 @@ function CustomPropertyControl(props: {
           labelId={props.labelId}
           mode="time"
           value={value.value && onToday(props.today, value.value)}
+          now={props.now}
           shown={value.value && formatTime(value.value)}
           onChange={(at) =>
             void onChange({
@@ -253,7 +258,7 @@ function SingleChoiceField(props: {
 
 /** A time of day as "9:05". */
 function formatTime(time: TimeOfDay): string {
-  return formatClock(new Date(2000, 0, 1, time.hours, time.minutes));
+  return formatTimeOfDay(time);
 }
 
 /** `time` on `today`, for the picker, which needs a whole date. */
@@ -365,6 +370,7 @@ function MomentField(props: {
   labelId: string;
   mode: "datetime" | "time";
   value: Date | null;
+  now: Date;
   shown: string | null;
   onChange: (at: Date | null) => void;
 }) {
@@ -409,7 +415,7 @@ function MomentField(props: {
         <DatePicker
           mode={props.mode}
           // The picker needs a value: an empty one starts now.
-          value={props.value ?? new Date()}
+          value={props.value ?? props.now}
           refElement={anchor}
           visible={true}
           onClose={() => setPicking(false)}

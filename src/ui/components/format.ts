@@ -71,7 +71,15 @@ export function formatDate(date: CalendarDate, today: CalendarDate): string {
 
 /** A time of the local clock as "9:05" (a schedule's times, the timeline's hours). */
 export function formatClock(at: Date): string {
-  return `${at.getHours()}:${String(at.getMinutes()).padStart(2, "0")}`;
+  return formatTimeOfDay({ hours: at.getHours(), minutes: at.getMinutes() });
+}
+
+export function formatTimeOfDay(time: TimeOfDay): string {
+  return `${time.hours}:${String(time.minutes).padStart(2, "0")}`;
+}
+
+export function timeInputValue(time: TimeOfDay): string {
+  return `${String(time.hours).padStart(2, "0")}:${String(time.minutes).padStart(2, "0")}`;
 }
 
 /** A schedule's times as "9:00–10:30". */
@@ -87,11 +95,9 @@ export function formatTimeRange(range: {
 
 /** A standing schedule's times of day (GLOSSARY: 常设排期) as "8:45–9:15". */
 export function formatStandingSchedule(schedule: StandingSchedule): string {
-  const clock = (time: TimeOfDay) =>
-    `${time.hours}:${String(time.minutes).padStart(2, "0")}`;
   return t("${start}–${end}", {
-    start: clock(schedule.start),
-    end: clock(schedule.end),
+    start: formatTimeOfDay(schedule.start),
+    end: formatTimeOfDay(schedule.end),
   });
 }
 

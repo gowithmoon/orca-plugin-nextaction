@@ -75,7 +75,11 @@ import {
   type MyDayDragSetup,
   useMyDayDrag,
 } from "./my-day-drag";
-import type { MyDayLayout, MyDayLayoutStore } from "./my-day-layout-store";
+import {
+  type MyDayLayout,
+  type MyDayLayoutStore,
+  myDayLayoutLabel,
+} from "./my-day-layout-store";
 import { MyDayMatrix } from "./my-day-matrix";
 import type { MyDayScheduleActions } from "./my-day-schedule-actions";
 import { type MyDayDropWrites, useOptimisticMyDay } from "./optimistic-my-day";
@@ -354,9 +358,12 @@ function TimelineArea(props: {
 
 /** Each layout's icon and name in the header's switch (#197). */
 const layoutChoices: Record<MyDayLayout, LayoutChoice> = {
-  timeline: { icon: "ti ti-clock", label: () => t("Timeline layout") },
-  list: { icon: "ti ti-list", label: () => t("List") },
-  matrix: { icon: "ti ti-layout-grid", label: () => t("Eisenhower Matrix") },
+  timeline: { icon: "ti ti-clock", label: () => myDayLayoutLabel("timeline") },
+  list: { icon: "ti ti-list", label: () => myDayLayoutLabel("list") },
+  matrix: {
+    icon: "ti ti-layout-grid",
+    label: () => myDayLayoutLabel("matrix"),
+  },
 };
 
 /**

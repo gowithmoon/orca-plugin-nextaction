@@ -9,15 +9,13 @@ import type {
   Rating,
   TaskStatus,
 } from "../../domain/task/task";
-import { defaultRating, taskStatuses } from "../../domain/task/task";
+import { defaultRating, ratings, taskStatuses } from "../../domain/task/task";
 import { t } from "../../shared/l10n/l10n";
 import { formatDate } from "../components/format";
 import { DatePicker } from "../components/popup-controls";
 import { recurrenceText } from "../components/recurrence-text";
 import { statusLabel } from "../components/status-label";
 import { statusIcons } from "../task-menu/status-icons";
-
-const ratings: readonly Rating[] = [1, 2, 3, 4, 5, 6, 7];
 
 /** A labelled field: label to the left on a wide panel, above it otherwise (CSS). */
 export function Field(props: {

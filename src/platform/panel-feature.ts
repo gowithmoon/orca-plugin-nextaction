@@ -105,9 +105,11 @@ import { createTaskMapView } from "../ui/views/task-map/task-map-view";
 import type { FeatureModule } from "./bootstrap";
 import { createPanelPlacement } from "./panel-placement";
 
+const panelName = "panel";
+
 /** The plugin panel's type for the load of `pluginName`. */
 export function pluginPanelType(pluginName: string): string {
-  return `${pluginName}.panel`;
+  return `${pluginName}.${panelName}`;
 }
 
 /**
@@ -479,6 +481,7 @@ export function createPanelFeature(deps: {
   const refresh = () => changes.now();
   const panelRenderer = createNextActionPanel({
     views,
+    now: taskPanel.formDeps.now,
     sidePane: createTaskPanelSidePane(taskPanel.formDeps),
     openPopup: taskPanel.openPopup,
     onRefresh: refresh,
@@ -569,7 +572,7 @@ export function createPanelFeature(deps: {
     const placement = createPanelPlacement(pluginPanelType(pluginName));
     // Released before the style sheet: open panels are restored or closed
     // first, then the type is unregistered (ADR 0011).
-    registry.panel("panel", panelRenderer, {
+    registry.panel(panelName, panelRenderer, {
       closePanel: placement.close,
     });
     showPanel = () => placement.show(orca.state.activePanel);

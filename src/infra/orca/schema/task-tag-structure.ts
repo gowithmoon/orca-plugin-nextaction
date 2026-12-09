@@ -1,4 +1,5 @@
 // The structure the plugin expects on the task tag (spec #16, ADR 0008).
+import { defaultRating } from "../../../domain/task/task";
 import {
   defaultTagNames,
   dependencyModeKeys,
@@ -15,7 +16,7 @@ import { PropType } from "../prop-type";
 import type { PropertyDefinition, TagSchema } from "./tag-schema";
 
 /** Fixed colors of the status options, shown in Orca's own interface. */
-const statusColors = {
+export const statusColors = {
   inbox: "#9e9e9e",
   todo: "#2196f3",
   doing: "#ff9800",
@@ -23,6 +24,11 @@ const statusColors = {
   someday: "#795548",
   done: "#4caf50",
 } as const;
+
+export const ratingTypeArgs = () => ({
+  defaultEnabled: true,
+  default: defaultRating,
+});
 
 /**
  * The type arguments, given the tag's language, its name in use and the
@@ -57,12 +63,12 @@ const structure: readonly {
   {
     key: "importance",
     type: PropType.Number,
-    typeArgs: () => ({ defaultEnabled: true, default: 4 }),
+    typeArgs: ratingTypeArgs,
   },
   {
     key: "effort",
     type: PropType.Number,
-    typeArgs: () => ({ defaultEnabled: true, default: 4 }),
+    typeArgs: ratingTypeArgs,
   },
   // Dates only, no time of day (ADR 0012).
   {
@@ -119,7 +125,7 @@ const structure: readonly {
   {
     key: "urgency",
     type: PropType.Number,
-    typeArgs: () => ({ defaultEnabled: true, default: 4 }),
+    typeArgs: ratingTypeArgs,
   },
   // Whole days, no default (#77): empty reads as 0. Written bare, as numbers
   // were in the tag-operations spike.

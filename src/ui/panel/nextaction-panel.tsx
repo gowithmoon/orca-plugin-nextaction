@@ -13,6 +13,7 @@ import { PanelPopupLayer } from "../components/popup-layer";
 import { NoteCursorContext } from "../drag/card-drag";
 import type { OpenTaskPanelPopup } from "../task-panel/task-panel-popup";
 import type { TaskPanelSidePaneProps } from "../task-panel/task-panel-side-pane";
+import { ClockContext } from "./clock-context";
 import { type EditorHost, HiddenEditor } from "./hidden-editor";
 import { PanelContext, type PanelContextValue } from "./panel-context";
 import { PanelNavigation } from "./panel-navigation";
@@ -35,6 +36,7 @@ export interface NextActionPanelArgs {
 
 export interface NextActionPanelOptions {
   views: PanelViews;
+  now: () => Date;
   /**
    * The task panel in the wide tier's side pane, showing the selected task;
    * not while the view does without it (`useWithoutSidePane`).
@@ -116,6 +118,7 @@ export function createNextActionPanel(
 ): React.ComponentType<PanelProps & Partial<NextActionPanelArgs>> {
   const {
     views,
+    now,
     sidePane: SidePane,
     openPopup,
     onRefresh,
@@ -263,38 +266,40 @@ export function createNextActionPanel(
         />
         {context && (
           <PanelContext.Provider value={context}>
-            <NoteCursorContext.Provider value={noteCursors}>
-              <PanelPopupLayer>
-                <PanelNavigation
-                  views={list}
-                  currentId={current?.id}
-                  onSelect={selectFromNavigation}
-                  onRefresh={onRefresh}
-                />
-                <div className="nextaction-panel-body">
-                  <div
-                    className="nextaction-panel-view"
-                    role="tabpanel"
-                    id={current && `${props.panelId}-${current.id}`}
-                    aria-label={current?.label()}
-                  >
-                    {View && <View />}
-                  </div>
-                  {sidePane && (
-                    <aside
-                      className="nextaction-panel-side"
-                      aria-label={t("Task panel")}
+            <ClockContext.Provider value={now}>
+              <NoteCursorContext.Provider value={noteCursors}>
+                <PanelPopupLayer>
+                  <PanelNavigation
+                    views={list}
+                    currentId={current?.id}
+                    onSelect={selectFromNavigation}
+                    onRefresh={onRefresh}
+                  />
+                  <div className="nextaction-panel-body">
+                    <div
+                      className="nextaction-panel-view"
+                      role="tabpanel"
+                      id={current && `${props.panelId}-${current.id}`}
+                      aria-label={current?.label()}
                     >
-                      <SidePane
-                        taskId={selectedTaskId}
-                        onClose={clearSelection}
-                        onSelectTask={selectTask}
-                      />
-                    </aside>
-                  )}
-                </div>
-              </PanelPopupLayer>
-            </NoteCursorContext.Provider>
+                      {View && <View />}
+                    </div>
+                    {sidePane && (
+                      <aside
+                        className="nextaction-panel-side"
+                        aria-label={t("Task panel")}
+                      >
+                        <SidePane
+                          taskId={selectedTaskId}
+                          onClose={clearSelection}
+                          onSelectTask={selectTask}
+                        />
+                      </aside>
+                    )}
+                  </div>
+                </PanelPopupLayer>
+              </NoteCursorContext.Provider>
+            </ClockContext.Provider>
           </PanelContext.Provider>
         )}
       </div>

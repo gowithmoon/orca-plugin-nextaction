@@ -1,7 +1,7 @@
 // The distributions of the stats view (GLOSSARY: 统计视图, #136): a period's
 // completions sorted by their task's contexts, tags and importance as they
 // are now. Pure.
-import type { Importance, Task } from "../task/task";
+import { type Importance, ratings, type Task } from "../task/task";
 import type { CountedEntry } from "./counted-completions";
 
 /** What a distribution sorts the completions by. */
@@ -38,8 +38,6 @@ export interface CountedTask {
   readonly task: Pick<Task, "contexts" | "tags" | "importance">;
   readonly entries: readonly CountedEntry[];
 }
-
-const importanceLevels: readonly Importance[] = [1, 2, 3, 4, 5, 6, 7];
 
 /** A task's completions among its entries. */
 function completionsOf(entries: readonly CountedEntry[]): number {
@@ -83,7 +81,7 @@ export function distributions(tasks: readonly CountedTask[]): Distributions {
     context: byValues("context", tasks, (task) => task.contexts),
     tag: byValues("tag", tasks, (task) => task.tags),
     // The task's own importance, not the one its score inherits.
-    importance: importanceLevels.map((value) => ({
+    importance: ratings.map((value) => ({
       dimension: "importance",
       value,
       completions: tasks

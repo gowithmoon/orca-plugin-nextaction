@@ -22,6 +22,7 @@ import {
   daysBetween,
 } from "../../../domain/time/calendar-days";
 import { t } from "../../../shared/l10n/l10n";
+import { formatDateParts } from "../../components/format";
 import { scrollNearEdge } from "../../drag/auto-scroll";
 import type { GanttAxis, GanttRange } from "./gantt-axis";
 
@@ -337,14 +338,7 @@ export function BarEnds(props: { width: number }) {
 
 /** A day as "10月20日", the year added when it is not this year's. */
 export function dayLabel(date: CalendarDate, today: CalendarDate): string {
-  const values = {
-    year: String(date.year),
-    month: String(date.month),
-    day: String(date.day),
-  };
-  return date.year === today.year
-    ? t("${month}/${day}", values)
-    : t("${year}/${month}/${day}", values);
+  return formatDateParts(date, today).date;
 }
 
 /**

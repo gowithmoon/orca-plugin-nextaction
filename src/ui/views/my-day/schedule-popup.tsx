@@ -18,7 +18,7 @@ import {
   momentOn,
 } from "../../../domain/time/logical-day";
 import { t } from "../../../shared/l10n/l10n";
-import { formatTimeRange } from "../../components/format";
+import { formatTimeRange, timeInputValue } from "../../components/format";
 import {
   PluginWindow,
   WindowFooter,
@@ -50,8 +50,7 @@ export type OpenSchedulePopup = (args: SchedulePopupArgs) => void;
 
 /** "HH:MM" for a native time input. */
 function timeValue(at: Date): string {
-  const two = (n: number) => String(n).padStart(2, "0");
-  return `${two(at.getHours())}:${two(at.getMinutes())}`;
+  return timeInputValue({ hours: at.getHours(), minutes: at.getMinutes() });
 }
 
 /** The hours and minutes a native time input holds, or `undefined` when cleared. */

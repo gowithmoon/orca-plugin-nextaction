@@ -13,6 +13,7 @@ import type {
   WeekdayOrdinal,
 } from "../../domain/recurrence/recurrence";
 import { t } from "../../shared/l10n/l10n";
+import { readFailureText } from "./read-failure";
 
 /** "每 2 周", "每天": the interval and unit, without the placement. */
 function everyText(period: RecurrencePeriod): string {
@@ -199,6 +200,8 @@ export function recurrenceText(recurrence: RecurrenceRead): string {
     case "rule":
       return ruleText(recurrence.rule);
     case "unreadable":
-      return t("Cannot be read (${reason})", { reason: recurrence.reason });
+      return t("Cannot be read (${reason})", {
+        reason: readFailureText(recurrence.reason),
+      });
   }
 }

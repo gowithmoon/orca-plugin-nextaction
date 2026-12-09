@@ -33,7 +33,8 @@ export const dependencyModes = ["all", "any"] as const;
 export type DependencyMode = (typeof dependencyModes)[number];
 
 /** Importance, urgency or effort: an integer from 1 to 7. */
-export type Rating = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+export const ratings = [1, 2, 3, 4, 5, 6, 7] as const;
+export type Rating = (typeof ratings)[number];
 export type Importance = Rating;
 export type Urgency = Rating;
 export type Effort = Rating;
@@ -191,7 +192,7 @@ function delayDays(value: number | null): number {
 
 /** An integer from 1 to 7: importance, urgency or effort. */
 export function isRating(value: number | null): value is Rating {
-  return value !== null && Number.isInteger(value) && value >= 1 && value <= 7;
+  return value !== null && (ratings as readonly number[]).includes(value);
 }
 
 /**

@@ -13,18 +13,13 @@ import {
 import type { DayBoundary } from "../../domain/time/logical-day";
 import { sameTimeOfDay, type TimeOfDay } from "../../domain/time/time-of-day";
 import { t } from "../../shared/l10n/l10n";
+import { formatTimeOfDay, timeInputValue } from "../components/format";
 
 /** What the two time inputs hold: "HH:MM", or "" when cleared. */
 export interface StandingScheduleDraft {
   readonly start: string;
   readonly end: string;
 }
-
-const two = (n: number) => String(n).padStart(2, "0");
-
-/** `time` as a native time input holds it. */
-const inputValue = (time: TimeOfDay) =>
-  `${two(time.hours)}:${two(time.minutes)}`;
 
 /** The hours and minutes a native time input holds, or `undefined`. */
 function parseInput(value: string): TimeOfDay | undefined {
@@ -41,8 +36,8 @@ export function standingDraftOf(
 ): StandingScheduleDraft {
   return read.kind === "schedule"
     ? {
-        start: inputValue(read.schedule.start),
-        end: inputValue(read.schedule.end),
+        start: timeInputValue(read.schedule.start),
+        end: timeInputValue(read.schedule.end),
       }
     : { start: "", end: "" };
 }
@@ -86,7 +81,7 @@ export function standingChoiceOf(
         kind: "invalid",
         message: t(
           "The times cross the day boundary (${boundary}). Choose times within one day.",
-          { boundary: `${boundary.hours}:${two(boundary.minutes)}` },
+          { boundary: formatTimeOfDay(boundary) },
         ),
       };
   }

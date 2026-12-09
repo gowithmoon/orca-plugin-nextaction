@@ -38,6 +38,7 @@ export function isoDate(date: CalendarDate): string {
 }
 
 export const askQuestionsName = "ask_questions";
+export const maxQuestions = 3;
 export const proposeSubtasksName = "propose_subtasks";
 
 /** The opening every drafting prompt shares (#201 所有功能共用的开头). */
@@ -48,7 +49,7 @@ Rules:
 1. Only call the ${askQuestionsName} and propose_* tools provided this time; no other tool is available here.
 2. ${noMakingUpRule}
 3. Do not estimate importance, urgency or effort. Take a start date or due date only when the source text states it explicitly, written as YYYY-MM-DD. ${todayIs(context.today)}
-4. When you are unsure: if no questions have been asked in this conversation yet, you may call ${askQuestionsName} once, with at most 3 questions, asking only about things that would change the result. If you have asked already, or the user chose to skip, give the draft directly, and on each item you are unsure about write why.
+4. When you are unsure: if no questions have been asked in this conversation yet, you may call ${askQuestionsName} once, with at most ${maxQuestions} questions, asking only about things that would change the result. If you have asked already, or the user chose to skip, give the draft directly, and on each item you are unsure about write why.
 5. Write questions and explanations in ${context.uiLanguage}; keep task names in the language of the source text.`;
   return withUserInstructions(opening, context);
 }
@@ -203,11 +204,10 @@ Tasks due for review: ${material.dueForReview}
   ];
 }
 
-/** `ask_questions` (#201 拆分子任务): at most 3 questions, offered only first. */
+/** `ask_questions` (#201 拆分子任务): at most `maxQuestions` questions, offered only first. */
 export const askQuestionsTool: AiTool = {
   name: askQuestionsName,
-  description:
-    "Ask the user at most 3 questions before giving the draft, only about things that would change the result. Can be used once per conversation.",
+  description: `Ask the user at most ${maxQuestions} questions before giving the draft, only about things that would change the result. Can be used once per conversation.`,
   parameters: {
     type: "object",
     properties: {
@@ -215,7 +215,7 @@ export const askQuestionsTool: AiTool = {
         type: "array",
         items: { type: "string" },
         minItems: 1,
-        maxItems: 3,
+        maxItems: maxQuestions,
       },
     },
     required: ["questions"],

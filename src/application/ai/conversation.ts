@@ -14,6 +14,7 @@ import {
   answersResult,
   askQuestionsTool,
   invalidArgumentsResult,
+  maxQuestions,
   notAvailableResult,
   notTakenResult,
   textOnlyReminder,
@@ -253,7 +254,7 @@ export function nonBlank(value: unknown): string | undefined {
     : undefined;
 }
 
-/** `ask_questions`' arguments: 1 to 3 questions; more are cut to 3. */
+/** `ask_questions`' arguments: at least one question; cut to `maxQuestions`. */
 export function parseQuestions(args: unknown): Parsed<string[]> {
   const questions =
     typeof args === "object" && args !== null && "questions" in args
@@ -266,8 +267,8 @@ export function parseQuestions(args: unknown): Parsed<string[]> {
   if (texts.length === 0 || texts.some((text) => text === undefined)) {
     return {
       ok: false,
-      reason: "questions must hold 1 to 3 questions, none of them empty",
+      reason: `questions must hold 1 to ${maxQuestions} questions, none of them empty`,
     };
   }
-  return { ok: true, value: (texts as string[]).slice(0, 3) };
+  return { ok: true, value: (texts as string[]).slice(0, maxQuestions) };
 }

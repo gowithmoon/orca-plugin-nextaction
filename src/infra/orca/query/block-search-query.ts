@@ -7,13 +7,12 @@
 // the block's text with its property values, ignoring case, word-based
 // rather than a substring. Kept behind the repository so it can be swapped.
 import type { QueryDescription2, QueryItem2 } from "../../../orca.d.ts";
-
-/** Group and condition kinds (src/orca.d.ts, QueryKind*). */
-const selfAnd = 100;
-const selfOr = 101;
-const tagKind = 4;
-const textKind = 8;
-const blockKind = 9;
+import {
+  inPageOrUnderParent,
+  selfAnd,
+  tagKind,
+  textKind,
+} from "./query-protocol";
 
 /**
  * Enough candidates to pick from; more words narrow them. `query` returns
@@ -37,12 +36,6 @@ export function buildBlockSearchQuery(
   const conditions: QueryItem2[] = [];
   if (scope !== null) conditions.push({ kind: tagKind, name: scope });
   if (text !== "") conditions.push({ kind: textKind, text });
-  conditions.push({
-    kind: selfOr,
-    conditions: [
-      { kind: blockKind, hasParent: true },
-      { kind: blockKind, hasAliases: true },
-    ],
-  });
+  conditions.push(inPageOrUnderParent());
   return { q: { kind: selfAnd, conditions }, pageSize: candidateLimit };
 }

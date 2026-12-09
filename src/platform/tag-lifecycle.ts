@@ -11,7 +11,7 @@ import type { TagSchema } from "../infra/orca/schema/tag-schema";
 import type { TagState } from "../infra/orca/schema/tag-state";
 import { describeError } from "../shared/describe-error";
 import type { FeatureContext } from "./bootstrap";
-import { writeSetting } from "./settings";
+import { type SettingKey, writeSetting } from "./settings";
 
 /** Text settings change on every keystroke; act once typing has stopped. */
 const settleMs = 1000;
@@ -37,7 +37,7 @@ export interface TagMessages {
 export interface TagLifecycleOptions<K extends string> {
   schema: TagSchema<K>;
   /** The setting holding the tag name. */
-  settingKey: string;
+  settingKey: Extract<SettingKey, "taskTagName" | "projectTagName">;
   /** The `setData` key of the tag's cache. */
   cacheKey: string;
   messages: TagMessages;
