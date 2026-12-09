@@ -324,20 +324,22 @@ function Fields(props: {
           onChange={(contexts) => void actions.edit({ contexts })}
         />
       </Field>
-      {/* Read only (ADR 0028): tags are put on and taken off in Orca. The
-          row stays without tags, empty, so it shows tags can be here. */}
-      <Field label={t("Tag")} labelId={id("tags")}>
-        <ul className="nextaction-task-tags" aria-labelledby={id("tags")}>
-          {task.tags.map((tag) => (
-            <li
-              key={tag}
-              className="nextaction-property-chip nextaction-property-tag"
-            >
-              {formatTag(tag)}
-            </li>
-          ))}
-        </ul>
-      </Field>
+      {/* Read only (ADR 0028): tags are put on and taken off in Orca, so
+          the row shows only with tags (#252). */}
+      {task.tags.length > 0 && (
+        <Field label={t("Tag")} labelId={id("tags")}>
+          <ul className="nextaction-task-tags" aria-labelledby={id("tags")}>
+            {task.tags.map((tag) => (
+              <li
+                key={tag}
+                className="nextaction-property-chip nextaction-property-tag"
+              >
+                {formatTag(tag)}
+              </li>
+            ))}
+          </ul>
+        </Field>
+      )}
       <Field label={t("Note")} labelId={id("note")}>
         <NoteField
           labelId={id("note")}
