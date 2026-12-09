@@ -294,6 +294,8 @@ const zhCN: Record<string, string> = {
   Repeat: "重复",
   "Does not repeat": "不重复",
   "Cannot be read (${reason})": "无法读取（${reason}）",
+  "Newer version ${version}": "更新版本 ${version}",
+  "Damaged data": "数据已损坏",
   "Every day": "每天",
   "Every ${n} days": "每 ${n} 天",
   "Every week": "每周",
@@ -782,8 +784,8 @@ const zhCN: Record<string, string> = {
     "改名会重命名标签，已有项目不受影响。",
   "When a new day starts.": "新的一天从几点开始。",
   "The time of day for the quick reminder options.": "快捷提醒使用的时间。",
-  "Tasks starting within this many days show up in Next actions early. 0–14; 0 means today only.":
-    "开始日期在这么多天以内的任务会提前出现在下一步行动里。0–14；0 表示只看今天。",
+  "Tasks starting within this many days show up in Next actions early. 0–${max}; 0 means today only.":
+    "开始日期在这么多天以内的任务会提前出现在下一步行动里。0–${max}；0 表示只看今天。",
   "A block ID or ((ID)). It and what is below go with every AI request to the AI service set up in Orca.":
     "填块 ID 或 ((ID))。这个块及下方内容会随每次 AI 请求发送给 Orca 里配置的 AI 服务。",
   "Task features are paused; the block was not converted. Check the task tag setting.":

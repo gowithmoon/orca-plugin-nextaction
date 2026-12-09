@@ -13,6 +13,7 @@ import {
 import type { TaskId } from "../../domain/task/task";
 import { t } from "../../shared/l10n/l10n";
 import { formatStandingSchedule } from "../components/format";
+import { readFailureText } from "../components/read-failure";
 import { createNotify, type Notify, notifyActionFailure } from "../notify";
 import { taskMenuGroups } from "./builtin-items";
 import type { TaskMenuItems } from "./menu-items";
@@ -44,7 +45,7 @@ async function setReporting(
       notify(
         "error",
         t("Not set: this task's My Day entries cannot be read (${reason}).", {
-          reason: error.reason,
+          reason: readFailureText(error.reason),
         }),
       );
     } else {

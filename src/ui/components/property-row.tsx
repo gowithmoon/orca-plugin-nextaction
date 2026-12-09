@@ -17,6 +17,7 @@ import {
   type Task,
 } from "../../domain/task/task";
 import { t } from "../../shared/l10n/l10n";
+import { useClock } from "../panel/clock-context";
 import {
   effortName,
   formatContext,
@@ -84,6 +85,7 @@ export function PropertyRow(props: {
   skippedToday?: boolean;
 }) {
   const { task, today, kept, blocked, doneToday, skippedToday } = props;
+  const clock = useClock();
   const { Tooltip } = orca.components;
   const overdue = isOverdue(task, today);
   const importance = importanceName(task.importance);
@@ -148,7 +150,7 @@ export function PropertyRow(props: {
           muted, beside the recurrence icon; no time, not clickable. Read
           against the time of this render: a card renders again whenever its
           view reads, so a passed reminder's bell goes at the next read. */}
-      {showsReminderBell(task, new Date()) && (
+      {showsReminderBell(task, clock()) && (
         <Tooltip text={t("Has reminders")}>
           <span
             className="nextaction-property nextaction-property-reminder"

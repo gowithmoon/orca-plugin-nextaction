@@ -31,6 +31,7 @@ import {
   WindowSpacer,
 } from "../components/plugin-window";
 import { DatePicker } from "../components/popup-controls";
+import { readFailureText } from "../components/read-failure";
 import { formatMoment, quickOptionName } from "../components/reminder-text";
 import {
   type DiscardUnreadableDeps,
@@ -221,7 +222,7 @@ function ReminderPopup(props: {
           <div className="nextaction-recurrence-popup-warning">
             {t(
               "This task's reminders cannot be read (${reason}). They are kept as they are and cannot be changed here.",
-              { reason: task.reminders.reason },
+              { reason: readFailureText(task.reminders.reason) },
             )}
           </div>
         )}

@@ -70,6 +70,7 @@ export function createProjectPanelFeature(deps: {
     changes: deps.changes,
     projectsPaused: deps.projectsPaused,
     today: deps.today,
+    now: () => systemClock.now(),
     unloading: () => releasing(),
   };
   let current: OpenProjectPanel | undefined;

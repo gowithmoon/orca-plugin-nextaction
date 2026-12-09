@@ -60,4 +60,6 @@ jobs:
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" "release/orca-plugin-nextaction-$GITHUB_REF_NAME.zip" --title "$GITHUB_REF_NAME" --notes-file release/notes.md
+        run: |
+          name=$(node -p "require('./package.json').name")
+          gh release create "$GITHUB_REF_NAME" "release/$name-$GITHUB_REF_NAME.zip" --title "$GITHUB_REF_NAME" --notes-file release/notes.md

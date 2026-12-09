@@ -1,9 +1,18 @@
 // The single place where plugin settings are defined.
+import { maxStartPreviewDays } from "../domain/blocking/start-preview-days";
 import { defaultReminderTime } from "../domain/reminder/reminder";
 import { defaultDayBoundary } from "../domain/time/logical-day";
 import type { TimeOfDay } from "../domain/time/time-of-day";
 import type { PluginSettingsSchema } from "../orca.d.ts";
 import { t } from "../shared/l10n/l10n";
+import {
+  myDayLayoutLabel,
+  myDayLayouts,
+} from "../ui/views/my-day/my-day-layout-store";
+import {
+  projectLayoutLabel,
+  projectLayouts,
+} from "../ui/views/projects/project-layout-store";
 
 /** Today at `time`, local: how a `time` setting holds a time of day. */
 function localTime({ hours, minutes }: TimeOfDay): Date {
@@ -27,7 +36,7 @@ export interface SettingDefinition {
 
 export type SettingsDefinition = Record<string, SettingDefinition>;
 
-export const settingsDefinition: SettingsDefinition = {
+export const settingsDefinition = {
   // No `defaultValue` and no fallback: the default follows the interface
   // language at first start, is resolved where the tag is looked up and then
   // written back here, so it no longer follows the language (ADR 0002).
@@ -78,12 +87,11 @@ export const settingsDefinition: SettingsDefinition = {
     schema: () => ({
       label: t("Project view default layout"),
       type: "singleChoice",
-      choices: [
-        { label: t("Tree"), value: "tree" },
-        { label: t("Board"), value: "board" },
-        { label: t("Gantt"), value: "gantt" },
-      ],
-      defaultValue: "tree",
+      choices: projectLayouts.map((value) => ({
+        label: projectLayoutLabel(value),
+        value,
+      })),
+      defaultValue: projectLayouts[0],
     }),
   },
   // The layout the My Day view opens in (#197), beside the project view's:
@@ -94,21 +102,20 @@ export const settingsDefinition: SettingsDefinition = {
     schema: () => ({
       label: t("My Day default layout"),
       type: "singleChoice",
-      choices: [
-        { label: t("Timeline layout"), value: "timeline" },
-        { label: t("List"), value: "list" },
-        { label: t("Eisenhower Matrix"), value: "matrix" },
-      ],
-      defaultValue: "timeline",
+      choices: myDayLayouts.map((value) => ({
+        label: myDayLayoutLabel(value),
+        value,
+      })),
+      defaultValue: myDayLayouts[0],
     }),
   },
-  // Read through startPreviewDaysFrom: anything but a whole number from 0 to
-  // 14 counts as 0 (infra/settings-start-preview-days.ts).
+  // Read through startPreviewDaysFrom (infra/settings-start-preview-days.ts).
   startPreviewDays: {
     schema: () => ({
       label: t("Start preview days"),
       description: t(
-        "Tasks starting within this many days show up in Next actions early. 0–14; 0 means today only.",
+        "Tasks starting within this many days show up in Next actions early. 0–${max}; 0 means today only.",
+        { max: String(maxStartPreviewDays) },
       ),
       type: "number",
       defaultValue: 0,
@@ -126,9 +133,10 @@ export const settingsDefinition: SettingsDefinition = {
       type: "string",
     }),
   },
-};
+} satisfies SettingsDefinition;
 
-export type Settings = Record<string, unknown>;
+export type SettingKey = keyof typeof settingsDefinition;
+export type Settings = Readonly<Partial<Record<SettingKey, unknown>>>;
 
 /** Hands the schema to Orca. Skipped when there is nothing to define. */
 export async function applySettingsSchema(
@@ -154,7 +162,7 @@ export function readSettings(
       key,
       stored[key] ?? item.fallback,
     ]),
-  );
+  ) as Settings;
 }
 
 /**
@@ -164,7 +172,7 @@ export function readSettings(
  */
 export async function writeSetting(
   pluginName: string,
-  key: string,
+  key: SettingKey,
   value: unknown,
 ): Promise<void> {
   const stored = orca.state.plugins[pluginName]?.settings ?? {};

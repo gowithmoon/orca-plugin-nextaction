@@ -392,6 +392,7 @@ function Fields(props: {
         idPrefix={idPrefix}
         properties={props.customProperties}
         today={today}
+        now={props.now}
         saveOnLeave={props.saveOnLeave}
         onChange={actions.setCustomProperty}
         blockRefs={props.blockRefs}

@@ -21,6 +21,7 @@ import type { CalendarDate, TaskId, TaskStatus } from "../domain/task/task";
 import { describeError } from "../shared/describe-error";
 import { t } from "../shared/l10n/l10n";
 import { formatDate, shownText } from "./components/format";
+import { readFailureText } from "./components/read-failure";
 
 export type Notify = (
   type: "info" | "success" | "warn" | "error",
@@ -195,7 +196,7 @@ export async function changeStatusReporting(
       recurrenceUnreadable: (reason) =>
         t(
           "Could not mark the task done: its recurrence rule cannot be read (${reason}) and is kept as it is.",
-          { reason },
+          { reason: readFailureText(reason) },
         ),
       historyUnreadable: () =>
         t(
@@ -234,7 +235,7 @@ export function notifyMarkReviewedFailure(
     (reason) =>
       t(
         "Could not mark reviewed: its review plan cannot be read (${reason}) and is kept as it is.",
-        { reason },
+        { reason: readFailureText(reason) },
       ),
     (reason) => t("Could not mark reviewed: ${reason}", { reason }),
   );
@@ -251,7 +252,7 @@ export function notifySetReviewFailure(notify: Notify, error: unknown): void {
     (reason) =>
       t(
         "Could not save the review: its review plan cannot be read (${reason}) and is kept as it is.",
-        { reason },
+        { reason: readFailureText(reason) },
       ),
     (reason) => t("Could not save the change: ${reason}", { reason }),
   );
@@ -275,7 +276,7 @@ export function notifySetRemindersFailure(
       "error",
       t(
         "Could not save the reminders: they cannot be read (${reason}) and are kept as they are.",
-        { reason: error.reason },
+        { reason: readFailureText(error.reason) },
       ),
     );
     return;
@@ -313,7 +314,7 @@ export function notifyMyDayFailure(notify: Notify, error: unknown): void {
       "error",
       t(
         "Could not change My Day: this task's My Day entries cannot be read (${reason}) and are kept as they are.",
-        { reason: error.reason },
+        { reason: readFailureText(error.reason) },
       ),
     );
     return;

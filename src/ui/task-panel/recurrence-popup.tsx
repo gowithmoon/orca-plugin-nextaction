@@ -36,6 +36,7 @@ import {
   WindowHeader,
   WindowSpacer,
 } from "../components/plugin-window";
+import { readFailureText } from "../components/read-failure";
 import { basisName, unitName } from "../components/recurrence-text";
 import {
   type DiscardUnreadableDeps,
@@ -312,7 +313,7 @@ function RecurrencePopup(props: {
           <div className="nextaction-recurrence-popup-warning">
             {t(
               "This task's recurrence rule cannot be read (${reason}). It is kept as it is and cannot be changed here.",
-              { reason: task.recurrence.reason },
+              { reason: readFailureText(task.recurrence.reason) },
             )}
           </div>
         )}
@@ -458,7 +459,7 @@ function RecurrencePopup(props: {
             <div className="nextaction-recurrence-popup-warning">
               {t(
                 "This task's standing schedule cannot be read (${reason}). It is kept as it is and cannot be changed here.",
-                { reason: task.standingSchedule.reason },
+                { reason: readFailureText(task.standingSchedule.reason) },
               )}
             </div>
             <DiscardUnreadableField

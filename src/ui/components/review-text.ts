@@ -11,6 +11,7 @@ import {
 } from "../../domain/review/review";
 import type { CalendarDate } from "../../domain/task/task";
 import { t } from "../../shared/l10n/l10n";
+import { readFailureText } from "./read-failure";
 import { dayOfWeekName } from "./recurrence-text";
 
 /** The name of a unit, as the review popup offers it. */
@@ -97,7 +98,9 @@ function shortDate(date: CalendarDate, today: CalendarDate): string {
 /** What the task panel's review row shows for a task's review plan as read. */
 export function reviewText(review: ReviewRead, today: CalendarDate): string {
   if (review.kind === "unreadable") {
-    return t("Cannot be read (${reason})", { reason: review.reason });
+    return t("Cannot be read (${reason})", {
+      reason: readFailureText(review.reason),
+    });
   }
   const plan = review.kind === "plan" ? review.plan : null;
   const interval = plan?.interval;

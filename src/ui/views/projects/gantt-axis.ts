@@ -14,6 +14,12 @@ import {
 
 export type { GanttRange };
 
+export const ganttMarkerFontSize = 10;
+export const ganttMarkerPadding = 4;
+export const ganttBarLabelSize = 12;
+export const ganttLockLeft = 1;
+export const ganttLockSize = 14;
+
 /** The time scale: day, week (the default) or month (#179). */
 export type GanttScale = "day" | "week" | "month";
 

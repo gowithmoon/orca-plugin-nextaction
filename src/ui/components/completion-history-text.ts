@@ -9,6 +9,7 @@ import {
 import type { CalendarDate } from "../../domain/task/task";
 import { t } from "../../shared/l10n/l10n";
 import { formatDate } from "./format";
+import { readFailureText } from "./read-failure";
 
 /** "Completed" or "Skipped", for one entry. */
 export function entryKindText(entry: CompletionEntry): string {
@@ -25,7 +26,9 @@ export function completionHistoryText(
   today: CalendarDate,
 ): string | null {
   if (read.kind === "unreadable") {
-    return t("Cannot be read (${reason})", { reason: read.reason });
+    return t("Cannot be read (${reason})", {
+      reason: readFailureText(read.reason),
+    });
   }
   const { history } = read;
   const latest = history.at(-1);

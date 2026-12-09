@@ -4,7 +4,12 @@
 // #74). Each is a row: its name, then its select. Verified by hand in Orca
 // (docs/ARCHITECTURE.md §5).
 import type * as React from "react";
-import type { Importance, Rating, Urgency } from "../../domain/task/task";
+import {
+  type Importance,
+  type Rating,
+  ratings,
+  type Urgency,
+} from "../../domain/task/task";
 import type { ValuesChoice } from "../../domain/task/task-filter";
 import type { SelectOption } from "../../orca.d.ts";
 import { t } from "../../shared/l10n/l10n";
@@ -16,8 +21,6 @@ import { Select } from "./popup-controls";
  * context or label (it starts with a NUL), so it never meets a real one.
  */
 const noneValue = "\u0000none";
-
-const levels: readonly Rating[] = [1, 2, 3, 4, 5, 6, 7];
 
 /** A field of a filter panel: its name, then its select. */
 export function FilterField(props: {
@@ -85,7 +88,7 @@ function RatingSelect(props: {
   chosen: readonly Rating[];
   onChange: (chosen: Rating[]) => void;
 }) {
-  const options: SelectOption[] = levels.map((level) => ({
+  const options: SelectOption[] = ratings.map((level) => ({
     value: String(level),
     label: props.name(level),
   }));
@@ -102,7 +105,7 @@ function RatingSelect(props: {
         onChange={(next) =>
           props.onChange(
             // In level order, whatever order they were picked in.
-            levels.filter((level) => next.includes(String(level))),
+            ratings.filter((level) => next.includes(String(level))),
           )
         }
       />

@@ -32,6 +32,7 @@ import {
   WindowHeader,
   WindowSpacer,
 } from "../components/plugin-window";
+import { readFailureText } from "../components/read-failure";
 import {
   reviewMonthPlacementText,
   reviewUnitName,
@@ -383,7 +384,7 @@ function ReviewPopup(props: {
           <div className="nextaction-recurrence-popup-warning">
             {t(
               "This task's review plan cannot be read (${reason}). It is kept as it is and cannot be changed here.",
-              { reason: task.review.reason },
+              { reason: readFailureText(task.review.reason) },
             )}
           </div>
         )}

@@ -73,6 +73,7 @@ import {
   LinkPreview,
   linkTargetAttributes,
 } from "./task-map-links";
+import { areaHeadHeight, cardWidth, relayoutMs } from "./task-map-metrics";
 import { type Roving, useCardRoving } from "./task-map-roving";
 import {
   boxKey,
@@ -80,10 +81,8 @@ import {
   type TaskMapStores,
 } from "./task-map-stores";
 
-/** Every card's width (#213: fixed, the text up to two lines). */
-export const cardWidth = 240;
-/** A project's and the no-project area's head: its icon and name. */
-const areaHeadHeight = 32;
+export { cardWidth } from "./task-map-metrics";
+
 const boxPadding = { top: 8, right: 12, bottom: 12, left: 12 };
 const rootId = "root";
 
@@ -680,9 +679,6 @@ function allNodes(read: TaskMapRead): TaskMapNode[] {
   for (const area of read.areas) area.tasks.forEach(walk);
   return out;
 }
-
-/** How long the cards take to move to where a new layout puts them. */
-const relayoutMs = 240;
 
 /**
  * Every box that collapses on the map: the project boxes and the parent

@@ -32,6 +32,7 @@ import {
   ViewNotice,
 } from "../components/view-notice";
 import { useLiveProject } from "../hooks/use-live-project";
+import { useNow } from "../hooks/use-now";
 import type { Notify } from "../notify";
 import { notifyProjectActionFailure } from "../project-menu/builtin-items";
 import { projectStatusIcons } from "../project-menu/project-status-icons";
@@ -68,6 +69,8 @@ export interface ProjectPanelFormDeps {
   projectsPaused: () => boolean;
   /** The current logical day, for dates. */
   today: () => CalendarDate;
+  /** The current time, for a date picker that starts empty. */
+  now: () => Date;
   /** The plugin is unloading: unmounting now writes nothing. */
   unloading: () => boolean;
 }
@@ -168,6 +171,7 @@ function Fields(props: {
   project: Project;
   customProperties: readonly TaskCustomProperty[];
   today: CalendarDate;
+  now: Date;
   idPrefix: string;
   edit: (changes: ProjectChanges) => Promise<boolean>;
   changeStatus: (status: ProjectStatus) => void;
@@ -178,7 +182,7 @@ function Fields(props: {
   blockRefs: BlockRefsDeps;
   saveOnLeave: () => boolean;
 }) {
-  const { project, today, idPrefix, edit } = props;
+  const { project, today, now, idPrefix, edit } = props;
   const id = (field: string) => `${idPrefix}-${field}`;
   const saveGoal = React.useCallback(
     (goal: string | null) => edit({ goal }),
@@ -239,6 +243,7 @@ function Fields(props: {
         idPrefix={idPrefix}
         properties={props.customProperties}
         today={today}
+        now={now}
         saveOnLeave={props.saveOnLeave}
         onChange={props.setCustomProperty}
         blockRefs={props.blockRefs}
@@ -258,6 +263,7 @@ export function ProjectPanelForm(props: {
 }) {
   const { deps, projectId, onClose } = props;
   const idPrefix = React.useId();
+  const now = useNow(deps.now);
   const { state, reload } = useLiveProject(
     deps.readProjectForPanel,
     projectId,
@@ -351,6 +357,7 @@ export function ProjectPanelForm(props: {
         project={state.project}
         customProperties={state.customProperties}
         today={deps.today()}
+        now={now}
         idPrefix={idPrefix}
         edit={edit}
         changeStatus={changeStatus}

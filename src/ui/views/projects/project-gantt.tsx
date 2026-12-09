@@ -36,6 +36,11 @@ import {
   createGanttAxis,
   type GanttAxis,
   type GanttScale,
+  ganttBarLabelSize,
+  ganttLockLeft,
+  ganttLockSize,
+  ganttMarkerFontSize,
+  ganttMarkerPadding,
 } from "./gantt-axis";
 import {
   BarEnds,
@@ -278,7 +283,9 @@ function ScaleRow(props: {
   const shownXs = spreadMarkers(
     markers.map((marker) => ({
       x: marker.x,
-      width: textWidth(marker.label, 10) + 10,
+      width:
+        textWidth(marker.label, ganttMarkerFontSize) +
+        2 * (ganttMarkerPadding + 1),
     })),
   );
   /** Each label from its day to the next one's, the last to the axis end. */
@@ -557,10 +564,10 @@ function NarrowRow(props: {
 }
 
 /** The bar label's text size and its padding either side, in pixels. */
-const barLabelSize = 12;
+const barLabelSize = ganttBarLabelSize;
 const barLabelPadding = 5;
 /** The lock at a blocked bar's left end (`.nextaction-gantt-lock`). */
-const lockWidth = 15;
+const lockWidth = ganttLockLeft + ganttLockSize;
 
 /**
  * The wide tier's task name by its bar (#179): inside it when it fits

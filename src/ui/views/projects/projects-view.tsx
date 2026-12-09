@@ -103,7 +103,11 @@ import {
   isGroupCollapsed,
   type ProjectGroupsStore,
 } from "./project-groups-store";
-import type { ProjectLayout, ProjectLayoutStore } from "./project-layout-store";
+import {
+  type ProjectLayout,
+  type ProjectLayoutStore,
+  projectLayoutLabel,
+} from "./project-layout-store";
 
 export interface ProjectsViewDeps {
   readProjectList: ReadProjectList;
@@ -359,9 +363,12 @@ function DetailsContent<
  * toolbar: one choice for every project, kept in memory.
  */
 const layoutChoices: Record<ProjectLayout, LayoutChoice> = {
-  tree: { icon: "ti ti-list-tree", label: () => t("Tree") },
-  board: { icon: "ti ti-layout-kanban", label: () => t("Board") },
-  gantt: { icon: "ti ti-timeline", label: () => t("Gantt") },
+  tree: { icon: "ti ti-list-tree", label: () => projectLayoutLabel("tree") },
+  board: {
+    icon: "ti ti-layout-kanban",
+    label: () => projectLayoutLabel("board"),
+  },
+  gantt: { icon: "ti ti-timeline", label: () => projectLayoutLabel("gantt") },
 };
 
 /**

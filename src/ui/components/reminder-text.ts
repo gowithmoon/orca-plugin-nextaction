@@ -11,6 +11,7 @@ import type { CalendarDate } from "../../domain/task/task";
 import { calendarDateOf } from "../../domain/time/time-of-day";
 import { t } from "../../shared/l10n/l10n";
 import { formatClock, formatDate } from "./format";
+import { readFailureText } from "./read-failure";
 
 /**
  * A reminder's moment as "10月20日 周二 9:00"; with the year when it is not
@@ -31,7 +32,9 @@ export function remindersText(
   today: CalendarDate,
 ): string {
   if (read.kind === "unreadable") {
-    return t("Cannot be read (${reason})", { reason: read.reason });
+    return t("Cannot be read (${reason})", {
+      reason: readFailureText(read.reason),
+    });
   }
   const reminders = remindersIn(read);
   if (reminders.length === 0) return t("No reminders");

@@ -25,6 +25,7 @@ import {
   WindowSpacer,
 } from "../components/plugin-window";
 import { usePopupLayer } from "../components/popup-layer";
+import { readFailureText } from "../components/read-failure";
 import {
   type CompletionHistoryActionsDeps,
   useCompletionHistoryActions,
@@ -187,7 +188,7 @@ function CompletionHistoryPopup(
             <div className="nextaction-recurrence-popup-warning">
               {t(
                 "This task's completion history cannot be read (${reason}). It is kept as it is and cannot be changed here.",
-                { reason: completionHistory.reason },
+                { reason: readFailureText(completionHistory.reason) },
               )}
             </div>
             <DiscardUnreadableField

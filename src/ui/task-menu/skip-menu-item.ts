@@ -10,6 +10,7 @@ import {
 } from "../../application/usecases/skip-occurrence";
 import { t } from "../../shared/l10n/l10n";
 import { formatDate } from "../components/format";
+import { readFailureText } from "../components/read-failure";
 import { createNotify, notifyAdvanceFailure } from "../notify";
 import { taskMenuGroups } from "./builtin-items";
 import type { TaskMenuItems } from "./menu-items";
@@ -65,7 +66,7 @@ export function registerSkipMenuItem(
           recurrenceUnreadable: (reason) =>
             t(
               "Could not skip: its recurrence rule cannot be read (${reason}) and is kept as it is.",
-              { reason },
+              { reason: readFailureText(reason) },
             ),
           historyUnreadable: () =>
             t(

@@ -13,6 +13,7 @@ import {
 } from "../codec/project-names";
 import { PropType } from "../prop-type";
 import type { PropertyDefinition, TagSchema } from "./tag-schema";
+import { ratingTypeArgs, statusColors } from "./task-tag-structure";
 
 /**
  * Fixed colors of the project status options, those of the task status of
@@ -20,14 +21,12 @@ import type { PropertyDefinition, TagSchema } from "./tag-schema";
  * waiting, someday and done as themselves.
  */
 const projectStatusColors = {
-  planning: "#2196f3",
-  active: "#ff9800",
-  paused: "#9c27b0",
-  someday: "#795548",
-  done: "#4caf50",
+  planning: statusColors.todo,
+  active: statusColors.doing,
+  paused: statusColors.waiting,
+  someday: statusColors.someday,
+  done: statusColors.done,
 } as const;
-
-const rating = () => ({ defaultEnabled: true, default: 4 });
 
 /** In display order; the index is the property's `pos`. */
 const structure: readonly {
@@ -61,8 +60,8 @@ const structure: readonly {
     type: PropType.DateTime,
     typeArgs: () => ({ subType: "date" }),
   },
-  { key: "importance", type: PropType.Number, typeArgs: rating },
-  { key: "urgency", type: PropType.Number, typeArgs: rating },
+  { key: "importance", type: PropType.Number, typeArgs: ratingTypeArgs },
+  { key: "urgency", type: PropType.Number, typeArgs: ratingTypeArgs },
 ];
 
 function projectTagDefinitions(language: NoteLanguage): PropertyDefinition[] {

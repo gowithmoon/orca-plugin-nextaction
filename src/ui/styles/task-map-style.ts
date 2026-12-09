@@ -9,7 +9,11 @@
 // task's chain highlighted, the rest faded, and the boxes moving to a new
 // layout in a short transition (#218). Orca's CSS variables only, so both
 // themes follow them.
-import { cardWidth } from "../views/task-map/task-map-canvas";
+import {
+  areaHeadHeight,
+  cardWidth,
+  relayoutMs,
+} from "../views/task-map/task-map-metrics";
 
 export const taskMapCss = `
 .nextaction-panel-view:has(> .nextaction-task-map) {
@@ -122,7 +126,7 @@ export const taskMapCss = `
   display: flex;
   align-items: center;
   gap: var(--orca-spacing-sm);
-  height: 32px;
+  height: ${areaHeadHeight}px;
   padding: 0 12px;
   min-width: 0;
   font-weight: 600;
@@ -594,7 +598,7 @@ export const taskMapCss = `
     .nextaction-task-map-box,
     .nextaction-task-map-card
   ) {
-  transition-duration: 240ms;
+  transition-duration: ${relayoutMs}ms;
   transition-timing-function: ease-out;
 }
 

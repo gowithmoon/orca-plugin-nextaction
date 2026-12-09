@@ -5,7 +5,14 @@
 // ways on its own; its scale row sticks to the top, its tree column to the
 // left, so the tree and the time axis scroll up and down together.
 
-import { ganttRowHeight } from "../views/projects/gantt-axis";
+import {
+  ganttBarLabelSize,
+  ganttLockLeft,
+  ganttLockSize,
+  ganttMarkerFontSize,
+  ganttMarkerPadding,
+  ganttRowHeight,
+} from "../views/projects/gantt-axis";
 
 export const projectGanttCss = `
 .nextaction-panel-view:has(> .nextaction-project-details[data-layout="gantt"]) {
@@ -113,14 +120,14 @@ export const projectGanttCss = `
   top: 40px;
   height: 15px;
   line-height: 13px;
-  padding: 0 4px;
+  padding: 0 ${ganttMarkerPadding}px;
   transform: translateX(-50%);
   white-space: nowrap;
   border: 1px dashed var(--orca-color-text-3);
   border-radius: var(--orca-radius-sm);
   background-color: var(--orca-color-bg-1);
   color: var(--orca-color-text-2);
-  font-size: 10px;
+  font-size: ${ganttMarkerFontSize}px;
 }
 
 .nextaction-gantt-marker[data-today] {
@@ -349,7 +356,7 @@ button.nextaction-gantt-caret:hover {
   white-space: nowrap;
   pointer-events: none;
   color: var(--orca-color-text-2);
-  font-size: 12px;
+  font-size: ${ganttBarLabelSize}px;
 }
 
 .nextaction-gantt-bar-label[data-inside] {
@@ -421,10 +428,10 @@ button.nextaction-gantt-caret:hover {
 /* Blocked: a lock at the left end. */
 .nextaction-gantt-lock {
   position: absolute;
-  left: 1px;
+  left: ${ganttLockLeft}px;
   top: 1px;
   z-index: 1;
-  width: 14px;
+  width: ${ganttLockSize}px;
   height: 14px;
   display: inline-flex;
   align-items: center;
