@@ -154,6 +154,7 @@ tests/
 - 调用 `nav.changeSizes` 时传入这一行所有面板的宽度。
 - `orca.state.panels` 中的对象是实时的，需要保存的值在调用导航 API 之前取出；不要序列化它（含 DOM 元素）。
 - 插件面板中需要让用户复制的文字，显式设置 `user-select: text`。
+- 插件面板没有页签标题/图标：1.103 的页签、缓存编辑器菜单和导航历史对插件视图显示 `(empty)`，公开 API 只有 `registerPanel`/`unregisterPanel`。不要在插件里改 Orca 的页签 DOM；结论见 `panel-tabs`。
 
 移动块（`move-blocks`）：
 - `core.editor.moveBlocks` 的目标块必须在 `orca.state.blocks` 中，否则不报错，块被放到根级（父块为空），不再是任务。目标块不在缓存中时，先用 `get-block` 取回并写入缓存，已在缓存中的不覆盖。
