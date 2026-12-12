@@ -210,6 +210,11 @@ export interface TaskWrite {
    */
   readonly reminders?: Reminders;
   /**
+   * With `reminders`: those not later than this moment count as passed and
+   * are not notified (#261). Absent keeps the moment the task has, if any.
+   */
+  readonly remindersPassedUpTo?: Date;
+  /**
    * Replaces the task's My Day entries (GLOSSARY: 我的一天记录), past ones
    * included as given (ADR 0020); an empty list clears them, the property
    * kept.

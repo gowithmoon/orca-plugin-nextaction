@@ -150,6 +150,33 @@ describe("setting a task's reminders", () => {
       ),
     ).toEqual({ kind: "write", reminders: [] });
   });
+
+  it("keeps the moment passed up to when it is not later than now", () => {
+    const passedUpTo = at("2026-10-12T09:00:00");
+    expect(
+      planSetReminders([], [at("2026-10-13T09:00:00")], now, passedUpTo),
+    ).toEqual({
+      kind: "write",
+      reminders: [at("2026-10-13T09:00:00")],
+      passedUpTo,
+    });
+  });
+
+  it("brings a moment passed up to later than now back to now, so a newly added reminder is not passed (#261)", () => {
+    // Advanced while the clock read noon; put right to 10:00 since.
+    expect(
+      planSetReminders(
+        [],
+        [at("2026-10-12T11:00:00")],
+        now,
+        at("2026-10-12T12:00:00"),
+      ),
+    ).toEqual({
+      kind: "write",
+      reminders: [at("2026-10-12T11:00:00")],
+      passedUpTo: now,
+    });
+  });
 });
 
 describe("upcoming reminders and the bell", () => {
@@ -258,6 +285,27 @@ describe("due reminders (GLOSSARY: 提醒, 错过的提醒)", () => {
         at("2026-10-12T10:00:00"),
       ),
     ).toEqual([{ taskId: 4, at: at("2026-10-12T09:30:00") }]);
+  });
+
+  it("skips reminders not later than the moment they count as passed up to (#261)", () => {
+    // Moved into the past by an advance at 10:20: passed, not notified.
+    expect(
+      dueReminders(
+        [
+          task(1, {
+            kind: "list",
+            reminders: [at("2026-10-12T10:00:00"), at("2026-10-12T10:30:00")],
+            passedUpTo: at("2026-10-12T10:20:00"),
+          }),
+          task(2, list(at("2026-10-12T10:00:00"))),
+        ],
+        at("2026-10-12T09:30:00"),
+        at("2026-10-12T10:30:00"),
+      ),
+    ).toEqual([
+      { taskId: 2, at: at("2026-10-12T10:00:00") },
+      { taskId: 1, at: at("2026-10-12T10:30:00") },
+    ]);
   });
 
   it("lists every reminder missed over a long time, one by one", () => {

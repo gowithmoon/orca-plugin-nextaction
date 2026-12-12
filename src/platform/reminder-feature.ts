@@ -18,6 +18,12 @@ import type { FeatureModule } from "./bootstrap";
  */
 const maxWaitMs = 60 * 60 * 1000;
 
+/**
+ * The wait after a check that failed (#260): it knows no next reminder, and
+ * the longest wait could pass one by. No backing off: each failure is logged.
+ */
+const retryWaitMs = 60 * 1000;
+
 export function createReminderFeature(deps: {
   repository: TaskRepository;
   /** The task change signal (ADR 0007): a check runs on every signal. */
@@ -30,27 +36,31 @@ export function createReminderFeature(deps: {
   return (context) => {
     const { pluginName, registry } = context;
     let loaded = true;
+    const stopped = () => !loaded || context.releasing();
     const checkReminders = createCheckReminders({
       repository: deps.repository,
       clock: systemClock,
       checkpoint: createPluginDataReminderCheckpoint(() =>
-        loaded ? pluginName : undefined,
+        stopped() ? undefined : pluginName,
       ),
       notifier: createWebReminderNotifier(deps.openInNotes),
+      stopped,
     });
 
     let cancelTimer: (() => void) | undefined;
     let running = false;
     /** A check was asked for while one ran: run again once it is done. */
     let again = false;
-    const stopped = () => !loaded || context.releasing();
 
-    const wait = (next: Date | null) => {
+    /** Waits until `next`, the longest wait for none, `retry` after a failure. */
+    const wait = (next: Date | null | "retry") => {
       cancelTimer?.();
       const untilNext =
-        next === null
-          ? maxWaitMs
-          : next.getTime() - systemClock.now().getTime();
+        next === "retry"
+          ? retryWaitMs
+          : next === null
+            ? maxWaitMs
+            : next.getTime() - systemClock.now().getTime();
       cancelTimer = registry.timeout(
         () => {
           cancelTimer = undefined;
@@ -67,12 +77,13 @@ export function createReminderFeature(deps: {
         return;
       }
       running = true;
-      let next: Date | null = null;
+      let next: Date | null | "retry" = null;
       try {
         // Paused task features: no check, only the longest wait.
         if (deps.names.current() !== undefined) next = await checkReminders();
       } catch (error) {
         console.error(`[${pluginName}] could not check reminders`, error);
+        next = "retry";
       } finally {
         running = false;
       }

@@ -54,7 +54,7 @@ export function createRepairNotAdvanced(deps: {
     const repair = eventNow(deps);
     const plan = planRepair(task.recurrence.rule, task, repair);
     await deps.repository.updateTasks(
-      await advanceWrites(deps.repository, task, plan),
+      await advanceWrites(deps.repository, task, plan, repair.at),
     );
     if (plan.next === null) return { next: null };
     return { next: plan.next, repairedOn: repair.day };

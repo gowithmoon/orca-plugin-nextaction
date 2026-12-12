@@ -2,6 +2,10 @@
 // `nextaction.reminders`: `{ v: 1, reminders: ["<ISO 8601, UTC>", …] }`,
 // absolute moments, ascending, each once. No reminders are written as an
 // empty list, the property kept (one write path, as for the review plan).
+// `passedUpTo: "<ISO 8601, UTC>"`, added later (#261) and optional: the
+// reminders not later than it count as passed. Older versions of the plugin
+// read past it and drop it when they write; the reminders then notify as
+// before it was added.
 // Orca reads the ISO strings back as `Date`s (#72 acceptance); both are taken.
 // The version number is added and checked by the plugin block property codec.
 import {
@@ -26,7 +30,7 @@ const key = "reminders";
 /** What a block's reminders read as. */
 export type StoredReminders =
   | { kind: "none" }
-  | { kind: "list"; reminders: Reminders }
+  | { kind: "list"; reminders: Reminders; passedUpTo?: Date }
   /**
    * Something is stored that this plugin cannot read (an unknown version, or
    * a value not in the format above). `raw` is the value as found; it must
@@ -48,7 +52,7 @@ export function readReminders(block: BlockWithProperties): StoredReminders {
       ?.value,
     reason,
   });
-  const { reminders } = read.data;
+  const { reminders, passedUpTo } = read.data;
   if (!Array.isArray(reminders)) {
     return unreadable("the reminders are not a list");
   }
@@ -59,26 +63,39 @@ export function readReminders(block: BlockWithProperties): StoredReminders {
     moments.push(moment);
   }
   // Ascending, each once, as the domain expects, however it was stored.
-  return { kind: "list", reminders: normalizeReminders(moments) };
+  const list = {
+    kind: "list",
+    reminders: normalizeReminders(moments),
+  } as const;
+  if (passedUpTo === undefined) return list;
+  const passed = parseTime(passedUpTo);
+  if (!passed) return unreadable("the moment passed up to is not a moment");
+  return { ...list, passedUpTo: passed };
 }
 
 /**
  * Plans writing `reminders` to a block, replacing what it holds, ascending
- * and each once; none writes an empty list, the property kept. A value this
- * plugin cannot read, of an unknown version or damaged, is never overwritten.
+ * and each once; none writes an empty list, the property kept. With
+ * `passedUpTo` the reminders not later than it count as passed; without, the
+ * moment the block has, if any, is kept. A value this plugin cannot read, of
+ * an unknown version or damaged, is never overwritten.
  */
 export function planRemindersWrite(
   block: BlockWithProperties,
   reminders: Reminders,
+  passedUpTo?: Date,
 ): PluginPropertyWrite {
   const current = readReminders(block);
   if (current.kind === "unreadable") {
     return { kind: "refused", raw: current.raw, reason: current.reason };
   }
+  const passed =
+    passedUpTo ?? (current.kind === "list" ? current.passedUpTo : undefined);
   return planPluginPropertyWrite(block, key, {
     reminders: normalizeReminders(reminders).map((moment) =>
       moment.toISOString(),
     ),
+    ...(passed !== undefined && { passedUpTo: passed.toISOString() }),
   });
 }
 

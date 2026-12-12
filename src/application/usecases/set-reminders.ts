@@ -46,9 +46,15 @@ export function createSetReminders(deps: {
       remindersIn(current),
       reminders,
       deps.clock.now(),
+      current.kind === "list" ? current.passedUpTo : undefined,
     );
     if (plan.kind === "refused") throw new PastReminderError(plan.past);
     // A block that is no longer a task fails in the write, writing nothing.
-    await deps.repository.updateTask(id, { reminders: plan.reminders });
+    await deps.repository.updateTask(id, {
+      reminders: plan.reminders,
+      ...(plan.passedUpTo !== undefined && {
+        remindersPassedUpTo: plan.passedUpTo,
+      }),
+    });
   };
 }

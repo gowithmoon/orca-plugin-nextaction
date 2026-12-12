@@ -38,6 +38,52 @@ describe("readReminders and planRemindersWrite", () => {
     });
   });
 
+  it("reads back the moment reminders count as passed up to (#261)", () => {
+    const reminders = [new Date("2026-10-13T01:00:00.000Z")];
+    const passedUpTo = new Date("2026-10-13T02:20:00.000Z");
+    const write = planRemindersWrite(taskBlockWith(), reminders, passedUpTo);
+    if (write.kind !== "write") throw new Error("refused");
+    expect(write.property.value).toEqual({
+      v: 1,
+      reminders: ["2026-10-13T01:00:00.000Z"],
+      passedUpTo: "2026-10-13T02:20:00.000Z",
+    });
+    expect(readReminders(taskBlockWith(write.property))).toEqual({
+      kind: "list",
+      reminders,
+      passedUpTo,
+    });
+  });
+
+  it("keeps the moment reminders count as passed up to when none is given", () => {
+    const block = taskBlockWith({
+      name: "nextaction.reminders",
+      value: {
+        v: 1,
+        reminders: ["2026-10-13T01:00:00.000Z"],
+        passedUpTo: "2026-10-13T02:20:00.000Z",
+      },
+    });
+    const write = planRemindersWrite(block, [
+      new Date("2026-10-13T01:00:00.000Z"),
+      new Date("2026-10-20T01:00:00.000Z"),
+    ]);
+    if (write.kind !== "write") throw new Error("refused");
+    expect(write.property.value).toEqual({
+      v: 1,
+      reminders: ["2026-10-13T01:00:00.000Z", "2026-10-20T01:00:00.000Z"],
+      passedUpTo: "2026-10-13T02:20:00.000Z",
+    });
+  });
+
+  it("reads a moment to count as passed up to that is not one as unreadable", () => {
+    const block = taskBlockWith({
+      name: "nextaction.reminders",
+      value: { v: 1, reminders: [], passedUpTo: "soon" },
+    });
+    expect(readReminders(block)).toMatchObject({ kind: "unreadable" });
+  });
+
   it("no reminders write an empty list, the property kept, and read back as an empty list", () => {
     const write = planRemindersWrite(taskBlockWith(), []);
     if (write.kind !== "write") throw new Error("refused");

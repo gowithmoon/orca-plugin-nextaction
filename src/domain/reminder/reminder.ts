@@ -62,7 +62,12 @@ export type Reminders = readonly Date[];
 
 /** What setting a task's reminders comes to. */
 export type SetRemindersPlan =
-  | { readonly kind: "write"; readonly reminders: Reminders }
+  | {
+      readonly kind: "write";
+      readonly reminders: Reminders;
+      /** The moment passed up to, when the task has one, not later than now. */
+      readonly passedUpTo?: Date;
+    }
   /** Newly added moments not later than now; nothing is to be written. */
   | { readonly kind: "refused"; readonly past: Reminders };
 
@@ -70,28 +75,45 @@ export type SetRemindersPlan =
  * The reminders to write when the user sets `next` over `current` at `now`.
  * A moment newly added (not among `current`) must be later than now; one the
  * task already had may stay though it has passed. Empty clears them all.
+ * `passedUpTo`, the task's moment passed up to, stays, brought back to now
+ * when later (taken by a clock since put right): a newly added reminder is
+ * never passed, and those moved are passed only while in the past (#261).
  */
 export function planSetReminders(
   current: Reminders,
   next: Reminders,
   now: Date,
+  passedUpTo?: Date,
 ): SetRemindersPlan {
   const had = new Set(current.map((moment) => moment.getTime()));
   const past = next.filter(
     (moment) => !had.has(moment.getTime()) && moment.getTime() <= now.getTime(),
   );
   if (past.length > 0) return { kind: "refused", past };
-  return { kind: "write", reminders: normalizeReminders(next) };
+  const reminders = normalizeReminders(next);
+  if (passedUpTo === undefined) return { kind: "write", reminders };
+  return {
+    kind: "write",
+    reminders,
+    passedUpTo: passedUpTo.getTime() > now.getTime() ? now : passedUpTo,
+  };
 }
 
 /**
- * What a task's reminders read as. `none`: nothing stored. `unreadable`:
- * something is stored that this plugin cannot read (an unknown version, a
- * damaged value); it is kept as it is and cannot be written.
+ * What a task's reminders read as. `none`: nothing stored. `list`: its
+ * reminders; those not later than `passedUpTo`, when there is one, count as
+ * passed and are not notified (GLOSSARY: 提醒, the ones a recurring task's
+ * advance moved into the past; #261). `unreadable`: something is stored that
+ * this plugin cannot read (an unknown version, a damaged value); it is kept
+ * as it is and cannot be written.
  */
 export type ReminderRead =
   | { readonly kind: "none" }
-  | { readonly kind: "list"; readonly reminders: Reminders }
+  | {
+      readonly kind: "list";
+      readonly reminders: Reminders;
+      readonly passedUpTo?: Date;
+    }
   | { readonly kind: "unreadable"; readonly reason: string };
 
 /** What a task reads as without reminders. */
@@ -135,21 +157,24 @@ export interface DueReminder {
 }
 
 /**
- * Every reminder of `tasks` not done, in the order of `tasks`. Done tasks
- * are not reminded; reminders this plugin cannot read count as none.
+ * Every reminder of `tasks` not done and not counted as passed, in the order
+ * of `tasks`. Done tasks are not reminded; reminders this plugin cannot read
+ * count as none.
  */
 function remindersOfOpenTasks(tasks: readonly RemindedTask[]): DueReminder[] {
-  return tasks.flatMap((task) =>
-    task.status === "done"
-      ? []
-      : remindersIn(task.reminders).map((at) => ({ taskId: task.id, at })),
-  );
+  return tasks.flatMap((task) => {
+    if (task.status === "done" || task.reminders.kind !== "list") return [];
+    const passedUpTo = task.reminders.passedUpTo?.getTime() ?? -Infinity;
+    return task.reminders.reminders
+      .filter((at) => at.getTime() > passedUpTo)
+      .map((at) => ({ taskId: task.id, at }));
+  });
 }
 
 /**
  * Every reminder of `tasks` that came due after `since` (not at it) up to
- * and at `now`, each once, by moment. Done tasks and reminders this plugin
- * cannot read are skipped. Missed reminders come out one by one as those on
+ * and at `now`, each once, by moment. Done tasks, reminders counted as
+ * passed and reminders this plugin cannot read are skipped. Missed reminders come out one by one as those on
  * time do (GLOSSARY: 错过的提醒).
  */
 export function dueReminders(

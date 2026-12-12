@@ -632,9 +632,11 @@ describe("change status: reminders (GLOSSARY: 提醒)", () => {
 
     await changeStatus(94, "done");
 
-    expect((await repository.getTask(94))?.reminders).toEqual(
-      reminders("2026-10-09T09:00:00+08:00", "2026-10-12T18:30:00+08:00"),
-    );
+    expect((await repository.getTask(94))?.reminders).toEqual({
+      ...reminders("2026-10-09T09:00:00+08:00", "2026-10-12T18:30:00+08:00"),
+      // Those moved into the past count as passed (#261).
+      passedUpTo: nineOClockOct8.at,
+    });
     expect(repository.writeCount()).toBe(1);
   });
 
