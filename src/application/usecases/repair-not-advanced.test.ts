@@ -40,6 +40,7 @@ describe("repair a recurring task not advanced: reminders (GLOSSARY: 提醒)", (
     expect((await repository.getTask(40))?.reminders).toEqual({
       kind: "list",
       reminders: [new Date("2026-10-19T08:00:00+08:00")],
+      passedUpTo: new Date("2026-10-14T09:00:00+08:00"),
     });
     expect(repository.writeCount()).toBe(1);
   });

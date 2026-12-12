@@ -84,7 +84,7 @@ export function createChangeStatus(deps: {
       // the last occurrence (#89) it stays done and its rule is removed.
       const plan = planAdvance(rule, task, read.history, completion);
       await deps.repository.updateTasks(
-        await advanceWrites(deps.repository, task, plan),
+        await advanceWrites(deps.repository, task, plan, completion.at),
       );
       if (plan.next === null) return { kind: "ended" };
       return {

@@ -100,11 +100,16 @@ export function createSetRecurrence(deps: {
     // them, removed on the last occurrence, #89, the standing schedule with
     // it), the task's status and dates, and its done descendant tasks (#90)
     // in one write, so one undo.
-    const [own, ...descendants] = await advanceWrites(deps.repository, task, {
-      ...plan,
-      // Absent when the rule is unchanged: the resumed rule is written.
-      recurrence: plan.recurrence === undefined ? rule : plan.recurrence,
-    });
+    const [own, ...descendants] = await advanceWrites(
+      deps.repository,
+      task,
+      {
+        ...plan,
+        // Absent when the rule is unchanged: the resumed rule is written.
+        recurrence: plan.recurrence === undefined ? rule : plan.recurrence,
+      },
+      resume.at,
+    );
     // A standing schedule given goes with the rule; none is left once the
     // rule is removed (ADR 0029).
     const ended = plan.recurrence === null;

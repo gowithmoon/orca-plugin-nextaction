@@ -247,6 +247,7 @@ describe("skip this occurrence: reminders (GLOSSARY: 提醒)", () => {
     expect((await repository.getTask(30))?.reminders).toEqual({
       kind: "list",
       reminders: [new Date("2026-10-18T09:00:00+08:00")],
+      passedUpTo: new Date("2026-10-14T09:00:00+08:00"),
     });
     expect(await repository.getTask(31)).toMatchObject({
       status: "todo",

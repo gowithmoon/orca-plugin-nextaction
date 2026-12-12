@@ -260,6 +260,27 @@ describe("due reminders (GLOSSARY: 提醒, 错过的提醒)", () => {
     ).toEqual([{ taskId: 4, at: at("2026-10-12T09:30:00") }]);
   });
 
+  it("skips reminders not later than the moment they count as passed up to (#261)", () => {
+    // Moved into the past by an advance at 10:20: passed, not notified.
+    expect(
+      dueReminders(
+        [
+          task(1, {
+            kind: "list",
+            reminders: [at("2026-10-12T10:00:00"), at("2026-10-12T10:30:00")],
+            passedUpTo: at("2026-10-12T10:20:00"),
+          }),
+          task(2, list(at("2026-10-12T10:00:00"))),
+        ],
+        at("2026-10-12T09:30:00"),
+        at("2026-10-12T10:30:00"),
+      ),
+    ).toEqual([
+      { taskId: 2, at: at("2026-10-12T10:00:00") },
+      { taskId: 1, at: at("2026-10-12T10:30:00") },
+    ]);
+  });
+
   it("lists every reminder missed over a long time, one by one", () => {
     expect(
       dueReminders(

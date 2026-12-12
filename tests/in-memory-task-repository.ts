@@ -500,12 +500,18 @@ export function createInMemoryTaskRepository(): InMemoryTaskRepository {
       };
     }
     if (taskWrite.reminders !== undefined) {
-      // Stored ascending and each once, as the codec writes them.
+      // Stored ascending and each once, as the codec writes them; the moment
+      // passed up to kept when none is given.
+      const current = block.task.reminders;
+      const passedUpTo =
+        taskWrite.remindersPassedUpTo ??
+        (current.kind === "list" ? current.passedUpTo : undefined);
       block.task = {
         ...block.task,
         reminders: {
           kind: "list",
           reminders: normalizeReminders(taskWrite.reminders),
+          ...(passedUpTo !== undefined && { passedUpTo }),
         },
       };
     }

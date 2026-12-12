@@ -984,7 +984,16 @@ export function createOrcaTaskRepository(
         : []),
       // The reminders likewise: ones that cannot be read are kept.
       ...(write.reminders !== undefined
-        ? [plannedWrite(block, planRemindersWrite(block, write.reminders))]
+        ? [
+            plannedWrite(
+              block,
+              planRemindersWrite(
+                block,
+                write.reminders,
+                write.remindersPassedUpTo,
+              ),
+            ),
+          ]
         : []),
       // The My Day entries likewise.
       ...(write.myDay !== undefined

@@ -82,7 +82,7 @@ export function createSkipOccurrence(deps: {
     // The skip, the task's status and dates, the rule (one occurrence used
     // up, #89) and its done descendant tasks (#90) in one write, so one undo.
     await deps.repository.updateTasks(
-      await advanceWrites(deps.repository, task, plan),
+      await advanceWrites(deps.repository, task, plan, skip.at),
     );
     return { next: plan.next, skippedOn: skip.day };
   };
