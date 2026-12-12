@@ -63,7 +63,7 @@ describe("set dependencies", () => {
     expect((await repository.getTask(1))?.dependencies).toEqual([2]);
   });
 
-  it("refuses an earlier root task depending on a later one in a sequential project (ADR 0030), writing nothing", async () => {
+  it("refuses an earlier project root task depending on a later one in a sequential project (ADR 0030), writing nothing", async () => {
     const { repository, setDependencies } = setup();
     repository.addProject({ id: 10, text: "Move house", sequential: true });
     repository.addTask({ id: 1, text: "Pack" }, { parentId: 10 });

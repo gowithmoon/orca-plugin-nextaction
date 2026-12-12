@@ -121,7 +121,7 @@ describe("plan placing a task in a project's box", () => {
 });
 
 describe("dropping a task would make a cycle in a sequential project's order (#278, ADR 0030)", () => {
-  it("neither way is feasible on the box when its setting gone, the task takes part after the root task depending on it", async () => {
+  it("neither way is feasible on the box when its setting gone, the task takes part after the project root task depending on it", async () => {
     const { repository, readMoveToArea, moveToArea } = setup();
     repository.addProject({ id: 10, text: "Move house", sequential: true });
     repository.addProject({ id: 11, text: "Year-end trip" });

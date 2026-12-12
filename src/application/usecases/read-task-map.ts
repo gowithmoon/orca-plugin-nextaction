@@ -52,9 +52,9 @@ export interface TaskMapProjectArea {
   readonly project: Project;
   readonly tasks: readonly TaskMapNode[];
   /**
-   * Its root tasks shown on its chain, in note order (GLOSSARY: 顺序执行,
-   * ADR 0030): those taking part in a sequential project's order. Empty
-   * when the project is not sequential.
+   * Its project root tasks shown on its chain, in note order (GLOSSARY:
+   * 顺序执行, ADR 0030): those taking part in a sequential project's
+   * order. Empty when the project is not sequential.
    */
   readonly sequence: readonly TaskId[];
 }
@@ -72,7 +72,7 @@ export interface TaskMapRead {
   readonly areas: readonly TaskMapArea[];
   /**
    * The sequence edges: between adjacent subtasks shown of a sequential
-   * parent task, and between adjacent root tasks shown on a sequential
+   * parent task, and between adjacent project root tasks shown on a sequential
    * project's chain, in note order; a hidden one between two is skipped.
    */
   readonly sequenceEdges: readonly TaskMapEdge[];

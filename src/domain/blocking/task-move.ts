@@ -310,6 +310,12 @@ export function leavesTasksInPlace(
 }
 
 /**
+ * The reference ID of a 所属项目 setting not yet written: no reference ID is
+ * negative, and only the setting's target counts for ownership.
+ */
+const UNWRITTEN_REF_ID = -1;
+
+/**
  * The snapshot with task `id`'s own 所属项目 setting (GLOSSARY: 所属项目) as
  * it would be written: `project`, or none for `null`. Only the target counts
  * for ownership, so the reference ID of a new setting is a placeholder. The
@@ -327,7 +333,10 @@ export function withOwnProjectSetting(
       const { projectSetting: _old, ...rest } = item;
       return project === null
         ? rest
-        : { ...rest, projectSetting: { refId: -1, target: project } };
+        : {
+            ...rest,
+            projectSetting: { refId: UNWRITTEN_REF_ID, target: project },
+          };
     }),
   };
 }

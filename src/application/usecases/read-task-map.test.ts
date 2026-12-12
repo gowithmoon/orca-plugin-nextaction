@@ -185,7 +185,7 @@ describe("read task map, sequence edges", () => {
     expect(plain?.sequential).toBe(false);
   });
 
-  it("links the adjacent root tasks shown under a sequential project's block, skipping the done ones, and none set from elsewhere", async () => {
+  it("links the adjacent project root tasks shown under a sequential project's block, skipping the done ones, and none set from elsewhere", async () => {
     const { repository, readTaskMap } = setup();
     // Set to project 1 from a journal: in its box, on no chain.
     repository.addTask({ id: 9, status: "todo" }, { project: [1] });
@@ -208,7 +208,7 @@ describe("read task map, sequence edges", () => {
     expect(area?.kind === "project" && area.sequence).toEqual([2, 5, 7]);
   });
 
-  it("links no root tasks of a project not sequential", async () => {
+  it("links no project root tasks of a project not sequential", async () => {
     const { repository, readTaskMap } = setup();
     repository.addProject({ id: 1, status: "active" });
     repository.addTask({ id: 2, status: "todo" }, { parentId: 1 });
@@ -468,7 +468,7 @@ describe("read task map, tasks with no relation", () => {
     ]);
   });
 
-  it("counts a root task on a sequential project's chain as related, one alone on it not", async () => {
+  it("counts a project root task on a sequential project's chain as related, one alone on it not", async () => {
     const { repository, readTaskMap } = setup();
     repository.addProject({ id: 1, status: "active", sequential: true });
     repository.addTask({ id: 2, status: "todo" }, { parentId: 1 });

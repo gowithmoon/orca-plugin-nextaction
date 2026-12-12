@@ -25,6 +25,7 @@ import type { ProjectId } from "../../domain/project/project";
 import type { TaskId } from "../../domain/task/task";
 import type { Clock } from "../ports/clock";
 import type { TaskRepository } from "../ports/task-repository";
+import { cycleTask } from "./dependency-cycle-error";
 import { checkMove } from "./move-task";
 
 /** Where the task was dropped: a project's box, or the no-project area. */
@@ -130,7 +131,7 @@ export function planMoveToArea(
       kind: "leave",
       clearsOwnSetting: ownSetting,
       toJournal: stillOwned,
-      ...(cycle && { cycleWith: named(snapshot, cycle.cycleWith) }),
+      ...(cycle && { cycleWith: cycleTask(snapshot, cycle.cycleWith) }),
     };
   }
   const decider = deciderAbove(ancestors, isProject);
@@ -147,7 +148,10 @@ export function planMoveToArea(
         : cycle
           ? {
               feasible: false,
-              reason: { kind: "cycle", task: named(snapshot, cycle.cycleWith) },
+              reason: {
+                kind: "cycle",
+                task: cycleTask(snapshot, cycle.cycleWith),
+              },
             }
           : { feasible: true };
   return {
@@ -158,13 +162,6 @@ export function planMoveToArea(
 }
 
 type TaskNamed = { readonly id: TaskId; readonly text: string };
-
-/** Task `id` with its text, as the snapshot holds it. */
-function named(snapshot: TaskGraphSnapshot, id: TaskId): TaskNamed {
-  const text =
-    snapshot.tasks.find((item) => item.task.id === id)?.task.text ?? "";
-  return { id, text };
-}
 
 /** The ancestor task whose ownership decides the branch, or `undefined`. */
 function deciderAbove(
@@ -205,7 +202,7 @@ function moveUnderProject(
   if (cycle) {
     return {
       feasible: false,
-      reason: { kind: "cycle", task: named(snapshot, cycle.cycleWith) },
+      reason: { kind: "cycle", task: cycleTask(snapshot, cycle.cycleWith) },
     };
   }
   const isProject = (block: ProjectId) =>

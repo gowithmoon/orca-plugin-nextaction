@@ -3,7 +3,7 @@
 import { sequentialCycle } from "../../domain/blocking/dependency-cycles";
 import type { TaskId } from "../../domain/task/task";
 import type { TaskRepository, TaskWrite } from "../ports/task-repository";
-import { DependencyCycleError } from "./dependency-cycle-error";
+import { cycleTask, DependencyCycleError } from "./dependency-cycle-error";
 
 /** What the user confirmed: the subtasks' names in order, and sequential. */
 export interface ConfirmedSplit {
@@ -48,15 +48,10 @@ export function createCreateSplitSubtasks(deps: {
       // existing ones can make a cycle, as when the task panel switches it on.
       const cycle = sequentialCycle(snapshot, parentId);
       if (cycle) {
-        const task = (id: TaskId) => ({
-          id,
-          text:
-            snapshot.tasks.find((item) => item.task.id === id)?.task.text ?? "",
-        });
         throw new DependencyCycleError({
           kind: "sequential",
-          waiting: task(cycle.waiting),
-          waitingFor: task(cycle.waitingFor),
+          waiting: cycleTask(snapshot, cycle.waiting),
+          waitingFor: cycleTask(snapshot, cycle.waitingFor),
         });
       }
       also.push({ id: parentId, changes: { sequential: true } });

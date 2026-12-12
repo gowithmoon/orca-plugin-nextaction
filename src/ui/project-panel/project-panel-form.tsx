@@ -1,11 +1,10 @@
 // The project panel's form (GLOSSARY: 项目属性面板, #232): shows and edits
 // one project's built-in properties (sequential among them, ADR 0030), its
-// review plan (#274, the task panel's
-// review row and popup), then the project tag's custom properties (#235),
-// each change one write and one undo.
-// The fields are the task panel's (task-panel-fields.tsx); the project
-// status buttons are its status field's, with the five project statuses.
-// Verified by hand in Orca (docs/ARCHITECTURE.md §5).
+// review plan (#274, the task panel's review row and popup), then the
+// project tag's custom properties (#235), each change one write and one
+// undo. The fields are the task panel's (task-panel-fields.tsx); the
+// project status buttons are its status field's, with the five project
+// statuses. Verified by hand in Orca (docs/ARCHITECTURE.md §5).
 import * as React from "react";
 import type { AddNewProjectBlockRefTarget } from "../../application/usecases/add-new-project-block-ref-target";
 import type { ChangeProjectStatus } from "../../application/usecases/change-project-status";
@@ -263,12 +262,12 @@ function Fields(props: {
           onChange={(urgency) => void edit({ urgency })}
         />
       </Field>
-      {/* Always shown, with root tasks or none yet (ADR 0030). */}
+      {/* Always shown, with project root tasks or none yet (ADR 0030). */}
       <Field
         label={t("Sequential")}
         labelId={id("sequential")}
         hint={t(
-          "Root tasks under the project block one at a time, in note order",
+          "Project root tasks under the project block one at a time, in note order",
         )}
       >
         <SequentialField

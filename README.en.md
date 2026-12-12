@@ -53,7 +53,7 @@ Tag a block with the project tag to make it a project. The project list groups p
 - Board: columns by status or by project root task. Drag cards to change status or parent.
 - Gantt: day, week or month scale. Drag bars to change dates, see dependency arrows and date conflicts, and shift dependent tasks later in one click.
 
-The project panel edits a project's status, goal, dates, importance and urgency, and the custom properties you add to the project tag. Switch a project to sequential and the root tasks under its block move forward one at a time, in note order; the switch is also on the project's box in the task map.
+The project panel edits a project's status, goal, dates, importance and urgency, and the custom properties you add to the project tag. Switch a project to sequential and the project root tasks under its block move forward one at a time, in note order; the switch is also on the project's box in the task map.
 
 ### Review
 

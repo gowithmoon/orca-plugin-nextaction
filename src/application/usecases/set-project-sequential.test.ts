@@ -22,7 +22,7 @@ describe("set project sequential (ADR 0030)", () => {
     expect(repository.writeCount()).toBe(2);
   });
 
-  it("switches it on for a project without root tasks", async () => {
+  it("switches it on for a project without project root tasks", async () => {
     const repository = createInMemoryTaskRepository();
     repository.addProject({ id: 10 });
     const setProjectSequential = createSetProjectSequential({ repository });

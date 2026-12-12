@@ -7,14 +7,15 @@
 // name switches the task panel to that task. Held back in a sequential
 // project's order, it says so apart from a sequential parent's (ADR 0030).
 // A recurring task holding the task back in either order is marked, with a
-// hint that it keeps doing so until it no longer recurs (#94, ADR 0021). Verified by hand in
-// Orca (docs/ARCHITECTURE.md §5).
+// hint that it keeps doing so until it no longer recurs (#94, ADR 0021).
+// Verified by hand in Orca (docs/ARCHITECTURE.md §5).
 import {
   isProjectReason,
   type NotNextActionReason,
   type NotNextActionReasonsRead,
   type RelatedTask,
 } from "../../application/usecases/read-not-next-action-reasons";
+import { isProjectOrder } from "../../domain/blocking/task-graph";
 import type { ProjectId } from "../../domain/project/project";
 import type { CalendarDate, TaskId } from "../../domain/task/task";
 import { daysBetween } from "../../domain/time/calendar-days";
@@ -43,9 +44,9 @@ function predicate(reason: NotNextActionReason): string {
       return t("Subtasks not done");
     case "sequential":
       // A sequential project's order, told apart from a parent's (ADR 0030).
-      return reason.project === undefined
-        ? t("Earlier tasks first")
-        : t("Earlier tasks in the project first");
+      return isProjectOrder(reason)
+        ? t("Earlier tasks in the project first")
+        : t("Earlier tasks first");
     case "dependencies":
       // One of them done is enough (#58).
       return reason.mode === "any"
@@ -160,9 +161,7 @@ export function NotNextActionReasonsField(props: {
             // A project root task may hold both a parent's and a project's
             // sequential reason (ADR 0030).
             key={`${reason.kind}-${reason.source}${
-              reason.kind === "sequential" && reason.project !== undefined
-                ? `-project-${reason.project}`
-                : ""
+              isProjectOrder(reason) ? `-project-${reason.project}` : ""
             }`}
             className="nextaction-not-next-action-reason"
           >
@@ -241,8 +240,10 @@ export function NotNextActionReasonsField(props: {
               <span className="nextaction-not-next-action-reason-hint">
                 <orca.components.Tooltip
                   text={
-                    reason.kind === "sequential" && reason.project !== undefined
-                      ? t("Root tasks after it wait until it stops recurring.")
+                    isProjectOrder(reason)
+                      ? t(
+                          "Project root tasks after it wait until it stops recurring.",
+                        )
                       : t("Subtasks after it wait until it stops recurring.")
                   }
                 >

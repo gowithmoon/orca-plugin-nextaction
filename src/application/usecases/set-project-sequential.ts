@@ -3,9 +3,8 @@
 // would make a dependency cycle, as a task's is (`SetSequential`).
 import { projectSequentialCycle } from "../../domain/blocking/dependency-cycles";
 import type { ProjectId } from "../../domain/project/project";
-import type { TaskId } from "../../domain/task/task";
 import type { TaskRepository } from "../ports/task-repository";
-import { DependencyCycleError } from "./dependency-cycle-error";
+import { cycleTask, DependencyCycleError } from "./dependency-cycle-error";
 
 /**
  * Writes sequential on or off for project `id`, in one undo; its other
@@ -29,16 +28,10 @@ export function createSetProjectSequential(deps: {
       const snapshot = await deps.repository.readTaskGraph();
       const cycle = projectSequentialCycle(snapshot, id);
       if (cycle) {
-        const task = (taskId: TaskId) => ({
-          id: taskId,
-          text:
-            snapshot.tasks.find((item) => item.task.id === taskId)?.task.text ??
-            "",
-        });
         throw new DependencyCycleError({
           kind: "sequential",
-          waiting: task(cycle.waiting),
-          waitingFor: task(cycle.waitingFor),
+          waiting: cycleTask(snapshot, cycle.waiting),
+          waitingFor: cycleTask(snapshot, cycle.waitingFor),
         });
       }
     }

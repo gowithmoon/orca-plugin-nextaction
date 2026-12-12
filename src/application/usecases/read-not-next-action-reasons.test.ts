@@ -571,7 +571,7 @@ describe("read not-next-action reasons with projects", () => {
     expect(read.projects.get(1)).toEqual({ id: 1, text: "Move house" });
   });
 
-  it("says an earlier root task in a sequential project holds it back, alongside the project status (ADR 0030)", async () => {
+  it("says an earlier project root task in a sequential project holds it back, alongside the project status (ADR 0030)", async () => {
     const { repository, readNotNextActionReasons } = setup();
     repository.addProject({
       id: 10,

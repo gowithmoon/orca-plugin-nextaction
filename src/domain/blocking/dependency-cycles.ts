@@ -6,8 +6,8 @@
 // - A parent task waits for each of its direct subtasks.
 // - Under a sequential parent, a later subtask and every descendant task of
 //   it wait for each earlier sibling subtask; in a sequential project, a
-//   later root task taking part and everything below it wait for each
-//   earlier one (ADR 0030).
+//   later project root task taking part and everything below it wait for
+//   each earlier one (ADR 0030).
 // - A stale dependency (its target is not a task) is not in the graph.
 //
 // A task on a cycle of this graph can never be a next action. The same
@@ -325,9 +325,9 @@ export function sequentialCycle(
 
 /**
  * Whether turning sequential on for project `id` would make a dependency
- * cycle (ADR 0030): as `sequentialCycle`, over the root tasks taking part
- * in its order. `null` when none would, and when it is sequential already
- * or not a project (the project tag paused included).
+ * cycle (ADR 0030): as `sequentialCycle`, over the project root tasks
+ * taking part in its order. `null` when none would, and when it is
+ * sequential already or not a project (the project tag paused included).
  */
 export function projectSequentialCycle(
   snapshot: TaskGraphSnapshot,
@@ -377,9 +377,6 @@ export interface ChangeCycle {
   readonly cycleWith: TaskId;
 }
 
-/** The task that a move would put on a dependency cycle with the moved one. */
-export type MoveCycle = ChangeCycle;
-
 /**
  * Whether moving a task (with every task below it) would make a dependency
  * cycle, as `changeCycle` judges it. `null` when no cycle would be made, and
@@ -389,7 +386,7 @@ export type MoveCycle = ChangeCycle;
 export function moveCycle(
   snapshot: TaskGraphSnapshot,
   move: TaskMove,
-): MoveCycle | null {
+): ChangeCycle | null {
   const after = movedSnapshot(snapshot, move);
   return after ? changeCycle(snapshot, after, move.id) : null;
 }

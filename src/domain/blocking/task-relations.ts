@@ -1,10 +1,11 @@
 // The task relations (GLOSSARY: 它阻塞的任务, 父任务, 依赖, 顺序执行, #208): who
 // waits for whom directly, built once from a snapshot. A sequential project
-// orders its root tasks under its block as a sequential parent orders its
-// subtasks (ADR 0030), so both are one kind of relation here. Only the direct
-// relations are held; the blocking rules that pass waiting down to
-// descendant tasks (ADR 0015) live where they are judged (task-graph.ts,
-// dependency-cycles.ts), put together from these queries. Pure.
+// orders its project root tasks under its block as a sequential parent
+// orders its subtasks (ADR 0030), so both are one kind of relation here.
+// Only the direct relations are held; the blocking rules that pass waiting
+// down to descendant tasks (ADR 0015) live where they are judged
+// (task-graph.ts, dependency-cycles.ts), put together from these queries.
+// Pure.
 import { ownershipDecision } from "../project/ownership";
 import type { ProjectId } from "../project/project";
 import type { Task, TaskId } from "../task/task";
@@ -67,23 +68,24 @@ export interface TaskRelations<T extends RelatedTask = RelatedTask> {
   nextSiblingOf(id: TaskId): T | undefined;
   /**
    * The project root tasks taking part in project `project`'s order, in
-   * note order (GLOSSARY: 顺序执行, ADR 0030): its root tasks whose nearest
-   * project block is its block. Empty when it is not sequential, or not a
-   * project.
+   * note order (GLOSSARY: 顺序执行, ADR 0030): its project root tasks whose
+   * nearest project block is its block. Empty when it is not sequential, or
+   * not a project.
    */
   projectSequence(project: ProjectId): readonly T[];
   /**
    * What task `id` waits for directly, each once: its direct subtasks (note
-   * order), the subtask just before it under a sequential parent, the root
-   * task just before it in a sequential project, then its dependencies (in
-   * the order the notes hold them).
+   * order), the subtask just before it under a sequential parent, the
+   * project root task just before it in a sequential project, then its
+   * dependencies (in the order the notes hold them).
    */
   waitsFor(id: TaskId): readonly TaskRelation[];
   /**
    * The tasks waiting for task `id` directly (GLOSSARY: 它阻塞的任务, only the
    * direct ones), each once: its parent task, the subtask just after it
-   * under a sequential parent, the root task just after it in a sequential
-   * project, then the tasks depending on it (its 后续任务, note order).
+   * under a sequential parent, the project root task just after it in a
+   * sequential project, then the tasks depending on it (its 后续任务, note
+   * order).
    */
   waitersOf(id: TaskId): readonly TaskRelation[];
 }
@@ -93,7 +95,8 @@ export interface TaskRelations<T extends RelatedTask = RelatedTask> {
  * blocking, dependency cycles and 它阻塞的任务 builds them through, a changed
  * snapshot (one that supposes a parent sequential, a task moved) included,
  * so those judgements never disagree. It takes the whole snapshot, not just
- * its tasks, because a sequential project orders its root tasks (ADR 0030).
+ * its tasks, because a sequential project orders its project root tasks
+ * (ADR 0030).
  */
 export function taskRelationsOf(
   snapshot: TaskGraphSnapshot,
@@ -102,9 +105,9 @@ export function taskRelationsOf(
 }
 
 /**
- * Every sequential project's root tasks taking part in its order (ADR
- * 0030), in no particular order yet: a task whose own ownership decides its
- * project (none of its ancestor tasks belongs to one, so it is a project
+ * The project root tasks taking part in each sequential project's order
+ * (ADR 0030), in no particular order yet: a task whose own ownership decides
+ * its project (none of its ancestor tasks belongs to one, so it is a project
  * root task) and whose nearest project block is that project's. One set
  * elsewhere, or under another project's block, takes no part. While the
  * project tag is paused there is no project, so none.
@@ -148,9 +151,9 @@ function projectSequences(
 }
 
 /**
- * The relations among `tasks` alone, no snapshot around them. Outside this
- * module only for tasks that are not a snapshot's (shift-later.ts takes its
- * own); a snapshot's go through `taskRelationsOf`.
+ * The relations among `tasks` alone, no snapshot around them, so no
+ * project's order. Only for tasks that are not a snapshot's (tests build
+ * them this way); a snapshot's go through `taskRelationsOf`.
  */
 export function buildTaskRelations<T extends RelatedTask>(
   tasks: readonly T[],
@@ -159,8 +162,9 @@ export function buildTaskRelations<T extends RelatedTask>(
 }
 
 /**
- * The relations among `tasks`, `sequences` each sequential project's root
- * tasks taking part in its order (any order: they are put in note order).
+ * The relations among `tasks`, `sequences` each sequential project's
+ * project root tasks taking part in its order (any order: they are put in
+ * note order).
  */
 function relate<T extends RelatedTask>(
   tasks: readonly T[],
@@ -220,7 +224,8 @@ function relate<T extends RelatedTask>(
       });
     }
   }
-  // A project's order after a parent's: a root task may be in both (#170).
+  // A project's order after a parent's: a project root task may be in both
+  // (#170).
   const inSequence: TaskRelation[] = [];
   for (const [project, sequence] of sequenceOf) {
     sequence.forEach((item, index) => {

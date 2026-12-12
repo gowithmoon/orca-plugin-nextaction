@@ -4,7 +4,7 @@ import { projectSettingCycle } from "../../domain/blocking/dependency-cycles";
 import type { ProjectId } from "../../domain/project/project";
 import type { TaskId } from "../../domain/task/task";
 import type { TaskRepository } from "../ports/task-repository";
-import { DependencyCycleError } from "./dependency-cycle-error";
+import { cycleTask, DependencyCycleError } from "./dependency-cycle-error";
 
 /**
  * Writes `project` as task `id`'s own 所属项目 setting, `null` clearing it,
@@ -32,15 +32,10 @@ export function createSetProjectOfTask(deps: {
     const written = isProject ? project : null;
     const cycle = projectSettingCycle(snapshot, id, written);
     if (cycle) {
-      const task = (of: TaskId) => ({
-        id: of,
-        text:
-          snapshot.tasks.find((item) => item.task.id === of)?.task.text ?? "",
-      });
       throw new DependencyCycleError({
         kind: "project",
-        task: task(id),
-        cycleWith: task(cycle.cycleWith),
+        task: cycleTask(snapshot, id),
+        cycleWith: cycleTask(snapshot, cycle.cycleWith),
       });
     }
     await deps.repository.updateTask(id, { changes: { project: written } });

@@ -206,7 +206,7 @@ describe("task relations: from a snapshot", () => {
   });
 });
 
-describe("task relations: a sequential project's root tasks (ADR 0030)", () => {
+describe("task relations: project root tasks in a sequential project (ADR 0030)", () => {
   /** A snapshot task with what the project order reads filled in. */
   function rooted(
     id: TaskId,
@@ -245,7 +245,7 @@ describe("task relations: a sequential project's root tasks (ADR 0030)", () => {
     } as SnapshotProject;
   }
 
-  it("each root task under the project block waits for the one just before it, in note order", () => {
+  it("each project root task under the project block waits for the one just before it, in note order", () => {
     const relations = taskRelationsOf({
       tasks: [
         rooted(3, { block: 10 }),
@@ -285,7 +285,7 @@ describe("task relations: a sequential project's root tasks (ADR 0030)", () => {
     expect(relations.waitsFor(2)).toEqual([]);
   });
 
-  it("only root tasks take part: subtasks follow their parent task", () => {
+  it("only project root tasks take part: subtasks follow their parent task", () => {
     const relations = taskRelationsOf({
       tasks: [
         rooted(1, { block: 10 }),
@@ -301,7 +301,7 @@ describe("task relations: a sequential project's root tasks (ADR 0030)", () => {
     ]);
   });
 
-  it("a root task written elsewhere, belonging by its setting, takes no part", () => {
+  it("a project root task written elsewhere, belonging by its setting, takes no part", () => {
     const relations = taskRelationsOf({
       tasks: [
         rooted(1, { block: 10 }),
@@ -316,7 +316,7 @@ describe("task relations: a sequential project's root tasks (ADR 0030)", () => {
     expect(relations.waitersOf(2)).toEqual([]);
   });
 
-  it("a root task set to another project, though under this block, takes part in neither", () => {
+  it("a project root task set to another project, though under this block, takes part in neither", () => {
     const relations = taskRelationsOf({
       tasks: [
         rooted(1, { block: 10 }),
@@ -330,7 +330,7 @@ describe("task relations: a sequential project's root tasks (ADR 0030)", () => {
     expect(relations.projectSequence(11)).toEqual([]);
   });
 
-  it("a root task whose nearest project block is another project's takes no part", () => {
+  it("a project root task whose nearest project block is another project's takes no part", () => {
     // Project 11's block sits below project 10's: 2 is project 11's.
     const relations = taskRelationsOf({
       tasks: [rooted(1, { block: 10 }), rooted(2, { block: 11 })],
@@ -340,9 +340,9 @@ describe("task relations: a sequential project's root tasks (ADR 0030)", () => {
     expect(ids(relations.projectSequence(10))).toEqual([1]);
   });
 
-  it("a root task below a sequential parent task, under the project block, waits in both orders", () => {
-    // Project 10's block sits below task 1 (ADR 0025): 2 and 3 are its root
-    // tasks and also subtasks of 1.
+  it("a project root task below a sequential parent task, under the project block, waits in both orders", () => {
+    // Project 10's block sits below task 1 (ADR 0025): 2 and 3 are its
+    // project root tasks and also subtasks of 1.
     const relations = taskRelationsOf({
       tasks: [
         rooted(1, { sequential: true }),

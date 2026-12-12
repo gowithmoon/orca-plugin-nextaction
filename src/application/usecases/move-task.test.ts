@@ -312,7 +312,7 @@ describe("move task", () => {
     expect(repository.moves()).toEqual([]);
   });
 
-  it("refuses a move into a sequential project's order after a root task depending on it (ADR 0030), writing nothing", async () => {
+  it("refuses a move into a sequential project's order after a project root task depending on it (ADR 0030), writing nothing", async () => {
     const repository = createInMemoryTaskRepository();
     repository.addProject({ id: 10, text: "Move house", sequential: true });
     repository.addTask(
@@ -335,7 +335,7 @@ describe("move task", () => {
       });
     }
     expect(repository.moves()).toEqual([]);
-    // Before the root task depending on it, it is no cycle.
+    // Before the project root task depending on it, it is no cycle.
     await moveTask({ id: 3, target: 1, placement: "before" });
     expect(repository.moves()).toEqual([
       { id: 3, target: 1, placement: "before" },

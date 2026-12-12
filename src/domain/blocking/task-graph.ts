@@ -130,11 +130,11 @@ export interface TaskGraphOptions {
  *   passed down, so its source is always the task itself.
  * - `sequential` (顺序阻塞): under a sequential parent, earlier sibling
  *   subtasks neither done nor someday; in a sequential project (ADR 0030),
- *   earlier root tasks taking part, neither done nor someday, and `project`
- *   says which. `source` is the task held back: the task itself, or an
- *   ancestor task for blocking passed down (ADR 0015); `waitingFor` are the
- *   earlier ones. A project root task below a sequential parent may hold
- *   one of each.
+ *   earlier project root tasks taking part, neither done nor someday, and
+ *   `project` says which. `source` is the task held back: the task itself,
+ *   or an ancestor task for blocking passed down (ADR 0015); `waitingFor`
+ *   are the earlier ones. A project root task below a sequential parent may
+ *   hold one of each.
  * - `cycle` (循环依赖): the task is on a dependency cycle (#60). `source` is
  *   the task itself; `waitingFor` are the tasks on the cycle it waits for
  *   directly, in note order.
@@ -168,6 +168,18 @@ export type BlockingReason =
       /** The first logical day the source is let in: completion + delay. */
       readonly releasedOn: CalendarDate;
     });
+
+/**
+ * A sequential blocking reason or task relation in a sequential project's
+ * order (ADR 0030), not a sequential parent's.
+ */
+export function isProjectOrder<
+  T extends { readonly kind: string; readonly project?: ProjectId },
+>(
+  item: T,
+): item is T & { readonly kind: "sequential"; readonly project: ProjectId } {
+  return item.kind === "sequential" && item.project !== undefined;
+}
 
 interface BlockingReasonBase {
   /**
@@ -298,17 +310,18 @@ export function analyzeTaskGraph(
   };
 
   /**
-   * In a sequential project's order (ADR 0030), the earlier root tasks that
-   * hold `item` back: neither done nor someday, with the project; `null`
-   * when it takes part in none, or nothing earlier holds it back.
+   * In a sequential project's order (ADR 0030), the earlier project root
+   * tasks that hold `item` back: neither done nor someday, with the
+   * project; `null` when it takes part in none, or nothing earlier holds it
+   * back.
    */
   const earlierOpenInProject = (
     item: SnapshotTask,
   ): { project: ProjectId; waitingFor: TaskId[] } | null => {
-    // Only a root task after the first has a project's relation.
+    // Only a project root task after the first has a project's relation.
     const project = relations
       .waitsFor(item.task.id)
-      .find((relation) => relation.project !== undefined)?.project;
+      .find(isProjectOrder)?.project;
     if (project === undefined) return null;
     const waitingFor = relations
       .projectSequence(project)

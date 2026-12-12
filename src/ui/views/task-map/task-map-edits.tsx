@@ -1,11 +1,12 @@
 // The task map's writes of the relations (#220): sequential on a parent
-// task's box head and on a project box's head (#279), the dependency mode and delay in a dependent's popover;
-// a dependency drawn or deleted (#219), the whole list written with the set
-// dependencies use case as the task panel does.
-// Each change is its own use case call, so one change is one undo. Failures
-// are told with the task panel's notices: switching sequential on refused
-// for making a dependency cycle says why, as there. The map reads again on
-// the change signal. Verified by hand in Orca (docs/ARCHITECTURE.md §5).
+// task's box head and on a project box's head (#279), the dependency mode
+// and delay in a dependent's popover; a dependency drawn or deleted (#219),
+// the whole list written with the set dependencies use case as the task
+// panel does. Each change is its own use case call, so one change is one
+// undo. Failures are told with the task panel's notices: switching
+// sequential on refused for making a dependency cycle says why, as there.
+// The map reads again on the change signal. Verified by hand in Orca
+// (docs/ARCHITECTURE.md §5).
 import * as React from "react";
 import type { EditTask } from "../../../application/usecases/edit-task";
 import type {

@@ -30,7 +30,7 @@ export function ProjectSequentialToggle(props: { project: Project }) {
     <SequentialSwitch
       on={project.sequential}
       tooltip={t(
-        "Root tasks under the project block one at a time, in note order",
+        "Project root tasks under the project block one at a time, in note order",
       )}
       onToggle={(on) => edits.setProjectSequential(project.id, on)}
     />
