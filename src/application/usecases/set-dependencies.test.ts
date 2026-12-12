@@ -62,4 +62,22 @@ describe("set dependencies", () => {
 
     expect((await repository.getTask(1))?.dependencies).toEqual([2]);
   });
+
+  it("refuses an earlier project root task depending on a later one in a sequential project (ADR 0030), writing nothing", async () => {
+    const { repository, setDependencies } = setup();
+    repository.addProject({ id: 10, text: "Move house", sequential: true });
+    repository.addTask({ id: 1, text: "Pack" }, { parentId: 10 });
+    repository.addTask({ id: 2, text: "Move" }, { parentId: 10 });
+
+    const refused = setDependencies(1, [2]);
+
+    await expect(refused).rejects.toBeInstanceOf(DependencyCycleError);
+    await expect(refused).rejects.toMatchObject({
+      cycle: { kind: "dependencies", targets: [{ id: 2, text: "Move" }] },
+    });
+    expect(repository.writeCount()).toBe(0);
+    // A later one depending on an earlier one is no cycle.
+    await setDependencies(2, [1]);
+    expect((await repository.getTask(2))?.dependencies).toEqual([1]);
+  });
 });

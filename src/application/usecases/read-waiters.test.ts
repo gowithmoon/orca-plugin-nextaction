@@ -235,4 +235,44 @@ describe("read waiters", () => {
 
     expect(await readWaiters(1)).toEqual([]);
   });
+
+  it("lists every later project root task in a sequential project's order, and none written elsewhere", async () => {
+    const repository = createInMemoryTaskRepository();
+    repository.addProject({ id: 10, text: "Move house", sequential: true });
+    repository.addTask({ id: 1, text: "Pack" }, { parentId: 10 });
+    repository.addTask({ id: 2, text: "Move" }, { parentId: 10 });
+    repository.addTask({ id: 3, text: "Unpack" }, { parentId: 10 });
+    repository.addTask({ id: 4, text: "Tell the bank" }, { project: [10] });
+    const readWaiters = readTaskPanelPart(repository, "waiters");
+
+    expect(await readWaiters(1)).toEqual([
+      { id: 2, text: "Move", status: "inbox", kinds: ["laterInSequence"] },
+      { id: 3, text: "Unpack", status: "inbox", kinds: ["laterInSequence"] },
+    ]);
+  });
+
+  it("follows each order on its own: a sequential parent's, then the project's", async () => {
+    // Project 10's block sits below the sequential task 1 (ADR 0025): 3 and
+    // 4 are its project root tasks and subtasks of 1, after 2. 3 holds back
+    // 4 and 5 under 1, and 4 in the project's order: listed once.
+    const repository = createInMemoryTaskRepository();
+    repository.addTask({ id: 1, text: "Renovate", sequential: true });
+    repository.addTask({ id: 2, text: "Plan" }, { parentId: 1 });
+    repository.addProject(
+      { id: 10, text: "Kitchen", sequential: true },
+      { parentId: 1 },
+    );
+    repository.addTask({ id: 3, text: "Demolish" }, { parentId: 10 });
+    repository.addTask({ id: 4, text: "Rebuild" }, { parentId: 10 });
+    repository.addTask({ id: 5, text: "Paint" }, { parentId: 1 });
+    const readWaiters = readTaskPanelPart(repository, "waiters");
+
+    expect(
+      (await readWaiters(3)).map(({ id, kinds }) => ({ id, kinds })),
+    ).toEqual([
+      { id: 1, kinds: ["parent"] },
+      { id: 4, kinds: ["laterInSequence"] },
+      { id: 5, kinds: ["laterInSequence"] },
+    ]);
+  });
 });

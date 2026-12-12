@@ -1,11 +1,12 @@
 // The task map's writes of the relations (#220): sequential on a parent
-// task's box head, the dependency mode and delay in a dependent's popover;
-// a dependency drawn or deleted (#219), the whole list written with the set
-// dependencies use case as the task panel does.
-// Each change is its own use case call, so one change is one undo. Failures
-// are told with the task panel's notices: switching sequential on refused
-// for making a dependency cycle says why, as there. The map reads again on
-// the change signal. Verified by hand in Orca (docs/ARCHITECTURE.md §5).
+// task's box head and on a project box's head (#279), the dependency mode
+// and delay in a dependent's popover; a dependency drawn or deleted (#219),
+// the whole list written with the set dependencies use case as the task
+// panel does. Each change is its own use case call, so one change is one
+// undo. Failures are told with the task panel's notices: switching
+// sequential on refused for making a dependency cycle says why, as there.
+// The map reads again on the change signal. Verified by hand in Orca
+// (docs/ARCHITECTURE.md §5).
 import * as React from "react";
 import type { EditTask } from "../../../application/usecases/edit-task";
 import type {
@@ -14,13 +15,17 @@ import type {
 } from "../../../application/usecases/read-dependent-refusals";
 import type { SetDependencies } from "../../../application/usecases/set-dependencies";
 import type { SetDependencyMode } from "../../../application/usecases/set-dependency-mode";
+import type { SetProjectSequential } from "../../../application/usecases/set-project-sequential";
 import type { SetSequential } from "../../../application/usecases/set-sequential";
+import type { ProjectId } from "../../../domain/project/project";
 import type { DependencyMode, Task, TaskId } from "../../../domain/task/task";
 import { t } from "../../../shared/l10n/l10n";
 import { type Notify, notifyActionFailure } from "../../notify";
 
 export interface TaskMapEditsDeps {
   setSequential: SetSequential;
+  /** A project box's head switches its sequential (#279, ADR 0030). */
+  setProjectSequential: SetProjectSequential;
   setDependencyMode: SetDependencyMode;
   /** Writes the dependency delay (the task's, not one dependency's). */
   editTask: EditTask;
@@ -33,6 +38,7 @@ export interface TaskMapEditsDeps {
 /** The writes, each resolving to whether it succeeded; none throws. */
 export interface TaskMapEdits {
   setSequential(id: TaskId, sequential: boolean): Promise<boolean>;
+  setProjectSequential(id: ProjectId, sequential: boolean): Promise<boolean>;
   setDependencyMode(id: TaskId, mode: DependencyMode): Promise<boolean>;
   /** `null` clears it. */
   setDependencyDelay(id: TaskId, days: number | null): Promise<boolean>;
@@ -78,6 +84,8 @@ export function TaskMapEditsProvider(props: {
     return {
       setSequential: (id, sequential) =>
         run(() => deps.setSequential(id, sequential)),
+      setProjectSequential: (id, sequential) =>
+        run(() => deps.setProjectSequential(id, sequential)),
       setDependencyMode: (id, mode) =>
         run(() => deps.setDependencyMode(id, mode)),
       setDependencyDelay: (id, dependencyDelay) =>

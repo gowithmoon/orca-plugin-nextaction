@@ -4,6 +4,7 @@
 
 import { NotAProjectError } from "../../application/ports/task-repository";
 import type { ChangeProjectStatus } from "../../application/usecases/change-project-status";
+import { DependencyCycleError } from "../../application/usecases/dependency-cycle-error";
 import type {
   DropProject,
   ReadDropProjectPlan,
@@ -20,6 +21,7 @@ import {
   createNotify,
   type Notify,
   notifyMarkProjectReviewedFailure,
+  refusedCycleText,
 } from "../notify";
 import type { ProjectMenuItems } from "./menu-items";
 import { projectStatusIcons } from "./project-status-icons";
@@ -37,8 +39,9 @@ export const projectMenuGroups = {
 
 /**
  * Tells the user why an action on a project failed (the project menu, the
- * project row): the block is no longer a project, or anything else as an
- * error with `failed(reason)`.
+ * project row, the project panel): the block is no longer a project, a
+ * refused dependency cycle (switching sequential on, ADR 0030) as a task's
+ * is told, or anything else as an error with `failed(reason)`.
  */
 export function notifyProjectActionFailure(
   notify: Notify,
@@ -47,6 +50,10 @@ export function notifyProjectActionFailure(
 ): void {
   if (error instanceof NotAProjectError) {
     notify("warn", t("Nothing changed: the block is no longer a project."));
+    return;
+  }
+  if (error instanceof DependencyCycleError) {
+    notify("warn", refusedCycleText(error.cycle));
     return;
   }
   notify("error", failed(describeError(error)));

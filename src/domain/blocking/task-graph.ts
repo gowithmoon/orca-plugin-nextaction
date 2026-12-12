@@ -22,7 +22,7 @@ import type {
 } from "../task/task";
 import { addDays, compareDays } from "../time/calendar-days";
 import { dependencyCyclesIn } from "./dependency-cycles";
-import { buildTaskRelations, type TaskRelations } from "./task-relations";
+import { type TaskRelations, taskRelationsOf } from "./task-relations";
 
 /** A task with where it sits among the others (ADR 0003). */
 export interface SnapshotTask {
@@ -129,16 +129,24 @@ export interface TaskGraphOptions {
  * - `subtasks` (子任务阻塞): direct subtasks neither done nor someday. Not
  *   passed down, so its source is always the task itself.
  * - `sequential` (顺序阻塞): under a sequential parent, earlier sibling
- *   subtasks neither done nor someday. `source` is the sibling held back:
- *   the task itself, or an ancestor task for blocking passed down (ADR
- *   0015); `waitingFor` are its earlier siblings.
+ *   subtasks neither done nor someday; in a sequential project (ADR 0030),
+ *   earlier project root tasks taking part, neither done nor someday, and
+ *   `project` says which. `source` is the task held back: the task itself,
+ *   or an ancestor task for blocking passed down (ADR 0015); `waitingFor`
+ *   are the earlier ones. A project root task below a sequential parent may
+ *   hold one of each.
  * - `cycle` (循环依赖): the task is on a dependency cycle (#60). `source` is
  *   the task itself; `waitingFor` are the tasks on the cycle it waits for
  *   directly, in note order.
  */
 export type BlockingReason =
   | (BlockingReasonBase & {
-      readonly kind: "subtasks" | "sequential" | "cycle";
+      readonly kind: "subtasks" | "cycle";
+    })
+  | (BlockingReasonBase & {
+      readonly kind: "sequential";
+      /** The project whose order it is; absent for a sequential parent's. */
+      readonly project?: ProjectId;
     })
   | (BlockingReasonBase & {
       readonly kind: "dependencies";
@@ -160,6 +168,18 @@ export type BlockingReason =
       /** The first logical day the source is let in: completion + delay. */
       readonly releasedOn: CalendarDate;
     });
+
+/**
+ * A sequential blocking reason or task relation in a sequential project's
+ * order (ADR 0030), not a sequential parent's.
+ */
+export function isProjectOrder<
+  T extends { readonly kind: string; readonly project?: ProjectId },
+>(
+  item: T,
+): item is T & { readonly kind: "sequential"; readonly project: ProjectId } {
+  return item.kind === "sequential" && item.project !== undefined;
+}
 
 interface BlockingReasonBase {
   /**
@@ -265,7 +285,7 @@ export function analyzeTaskGraph(
 ): TaskGraph {
   /** The last effective start that still lets a task in. */
   const startsBy = addDays(options.today, options.previewDays);
-  const relations = buildTaskRelations(snapshot.tasks);
+  const relations = taskRelationsOf(snapshot);
   /** The task and its ancestor tasks, nearest first. */
   const selfAndAncestors = (item: SnapshotTask): SnapshotTask[] => [
     item,
@@ -287,6 +307,30 @@ export function analyzeTaskGraph(
           sibling.position < item.position && !releasesParent(sibling.task),
       )
       .map((sibling) => sibling.task.id);
+  };
+
+  /**
+   * In a sequential project's order (ADR 0030), the earlier project root
+   * tasks that hold `item` back: neither done nor someday, with the
+   * project; `null` when it takes part in none, or nothing earlier holds it
+   * back.
+   */
+  const earlierOpenInProject = (
+    item: SnapshotTask,
+  ): { project: ProjectId; waitingFor: TaskId[] } | null => {
+    // Only a project root task after the first has a project's relation.
+    const project = relations
+      .waitsFor(item.task.id)
+      .find(isProjectOrder)?.project;
+    if (project === undefined) return null;
+    const waitingFor = relations
+      .projectSequence(project)
+      .filter(
+        (earlier) =>
+          earlier.position < item.position && !releasesParent(earlier.task),
+      )
+      .map((earlier) => earlier.task.id);
+    return waitingFor.length > 0 ? { project, waitingFor } : null;
   };
 
   /**
@@ -404,6 +448,15 @@ export function analyzeTaskGraph(
           kind: "sequential",
           source: link.task.id,
           waitingFor,
+        });
+      }
+      const inProject = earlierOpenInProject(link);
+      if (inProject) {
+        blockedBy.push({
+          kind: "sequential",
+          source: link.task.id,
+          waitingFor: inProject.waitingFor,
+          project: inProject.project,
         });
       }
     }

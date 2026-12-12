@@ -226,6 +226,7 @@ const zhCN: Record<string, string> = {
   "Not started yet": "未到开始日期",
   "Subtasks not done": "子任务未完成",
   "Earlier tasks first": "须先完成前面的任务",
+  "Earlier tasks in the project first": "须先完成项目中排在前面的任务",
   "Dependencies not done": "依赖未完成",
   "Dependencies not done (any one is enough)": "依赖未完成（完成任一即可）",
   "In a dependency cycle": "处于循环依赖",
@@ -233,6 +234,8 @@ const zhCN: Record<string, string> = {
   ", ": "、",
   Sequential: "顺序执行",
   "Subtasks one at a time, in note order": "子任务按笔记中的先后顺序逐个进行",
+  "Project root tasks under the project block one at a time, in note order":
+    "项目块下面的项目根任务按笔记中的先后顺序逐个进行",
   Dependencies: "依赖",
   "(No longer a task)": "（已不是任务）",
   Stale: "已失效",
@@ -275,6 +278,8 @@ const zhCN: Record<string, string> = {
   "Show earlier": "显示更早的",
   "Not moved: there, ${moved} and ${cycleWith} would wait for each other, making a dependency cycle.":
     "未移动：移到那里后，${moved} 和 ${cycleWith} 会互相等待，造成循环依赖。",
+  "Project not changed: ${task} and ${cycleWith} would wait for each other, making a dependency cycle.":
+    "所属项目未修改：${task} 和 ${cycleWith} 会互相等待，造成循环依赖。",
   "Not moved: a task cannot go below itself.": "未移动：不能移到自己下面。",
   "Not moved: only pages can go between pages.":
     "未移动：只有页面能放在页面之间。",
@@ -833,6 +838,8 @@ const zhCN: Record<string, string> = {
     "不再重复且完成后才算满足。",
   "Subtasks after it wait until it stops recurring.":
     "它后面的子任务会等它不再重复。",
+  "Project root tasks after it wait until it stops recurring.":
+    "项目中排在它后面的项目根任务会等它不再重复。",
   "Months without that day are skipped.": "没有这一天的月份会跳过。",
   "Last occurrence: once done, the rule is removed.":
     "最后一次：完成后移除重复规则。",

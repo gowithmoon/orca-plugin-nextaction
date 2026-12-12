@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Project, ProjectId } from "../project/project";
 import type {
   CalendarDate,
   DependencyMode,
@@ -8,6 +9,8 @@ import type {
 } from "../task/task";
 import {
   analyzeTaskGraph,
+  isProjectOrder,
+  type SnapshotProject,
   type SnapshotTask,
   type TaskGraph,
 } from "./task-graph";
@@ -28,6 +31,10 @@ function task(
     completedOn?: CalendarDate;
     /** Its place in the notes; defaults to its ID. */
     position?: number;
+    /** Its nearest project block. */
+    block?: ProjectId;
+    /** Its own 所属项目 setting. */
+    set?: ProjectId;
   } = {},
 ): SnapshotTask {
   const full: Task = {
@@ -59,6 +66,10 @@ function task(
     task: full,
     parentId: setup.parent ?? null,
     position: setup.position ?? id,
+    ...(setup.block !== undefined && { projectBlock: setup.block }),
+    ...(setup.set !== undefined && {
+      projectSetting: { refId: 900 + id, target: setup.set },
+    }),
     ...(setup.completedOn && {
       lastCompletion: {
         at: new Date(
@@ -850,5 +861,166 @@ describe("task graph: ancestor ratings", () => {
       { importance: 7, urgency: 2 },
     ]);
     expect(graph.entry(1)?.ancestorRatings).toEqual([]);
+  });
+});
+
+describe("task graph: a sequential project's order (ADR 0030)", () => {
+  function project(
+    id: ProjectId,
+    setup: Partial<Project> & { position?: number; parent?: TaskId } = {},
+  ): SnapshotProject {
+    const { position, parent, ...rest } = setup;
+    return {
+      project: {
+        id,
+        text: `project ${id}`,
+        status: "active",
+        sequential: true,
+        ...rest,
+      } as Project,
+      position: position ?? 0,
+      ...(parent !== undefined && { parentId: parent }),
+    };
+  }
+  function analyzeWith(
+    tasks: SnapshotTask[],
+    projects: SnapshotProject[],
+  ): TaskGraph {
+    return analyzeTaskGraph({ tasks, projects }, { today, previewDays: 0 });
+  }
+
+  it("the first open project root task under the project block blocks the later ones and their subtasks", () => {
+    const graph = analyzeWith(
+      [
+        task(1, { block: 10 }),
+        task(2, { block: 10 }),
+        task(3, { block: 10, parent: 2 }),
+        task(4, { block: 10 }),
+      ],
+      [project(10)],
+    );
+
+    expect(nextActionIds(graph)).toEqual([1]);
+    expect(graph.entry(4)?.blockedBy).toEqual([
+      { kind: "sequential", source: 4, waitingFor: [1, 2], project: 10 },
+    ]);
+    // Passed down to the subtask from its project root task (ADR 0015).
+    expect(graph.entry(3)?.blockedBy).toEqual([
+      { kind: "sequential", source: 2, waitingFor: [1], project: 10 },
+    ]);
+  });
+
+  it("a done earlier project root task lets the next one in, and one done in between does not cut the order", () => {
+    const graph = analyzeWith(
+      [
+        task(1, { block: 10, status: "done" }),
+        task(2, { block: 10 }),
+        task(3, { block: 10, status: "done" }),
+        task(4, { block: 10 }),
+      ],
+      [project(10)],
+    );
+
+    expect(nextActionIds(graph)).toEqual([2]);
+    expect(graph.entry(4)?.blockedBy).toEqual([
+      { kind: "sequential", source: 4, waitingFor: [2], project: 10 },
+    ]);
+  });
+
+  it("an earlier project root task someday does not block, one waiting does", () => {
+    const graph = analyzeWith(
+      [
+        task(1, { block: 10, status: "someday" }),
+        task(2, { block: 10, status: "waiting" }),
+        task(3, { block: 10 }),
+      ],
+      [project(10)],
+    );
+
+    expect(graph.entry(3)?.blockedBy).toEqual([
+      { kind: "sequential", source: 3, waitingFor: [2], project: 10 },
+    ]);
+  });
+
+  it("the order is the notes' order, whatever blocks lie between", () => {
+    // Plain blocks take no position: only the tasks' places count.
+    const graph = analyzeWith(
+      [
+        task(1, { block: 10, position: 40 }),
+        task(2, { block: 10, position: 5 }),
+      ],
+      [project(10)],
+    );
+
+    expect(nextActionIds(graph)).toEqual([2]);
+  });
+
+  it("a project root task written elsewhere neither blocks nor is blocked", () => {
+    const graph = analyzeWith(
+      [task(1, { block: 10 }), task(2, { set: 10 }), task(3, { block: 10 })],
+      [project(10)],
+    );
+
+    expect(nextActionIds(graph)).toEqual([1, 2]);
+    expect(graph.entry(3)?.blockedBy).toEqual([
+      { kind: "sequential", source: 3, waitingFor: [1], project: 10 },
+    ]);
+  });
+
+  it("a project root task whose nearest project block is another project's takes no part", () => {
+    const graph = analyzeWith(
+      [task(1, { block: 10 }), task(2, { block: 11 })],
+      [project(10), project(11, { sequential: false, position: 1.5 })],
+    );
+
+    expect(nextActionIds(graph)).toEqual([1, 2]);
+  });
+
+  it("a dropped project, no longer among the projects, blocks nothing, its tasks still under its block", () => {
+    const tasks = [task(1, { block: 10 }), task(2, { block: 10 })];
+
+    expect(nextActionIds(analyzeWith(tasks, [project(10)]))).toEqual([1]);
+    expect(nextActionIds(analyzeWith(tasks, []))).toEqual([1, 2]);
+    expect(analyzeWith(tasks, []).entry(2)?.blockedBy).toEqual([]);
+  });
+
+  it("a project not sequential blocks nothing", () => {
+    const graph = analyzeWith(
+      [task(1, { block: 10 }), task(2, { block: 10 })],
+      [project(10, { sequential: false })],
+    );
+
+    expect(nextActionIds(graph)).toEqual([1, 2]);
+  });
+
+  it("a project root task also under a sequential parent task holds a reason for each order", () => {
+    // Project 10's block sits below task 1 (ADR 0025).
+    const graph = analyzeWith(
+      [
+        task(1, { sequential: true }),
+        task(2, { parent: 1, block: 10 }),
+        task(3, { parent: 1, block: 10 }),
+      ],
+      [project(10, { parent: 1, position: 1.5 })],
+    );
+
+    expect(graph.entry(3)?.blockedBy).toEqual([
+      { kind: "sequential", source: 3, waitingFor: [2] },
+      { kind: "sequential", source: 3, waitingFor: [2], project: 10 },
+    ]);
+  });
+});
+
+describe("a reason or relation in a project's order", () => {
+  it("is a sequential one with a project, not a parent's, nor another kind", () => {
+    const base = { source: 2, waitingFor: [1] };
+
+    expect(isProjectOrder({ ...base, kind: "sequential", project: 10 })).toBe(
+      true,
+    );
+    expect(isProjectOrder({ ...base, kind: "sequential" })).toBe(false);
+    expect(
+      isProjectOrder({ kind: "dependency", waiting: 2, waitingFor: 1 }),
+    ).toBe(false);
   });
 });

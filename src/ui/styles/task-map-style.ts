@@ -143,6 +143,11 @@ export const taskMapCss = `
   color: var(--orca-color-text-3);
 }
 
+/* The project's sequential switch, at the head's end (#279). */
+.nextaction-task-map-area-head .nextaction-task-map-sequential {
+  margin-left: auto;
+}
+
 .nextaction-task-map-box {
   padding-top: 8px;
   border: 1px solid var(--orca-color-border);

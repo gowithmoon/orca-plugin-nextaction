@@ -2,7 +2,7 @@
 // #202). The AI may ask once first; what it gives is a draft for the user
 // to edit in the window, nothing is written here (ADR 0026).
 
-import { buildTaskRelations } from "../../domain/blocking/task-relations";
+import { taskRelationsOf } from "../../domain/blocking/task-relations";
 import type { TaskId, TaskStatus } from "../../domain/task/task";
 import {
   type AiStart,
@@ -110,11 +110,11 @@ export function createDraftSubtasks(deps: {
   const readProjectOfTask = createReadProjectOfTask(deps);
 
   const material = async (id: TaskId): Promise<SplitMaterial> => {
-    const { tasks } = await deps.repository.readTaskGraph();
-    const self = tasks.find((item) => item.task.id === id);
+    const snapshot = await deps.repository.readTaskGraph();
+    const self = snapshot.tasks.find((item) => item.task.id === id);
     if (!self) throw new Error(`block ${id} is not a task`);
     const outline = await deps.repository.readOutline(id);
-    const relations = buildTaskRelations(tasks);
+    const relations = taskRelationsOf(snapshot);
     const parent = relations.parentOf(id);
     const subtasks = relations.childrenOf(id).map((item) => ({
       text: item.task.text,

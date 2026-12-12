@@ -46,11 +46,17 @@ export interface TaskMapNode {
   readonly position: number;
 }
 
-/** A project's box (its status and name in the head). */
+/** A project's box (its status, name and sequential switch in the head). */
 export interface TaskMapProjectArea {
   readonly kind: "project";
   readonly project: Project;
   readonly tasks: readonly TaskMapNode[];
+  /**
+   * Its project root tasks shown on its chain, in note order (GLOSSARY:
+   * 顺序执行, ADR 0030): those taking part in a sequential project's
+   * order. Empty when the project is not sequential.
+   */
+  readonly sequence: readonly TaskId[];
 }
 
 /** The tasks belonging to no project. */
@@ -66,7 +72,8 @@ export interface TaskMapRead {
   readonly areas: readonly TaskMapArea[];
   /**
    * The sequence edges: between adjacent subtasks shown of a sequential
-   * parent task, in note order; a hidden subtask between two is skipped.
+   * parent task, and between adjacent project root tasks shown on a sequential
+   * project's chain, in note order; a hidden one between two is skipped.
    */
   readonly sequenceEdges: readonly TaskMapEdge[];
   /**
@@ -157,15 +164,12 @@ export function createReadTaskMap(deps: TaskGraphReading): ReadTaskMap {
             ),
         );
     // A task with no relation (GLOSSARY: 无关系的任务): no dependency, no
-    // dependent, no parent task, no subtask; a stale dependency holds no
-    // relation.
-    const isDependency = (relation: { kind: string }) =>
-      relation.kind === "dependency";
+    // dependent, no parent task, no subtask, on no project's chain; a stale
+    // dependency holds no relation. Every relation is one of these: a
+    // sequential parent's chain runs among its subtasks.
     const unrelated = (id: TaskId) =>
-      relations.parentOf(id) === undefined &&
-      relations.childrenOf(id).length === 0 &&
-      !relations.waitsFor(id).some(isDependency) &&
-      !relations.waitersOf(id).some(isDependency);
+      relations.waitsFor(id).length === 0 &&
+      relations.waitersOf(id).length === 0;
     const sequenceEdges: TaskMapEdge[] = [];
     // A subtask belongs where its parent task does (ownership.ts): a tree
     // never crosses into another area. A done task is left out, unless
@@ -221,7 +225,19 @@ export function createReadTaskMap(deps: TaskGraphReading): ReadTaskMap {
     for (const { project } of projects) {
       if (!chosen(project.id)) continue;
       const tasks = trees(projectRootTasks(graph, project.id));
-      if (tasks.length > 0) areas.push({ kind: "project", project, tasks });
+      if (tasks.length === 0) continue;
+      const roots = new Set(tasks.map((item) => item.task.id));
+      const sequence = relations
+        .projectSequence(project.id)
+        .map((item) => item.task.id)
+        .filter((id) => roots.has(id));
+      for (let i = 1; i < sequence.length; i++) {
+        sequenceEdges.push({
+          from: sequence[i - 1] as TaskId,
+          to: sequence[i] as TaskId,
+        });
+      }
+      areas.push({ kind: "project", project, tasks, sequence });
     }
     const ownerless = (item: SnapshotTask) =>
       graph.entry(item.task.id)?.project == null;

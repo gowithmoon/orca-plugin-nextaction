@@ -44,6 +44,11 @@ export interface Project {
   /** Inherited by the score of its tasks, as an ancestor task's (ADR 0019). */
   readonly importance: Rating;
   readonly urgency: Rating;
+  /**
+   * 顺序执行 (GLOSSARY, ADR 0030): the project root tasks under its block go
+   * one after another, in note order.
+   */
+  readonly sequential: boolean;
   /** When the block was created. */
   readonly created: Date;
   /**
@@ -64,6 +69,7 @@ export interface ProjectChanges {
   readonly due?: CalendarDate | null;
   readonly importance?: Rating;
   readonly urgency?: Rating;
+  readonly sequential?: boolean;
 }
 
 /**

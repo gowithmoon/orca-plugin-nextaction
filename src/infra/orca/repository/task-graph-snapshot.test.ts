@@ -43,6 +43,7 @@ const project = (id: number): Project => ({
   due: null,
   importance: 4,
   urgency: 4,
+  sequential: false,
   created: new Date("2026-01-01T00:00:00Z"),
   review: { kind: "none" },
 });

@@ -2,7 +2,7 @@
 // The tasks belonging to it are worked out with the ownership rule (ADR 0025),
 // so a task under the project block and one set to it count alike.
 import type { TaskGraphSnapshot } from "../../domain/blocking/task-graph";
-import { buildTaskRelations } from "../../domain/blocking/task-relations";
+import { taskRelationsOf } from "../../domain/blocking/task-relations";
 import { owningProject } from "../../domain/project/ownership";
 import type { Project, ProjectId } from "../../domain/project/project";
 import type { TaskId } from "../../domain/task/task";
@@ -34,7 +34,7 @@ export type DropProject = (id: ProjectId) => Promise<void>;
 
 /** The tasks belonging to `id` that are not done, in no particular order. */
 function openTasksOf(snapshot: TaskGraphSnapshot, id: ProjectId): TaskId[] {
-  const relations = buildTaskRelations(snapshot.tasks);
+  const relations = taskRelationsOf(snapshot);
   const projects = new Set(
     (snapshot.projects ?? []).map((entry) => entry.project.id),
   );

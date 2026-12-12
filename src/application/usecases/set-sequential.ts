@@ -4,7 +4,7 @@
 import { sequentialCycle } from "../../domain/blocking/dependency-cycles";
 import type { TaskId } from "../../domain/task/task";
 import type { TaskRepository } from "../ports/task-repository";
-import { DependencyCycleError } from "./dependency-cycle-error";
+import { cycleTask, DependencyCycleError } from "./dependency-cycle-error";
 
 /**
  * Writes sequential on or off for task `id`, in one undo; the other
@@ -23,16 +23,10 @@ export function createSetSequential(deps: {
       const snapshot = await deps.repository.readTaskGraph();
       const cycle = sequentialCycle(snapshot, id);
       if (cycle) {
-        const task = (taskId: TaskId) => ({
-          id: taskId,
-          text:
-            snapshot.tasks.find((item) => item.task.id === taskId)?.task.text ??
-            "",
-        });
         throw new DependencyCycleError({
           kind: "sequential",
-          waiting: task(cycle.waiting),
-          waitingFor: task(cycle.waitingFor),
+          waiting: cycleTask(snapshot, cycle.waiting),
+          waitingFor: cycleTask(snapshot, cycle.waitingFor),
         });
       }
     }

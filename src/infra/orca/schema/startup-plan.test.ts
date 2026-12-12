@@ -1115,6 +1115,12 @@ describe("startup plan for the project tag", () => {
       pos: 5,
       typeArgs: { defaultEnabled: true, default: 4 },
     },
+    {
+      name: "顺序执行",
+      type: 4,
+      pos: 6,
+      typeArgs: { defaultEnabled: true, default: false },
+    },
   ];
 
   it("creates a Chinese project tag with its own definitions", () => {
@@ -1145,6 +1151,7 @@ describe("startup plan for the project tag", () => {
       "Due",
       "Importance",
       "Urgency",
+      "Sequential",
     ]);
     expect(plan.writes[0]?.typeArgs).toEqual({
       subType: "single",
@@ -1172,6 +1179,52 @@ describe("startup plan for the project tag", () => {
       action: { kind: "use", tagBlockId: 211, invalidated: [], language: "zh" },
       writes: zhProjectDefinitions.slice(4),
     });
+  });
+
+  it("appends the sequential property to a project tag that predates it, the rest left alone (ADR 0030)", () => {
+    // A tag created before 1.2.0: the six earlier properties only.
+    expect(
+      planStartup(projectTagSchema, {
+        tagName: "项目",
+        tagBlock: tagBlock(readBack(zhProjectDefinitions.slice(0, 6))),
+        cache: { tagBlockId: 211, tagName: "项目" },
+        uiLanguage: "en",
+      }),
+    ).toEqual({
+      action: { kind: "use", tagBlockId: 211, invalidated: [], language: "zh" },
+      writes: [
+        {
+          name: "顺序执行",
+          type: 4,
+          pos: 6,
+          typeArgs: { defaultEnabled: true, default: false },
+        },
+      ],
+    });
+  });
+
+  it("names the appended sequential property in the tag's language, not the interface's (ADR 0009)", () => {
+    const english = planStartup(projectTagSchema, {
+      tagName: "Project",
+      tagBlock: undefined,
+      cache: undefined,
+      uiLanguage: "en",
+    }).writes.slice(0, 6);
+    expect(
+      planStartup(projectTagSchema, {
+        tagName: "Project",
+        tagBlock: tagBlock(readBack(english), 211, ["Project"]),
+        cache: { tagBlockId: 211, tagName: "Project" },
+        uiLanguage: "zh",
+      }).writes,
+    ).toEqual([
+      {
+        name: "Sequential",
+        type: 4,
+        pos: 6,
+        typeArgs: { defaultEnabled: true, default: false },
+      },
+    ]);
   });
 
   it("refuses a first takeover when a property conflicts", () => {

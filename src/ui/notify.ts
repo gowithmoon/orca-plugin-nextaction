@@ -104,7 +104,7 @@ export function notifyFailure(
 }
 
 /** Why a write was refused for making a dependency cycle (#60). */
-function refusedCycleText(cycle: RefusedCycle): string {
+export function refusedCycleText(cycle: RefusedCycle): string {
   switch (cycle.kind) {
     case "dependencies":
       return t(
@@ -128,6 +128,14 @@ function refusedCycleText(cycle: RefusedCycle): string {
         "Not moved: there, ${moved} and ${cycleWith} would wait for each other, making a dependency cycle.",
         {
           moved: shownText(cycle.moved).text,
+          cycleWith: shownText(cycle.cycleWith).text,
+        },
+      );
+    case "project":
+      return t(
+        "Project not changed: ${task} and ${cycleWith} would wait for each other, making a dependency cycle.",
+        {
+          task: shownText(cycle.task).text,
           cycleWith: shownText(cycle.cycleWith).text,
         },
       );

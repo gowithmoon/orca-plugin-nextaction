@@ -20,6 +20,7 @@ describe("read a project for the project panel", () => {
       due: { year: 2026, month: 12, day: 31 },
       importance: 6,
       urgency: 2,
+      sequential: true,
     });
 
     expect(await readProjectForPanel(10)).toMatchObject({
@@ -32,6 +33,7 @@ describe("read a project for the project panel", () => {
         due: { year: 2026, month: 12, day: 31 },
         importance: 6,
         urgency: 2,
+        sequential: true,
       },
     });
   });

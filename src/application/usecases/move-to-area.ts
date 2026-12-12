@@ -2,12 +2,21 @@
 // or of the no-project area (#222), so it belongs to that project, or to
 // none (GLOSSARY: 所属项目). Two steps: what can be done (`ReadMoveToArea`),
 // then doing the one chosen (`MoveToArea`), in one undo.
+
+import {
+  changeCycle,
+  projectSettingCycle,
+} from "../../domain/blocking/dependency-cycles";
 import type {
   SnapshotTask,
   TaskGraphSnapshot,
 } from "../../domain/blocking/task-graph";
-import { movedSnapshot } from "../../domain/blocking/task-move";
-import { buildTaskRelations } from "../../domain/blocking/task-relations";
+import {
+  movedSnapshot,
+  movedToJournalSnapshot,
+  withOwnProjectSetting,
+} from "../../domain/blocking/task-move";
+import { taskRelationsOf } from "../../domain/blocking/task-relations";
 import {
   ownershipDecision,
   settingCounts,
@@ -16,6 +25,7 @@ import type { ProjectId } from "../../domain/project/project";
 import type { TaskId } from "../../domain/task/task";
 import type { Clock } from "../ports/clock";
 import type { TaskRepository } from "../ports/task-repository";
+import { cycleTask } from "./dependency-cycle-error";
 import { checkMove } from "./move-task";
 
 /** Where the task was dropped: a project's box, or the no-project area. */
@@ -35,7 +45,10 @@ export type MoveToAreaInfeasibility =
     }
   /** The project's block is the task's or below it. */
   | { readonly kind: "ontoSelf" }
-  /** The move would make a dependency cycle with `task` (ADR 0015). */
+  /**
+   * The move, or the setting written or cleared, would make a dependency
+   * cycle with `task` (ADR 0015; through a sequential project's order, #278).
+   */
   | {
       readonly kind: "cycle";
       readonly task: { readonly id: TaskId; readonly text: string };
@@ -61,12 +74,14 @@ export type MoveToAreaPlan =
   /**
    * The no-project area, decided by how the task belongs now, nothing to
    * choose: its own setting cleared, its block moved to the end of today's
-   * journal, or both, at least one.
+   * journal, or both, at least one. `cycleWith` when doing so would make a
+   * dependency cycle with that task (#278, ADR 0030): then it cannot be done.
    */
   | {
       readonly kind: "leave";
       readonly clearsOwnSetting: boolean;
       readonly toJournal: boolean;
+      readonly cycleWith?: { readonly id: TaskId; readonly text: string };
     }
   | {
       readonly kind: "choose";
@@ -94,7 +109,7 @@ export function planMoveToArea(
     self.projectSetting?.target !== project;
   // Its ancestor tasks, nearest first: the first ownership from the top
   // decides the branch, the task's own setting then not counting.
-  const ancestors = buildTaskRelations(snapshot.tasks).ancestorsOf(id);
+  const ancestors = taskRelationsOf(snapshot).ancestorsOf(id);
   const owner = self
     ? (ownershipDecision([self, ...ancestors], isProject)?.project ?? null)
     : null;
@@ -107,13 +122,20 @@ export function planMoveToArea(
     const { projectSetting: _cleared, ...withoutSetting } = self;
     const stillOwned =
       ownershipDecision([withoutSetting, ...ancestors], isProject) !== null;
+    const cleared = ownSetting
+      ? withOwnProjectSetting(snapshot, id, null)
+      : snapshot;
+    const after = stillOwned ? movedToJournalSnapshot(cleared, id) : cleared;
+    const cycle = after && changeCycle(snapshot, after, id);
     return {
       kind: "leave",
       clearsOwnSetting: ownSetting,
       toJournal: stillOwned,
+      ...(cycle && { cycleWith: cycleTask(snapshot, cycle.cycleWith) }),
     };
   }
   const decider = deciderAbove(ancestors, isProject);
+  const cycle = projectSettingCycle(snapshot, id, project);
   // A block that is both is not its own task's project (ADR 0025).
   const setProjectOnly: MoveToAreaOption =
     project === id
@@ -123,7 +145,15 @@ export function planMoveToArea(
             feasible: false,
             reason: { kind: "decidedByParentTask", task: decider },
           }
-        : { feasible: true };
+        : cycle
+          ? {
+              feasible: false,
+              reason: {
+                kind: "cycle",
+                task: cycleTask(snapshot, cycle.cycleWith),
+              },
+            }
+          : { feasible: true };
   return {
     kind: "choose",
     moveUnderProject: moveUnderProject(snapshot, id, project, clearsOwnSetting),
@@ -146,7 +176,8 @@ function deciderAbove(
 /**
  * Whether moving task `id` to the end of `project`'s block makes it belong
  * to it, its own setting cleared: checked as the move use case checks the
- * move, then by the ownership on the snapshot as it would stand afterwards.
+ * move, then, on the snapshot as it would stand afterwards (moved, and the
+ * setting cleared), for a new dependency cycle (#278) and by the ownership.
  */
 function moveUnderProject(
   snapshot: TaskGraphSnapshot,
@@ -154,32 +185,32 @@ function moveUnderProject(
   project: ProjectId,
   clearsOwnSetting: boolean,
 ): MoveUnderProjectOption {
-  const text = (task: TaskId) =>
-    snapshot.tasks.find((item) => item.task.id === task)?.task.text ?? "";
   const move = { id, projectEnd: project };
   const check = checkMove(snapshot, move);
   if (check.kind === "refused") {
     return { feasible: false, reason: { kind: "ontoSelf" } };
   }
-  if (check.kind === "cycle") {
+  const moved =
+    check.kind === "inPlace" ? snapshot : movedSnapshot(snapshot, move);
+  if (!moved) return { feasible: false, reason: { kind: "ontoSelf" } };
+  // The move alone may make no cycle where clearing the setting as well
+  // does: the task then takes part in the project's order.
+  const after = clearsOwnSetting
+    ? withOwnProjectSetting(moved, id, null)
+    : moved;
+  const cycle = changeCycle(snapshot, after, id);
+  if (cycle) {
     return {
       feasible: false,
-      reason: {
-        kind: "cycle",
-        task: { id: check.cycleWith, text: text(check.cycleWith) },
-      },
+      reason: { kind: "cycle", task: cycleTask(snapshot, cycle.cycleWith) },
     };
   }
-  const after =
-    check.kind === "inPlace" ? snapshot : movedSnapshot(snapshot, move);
   const isProject = (block: ProjectId) =>
     (snapshot.projects ?? []).some((entry) => entry.project.id === block);
-  const relations = buildTaskRelations(after?.tasks ?? []);
-  const moved = relations.get(id);
-  if (!moved) return { feasible: false, reason: { kind: "ontoSelf" } };
-  const { projectSetting: _cleared, ...withoutSetting } = moved;
+  const relations = taskRelationsOf(after);
+  const self = relations.get(id);
+  if (!self) return { feasible: false, reason: { kind: "ontoSelf" } };
   const ancestors = relations.ancestorsOf(id);
-  const self = clearsOwnSetting ? withoutSetting : moved;
   if (ownershipDecision([self, ...ancestors], isProject)?.project === project) {
     return { feasible: true, clearsOwnSetting };
   }
@@ -216,7 +247,8 @@ export class MoveToAreaInfeasibleError extends Error {
  * by `choice` for a project's box, by how it belongs now for the no-project
  * area. One undo; nothing written when it already belongs there. Fails,
  * writing nothing, with `MoveToAreaInfeasibleError` when the choice cannot
- * be taken. Other errors are thrown as they are.
+ * be taken, or when leaving for the no-project area would make a dependency
+ * cycle (#278). Other errors are thrown as they are.
  */
 export type MoveToArea = (
   id: TaskId,
@@ -236,6 +268,12 @@ export function createMoveToArea(deps: {
     );
     if (plan.kind === "nothing") return;
     if (plan.kind === "leave") {
+      if (plan.cycleWith) {
+        throw new MoveToAreaInfeasibleError({
+          kind: "cycle",
+          task: plan.cycleWith,
+        });
+      }
       const options = { clearProject: plan.clearsOwnSetting };
       if (plan.toJournal) {
         await deps.repository.moveTaskToJournal(id, deps.clock.now(), options);

@@ -7,7 +7,7 @@ import {
   type DependencyCycleReason,
   dependentsThatCycle,
 } from "../../domain/blocking/dependency-cycles";
-import { buildTaskRelations } from "../../domain/blocking/task-relations";
+import { taskRelationsOf } from "../../domain/blocking/task-relations";
 import type { TaskId } from "../../domain/task/task";
 import type { TaskRepository } from "../ports/task-repository";
 
@@ -34,7 +34,7 @@ export function createReadDependentRefusals(deps: {
 }): ReadDependentRefusals {
   return async (id) => {
     const snapshot = await deps.repository.readTaskGraph();
-    const relations = buildTaskRelations(snapshot.tasks);
+    const relations = taskRelationsOf(snapshot);
     const refusals = new Map<TaskId, DependentRefusal>(
       dependentsThatCycle(snapshot, id),
     );
