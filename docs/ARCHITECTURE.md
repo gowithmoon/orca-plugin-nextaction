@@ -139,6 +139,8 @@ tests/
 - 块 ID 和引用 ID 都会被回收再用，不能在删除操作之后继续持有。
 - 放弃任务时，在同一个 `invokeGroup` 中移除任务标签，并删除全部 `nextaction.*` 块属性。
 - 一个 `invokeGroup` 里写多个块（各自 `setRefData`、`setProperties`），一次撤销全部还原，写入顺序不影响结果（`multi-block-undo`）。重复任务安排下一次时，父任务和被重置的后代任务就这样一次写入。
+- `invokeGroup` 的回调抛错时，Orca 撤回组里已执行的写入，组以同一个错误失败；回调自己吞掉错误时，已执行的写入留在笔记里（`group-failure`）。所以回调里不要吞掉写入的错误，`orca-calls.ts` 的 `invokeGroup` 会把它重新抛出去。
+- 撤销一次安排下一次时，插件块属性比标签属性早还原，大约早 100 ms（`undo-restore-order`）。插件没有注册完成任务的命令，也就没有快捷键，人手赶不上这个窗口，所以不做处理；以后注册这样的命令时要重新评估。
 - **所有接收块 ID 的入口都先把镜像块解析成源块**（`_repr.type === "mirror"` 时改用 `mirroredId`），在仓储入口统一处理，否则数据会写到镜像块上。
 - `orca.state.blocks` 只是前端缓存，不作为任务数据的来源；批量读取用 `get-blocks`。写入它的地方只有两处，都只补缺、不覆盖：移动块之前补上目标块（`move-blocks`）；为 AI 读大纲时补上行内引用的目标块和镜像块的源块（`orca-ai` G3）。
 - 任务的父任务和先后位置：取回全部任务后，对不在任务集合中的 `parent` 按层用 `get-blocks` 补取，在内存中沿 `parent` 找最近的任务祖先、按"在父块 `children` 中的序号"路径排先后。1000 个任务约 32 ms。不用 `get-block-tree`（`next-action-hierarchy-boolean-deps`）。

@@ -26,6 +26,8 @@
 | [blockrefs-scope.md](./blockrefs-scope.md) | — | 块引用属性的搜索范围 `typeArgs.scope`，标签改名时的表现（第五步验收补测） | 第五步起的依赖属性 |
 | [move-blocks.md](./move-blocks.md) | #64 | 从插件面板移动块：目标块须在缓存中、撤销、子块、页面块、`autoMatchType`；笔记与插件面板之间的拖拽（第六步开工前） | 第六步的拖拽移动 |
 | [multi-block-undo.md](./multi-block-undo.md) | #90 | 一个 `invokeGroup` 写多个块的撤销与写入顺序 | 第八步安排下一次时重置后代任务 |
+| [group-failure.md](./group-failure.md) | #268 | `invokeGroup` 回调抛错时 Orca 撤回已执行的写入；回调吞掉错误时写入留下 | 所有经过 `invokeGroup` 的写入 |
+| [undo-restore-order.md](./undo-restore-order.md) | #269 | 撤销一次安排下一次时插件块属性比标签属性早约 100 ms 还原 | 重复任务的完成与撤销 |
 | [orca-fontsize.md](./orca-fontsize.md) | — | `--orca-fontsize-*` 的声明位置与取值，Orca 组件如何取字号 | 插件的字号缩放 |
 | [custom-properties.md](./custom-properties.md) | — | 用户在 Orca 中给任务标签加的属性：各类型的定义与值、默认值、删除定义后值的去向（第十二步开工前） | 第十二步的自定义属性；"备注"的读法 |
 | [project-tag.md](./project-tag.md) | — | 一个块上两个标签的值、查询、标签菜单与移除；所属项目块引用的值与搜索范围；`insertTag` 不能直接写块引用值；第二轮：镜像块、页面标题的图标、改名后的 `scope`、快速捕获与放弃项目的撤销（第十一步开工前） | 第十一步的项目标签、所属项目、快速捕获 |
