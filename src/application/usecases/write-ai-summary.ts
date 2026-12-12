@@ -13,6 +13,7 @@ import {
 } from "../ai/prompts";
 import type { AiChat } from "../ports/ai-chat";
 import type { DayBoundarySetting } from "../ports/day-boundary-setting";
+import { hasProjectProblem } from "./project-nodes";
 import type { ReadReview, ReadReviewResult } from "./read-review";
 
 /**
@@ -66,20 +67,19 @@ function summaryMaterial(
     })),
     waiting: read.steps.waiting.items.map(summaryTask),
     // The projects step's (#161): lacking a next action, without recent
-    // progress, or overdue (#201 AI 小结).
+    // progress, or overdue (#201 AI 小结), or due for review (#276).
     projects:
       read.projects.kind === "projects"
         ? read.projects.groups
             .flatMap((group) => group.projects)
+            .filter(hasProjectProblem)
             .map((node) => ({
               text: node.project.text,
               noNextAction: node.noNextAction,
               noProgress: node.noProgressDays !== null,
               overdue: node.overdue,
+              dueForReview: node.dueForReview,
             }))
-            .filter(
-              (node) => node.noNextAction || node.noProgress || node.overdue,
-            )
         : [],
     dueForReview: read.steps.dueForReview.total,
   };

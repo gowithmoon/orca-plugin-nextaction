@@ -1,6 +1,8 @@
-// Reviewing single tasks (GLOSSARY: 回顾周期, 指定回顾日, 需要回顾, 标记已回顾).
-// Pure: today's logical day is passed in; whole-day arithmetic comes from
-// `domain/time`.
+// Reviewing single tasks and projects (GLOSSARY: 回顾周期, 指定回顾日, 需要回顾,
+// 标记已回顾). One set of rules for both (#274): they depend only on the
+// review plan and on whether the task or project is done. Pure: today's
+// logical day is passed in; whole-day arithmetic comes from `domain/time`.
+import type { ProjectStatus } from "../project/project";
 import {
   dayOfMonthIn,
   nextInMonths,
@@ -77,8 +79,10 @@ function reviewDayInMonth(
 }
 
 /**
- * A task's review plan: its review interval, the logical day it was last
- * marked reviewed, and its review-on day, each optional.
+ * A task's or project's review plan: its review interval, the logical day it
+ * was last marked reviewed, and its review-on day, each optional. A block
+ * that is both a task and a project has one of each, apart (GLOSSARY: 回顾周
+ * 期).
  */
 export interface ReviewPlan {
   readonly interval: ReviewInterval | null;
@@ -87,7 +91,7 @@ export interface ReviewPlan {
 }
 
 /**
- * What a task's review plan reads as. `none`: nothing stored. `unreadable`:
+ * What a task's or project's review plan reads as. `none`: nothing stored. `unreadable`:
  * something is stored that this plugin cannot read (an unknown version, a
  * value out of range); it is kept as it is and cannot be written.
  */
@@ -103,8 +107,8 @@ export const noReview: ReviewRead = { kind: "none" };
 export type ReadableReview = Exclude<ReviewRead, { kind: "unreadable" }>;
 
 /**
- * What the user sets in the task panel: the review interval and the
- * review-on day. The last reviewed day is not theirs to set.
+ * What the user sets in the task panel or the project panel: the review
+ * interval and the review-on day. The last reviewed day is not theirs to set.
  */
 export interface ReviewSetting {
   readonly interval: ReviewInterval | null;
@@ -133,28 +137,29 @@ export function planSetReview(
 }
 
 /**
- * Why a task cannot be marked reviewed: it has neither a review interval nor
- * a review-on day, or it is done.
+ * Why a task or project cannot be marked reviewed: it has neither a review
+ * interval nor a review-on day, or it is done.
  */
 export type NotMarkableReason = "no-plan" | "done";
 
 /**
- * Marking `task` reviewed on the logical day `today` (GLOSSARY: 标记已回顾):
- * today becomes the last reviewed day and the review-on day is cleared. A
- * task not yet due can be marked early. A review plan this plugin cannot
- * read is refused as no plan here; the caller reports it as unreadable.
+ * Marking `subject` (a task or a project) reviewed on the logical day
+ * `today` (GLOSSARY: 标记已回顾): today becomes the last reviewed day and the
+ * review-on day is cleared. One not yet due can be marked early. A review
+ * plan this plugin cannot read is refused as no plan here; the caller
+ * reports it as unreadable.
  */
 export function planMarkReviewed(
-  task: ReviewedTask,
+  subject: Reviewed,
   today: CalendarDate,
 ):
   | { readonly kind: "markable"; readonly plan: ReviewPlan }
   | { readonly kind: "refused"; readonly reason: NotMarkableReason } {
-  const reason = notMarkableReason(task);
-  if (reason !== null || task.review.kind !== "plan") {
+  const reason = notMarkableReason(subject);
+  if (reason !== null || subject.review.kind !== "plan") {
     return { kind: "refused", reason: reason ?? "no-plan" };
   }
-  const { interval } = task.review.plan;
+  const { interval } = subject.review.plan;
   return {
     kind: "markable",
     plan: { interval, lastReviewed: today, reviewOn: null },
@@ -162,37 +167,51 @@ export function planMarkReviewed(
 }
 
 /**
- * Why `task` cannot be marked reviewed, or `null` when it can
- * (`planMarkReviewed`). A review plan this plugin cannot read counts as no
- * plan.
+ * Why `subject` (a task or a project) cannot be marked reviewed, or `null`
+ * when it can (`planMarkReviewed`). A review plan this plugin cannot read
+ * counts as no plan.
  */
-export function notMarkableReason(
-  task: ReviewedTask,
-): NotMarkableReason | null {
-  const plan = task.review.kind === "plan" ? task.review.plan : null;
-  if (!plan || (!plan.interval && !plan.reviewOn)) return "no-plan";
-  if (task.status === "done") return "done";
+export function notMarkableReason(subject: Reviewed): NotMarkableReason | null {
+  if (!hasReviewPlan(subject.review)) return "no-plan";
+  if (subject.status === "done") return "done";
   return null;
 }
 
-/** What whether a task is due for review depends on. */
-export interface ReviewedTask {
-  readonly status: TaskStatus;
+/**
+ * Whether `review` sets a review interval or a review-on day (GLOSSARY: 回顾
+ * 周期, 指定回顾日). A review plan this plugin cannot read sets neither, and
+ * so does one left with only its last reviewed day.
+ */
+export function hasReviewPlan(review: ReviewRead): boolean {
+  return (
+    review.kind === "plan" &&
+    (review.plan.interval !== null || review.plan.reviewOn !== null)
+  );
+}
+
+/**
+ * What the review rules read of a task or a project: its review plan, and
+ * its status, of which only whether it is done counts (a task's status or a
+ * project's project status, both have `done`).
+ */
+export interface Reviewed {
+  readonly status: TaskStatus | ProjectStatus;
   readonly review: ReviewRead;
 }
 
 /**
- * Whether the task is due for review on the logical day `today` (GLOSSARY:
- * 需要回顾).
+ * Whether the task or project is due for review on the logical day `today`
+ * (GLOSSARY: 需要回顾).
  */
 export function isDueForReview(
-  task: ReviewedTask,
+  subject: Reviewed,
   today: CalendarDate,
 ): boolean {
-  // Done tasks never are; every other status is, waiting and someday
-  // included, and so are tasks in a parked subtree (GLOSSARY: 搁置子树).
-  if (task.status === "done" || task.review.kind !== "plan") return false;
-  const day = reviewDueDay(task.review.plan);
+  // Done tasks and projects never are; every other status is, waiting and
+  // someday included, paused projects too, and so are tasks in a parked
+  // subtree (GLOSSARY: 搁置子树).
+  if (subject.status === "done" || subject.review.kind !== "plan") return false;
+  const day = reviewDueDay(subject.review.plan);
   return day !== null && compareDays(day, today) <= 0;
 }
 

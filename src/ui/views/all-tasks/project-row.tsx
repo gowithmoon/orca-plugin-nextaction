@@ -2,8 +2,8 @@
 // prototype chose (docs/ROADMAP.md 第十一步第一阶段 "界面"): a heading, not a
 // card. The first line holds the project status icon, the name in bold and
 // the progress; a thin progress bar below; then, as needed, "no next action",
-// "N days without progress" and "overdue" (yellow, #160), a start still
-// ahead, the due date (red when overdue) and, for a done project, how many
+// "N days without progress" and "overdue" (yellow, #160), "due for review"
+// (#276), a start still ahead, the due date (red when overdue) and, for a done project, how many
 // tasks are not done yet. The status icon and a
 // right-click open the project menu; a click elsewhere activates it (the all
 // tasks view collapses or expands it, the project list opens it). The review's
@@ -125,8 +125,9 @@ export interface ProjectRowProps {
    */
   inDone?: boolean;
   /**
-   * One action button at the right end of the first line, before "open in
-   * notes": only the review's projects step passes one ("Create task", #162).
+   * Action buttons at the right end of the first line, before "open in
+   * notes": only the review's projects step passes them ("Create task",
+   * #162; "Mark reviewed", #276).
    */
   action?: React.ReactNode;
 }
@@ -161,6 +162,14 @@ function ProjectMeta(props: {
     );
   }
   items.push(...signalChips(node));
+  if (node.dueForReview) {
+    items.push(
+      <span key="review" className="nextaction-property">
+        <i className="ti ti-list-check" aria-hidden="true" />
+        {t("Due for review")}
+      </span>,
+    );
+  }
   if (!inDone && project.status === "done" && node.unfinished > 0) {
     items.push(
       <span key="open" className="nextaction-property nextaction-project-warn">

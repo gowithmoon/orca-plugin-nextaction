@@ -16,14 +16,14 @@ import { ReviewUnreadableError } from "./review-unreadable-error";
 export type { NotMarkableReason };
 
 /**
- * The task cannot be marked reviewed: it has neither a review interval nor a
- * review-on day, or it is done (the notes may have changed since the menu
- * was shown). Nothing was written.
+ * The task or project cannot be marked reviewed: it has neither a review
+ * interval nor a review-on day, or it is done (the notes may have changed
+ * since the menu was shown). Nothing was written.
  */
 export class NotMarkableError extends Error {
   override name = "NotMarkableError";
   constructor(readonly reason: NotMarkableReason) {
-    super(`the task cannot be marked reviewed (${reason})`);
+    super(`it cannot be marked reviewed (${reason})`);
   }
 }
 

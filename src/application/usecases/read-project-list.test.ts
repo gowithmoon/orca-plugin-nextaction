@@ -177,6 +177,44 @@ describe("read project list", () => {
     expect(byId.get(5)?.overdue).toBe(true);
   });
 
+  it("brings whether each project is due for review (#276)", async () => {
+    const { repository, readProjectList } = setup();
+    const october = (day: number) => ({ year: 2026, month: 10, day });
+    const weeklyFrom = (day: number) => ({
+      kind: "plan" as const,
+      plan: {
+        interval: { every: 1, unit: "week" as const },
+        lastReviewed: october(day),
+        reviewOn: null,
+      },
+    });
+    // Today is 2026-10-09. Reviewed 10-02, weekly: due today.
+    repository.addProject({ id: 1, status: "paused", review: weeklyFrom(2) });
+    // Reviewed 10-05: due 10-12, not yet.
+    repository.addProject({ id: 2, status: "active", review: weeklyFrom(5) });
+    // No review plan.
+    repository.addProject({ id: 3, status: "active" });
+    // Done: never due for review.
+    repository.addProject({ id: 4, status: "done", review: weeklyFrom(1) });
+
+    const read = await readProjectList();
+    if (read.kind !== "projects") throw new Error(read.kind);
+    const due = new Map(
+      read.groups
+        .flatMap((group) => group.projects)
+        .map((node) => [node.project.id, node.dueForReview]),
+    );
+
+    expect(due).toEqual(
+      new Map([
+        [1, true],
+        [2, false],
+        [3, false],
+        [4, false],
+      ]),
+    );
+  });
+
   it("reads no group when there is no project", async () => {
     const { repository, readProjectList } = setup();
     repository.addTask({ id: 1, status: "todo" });

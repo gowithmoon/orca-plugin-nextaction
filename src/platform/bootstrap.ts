@@ -200,6 +200,7 @@ export function createNextActionPlugin(): Plugin {
     repository,
     changes: taskChanges.changes,
     today: day.today,
+    dayBoundary: day.dayBoundary,
     taskActions: taskActions.taskActions,
     // The project tag names are absent exactly while it is paused.
     projectsPaused: () => taskTag.projectNames.current() === undefined,
@@ -207,6 +208,7 @@ export function createNextActionPlugin(): Plugin {
   const projectMenu = createProjectMenuFeature({
     repository,
     projectTagBlockId: taskTag.projectTagBlockId,
+    dayBoundary: day.dayBoundary,
     openProjectPanel: projectPanel.open,
   });
   const panel = createPanelFeature({

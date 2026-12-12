@@ -14,6 +14,10 @@ import type { DropTask } from "../../../application/usecases/drop-task";
 import type { EditTask } from "../../../application/usecases/edit-task";
 import type { LinkTaskInNote } from "../../../application/usecases/link-task-in-note";
 import type {
+  CanMarkProjectReviewed,
+  MarkProjectReviewed,
+} from "../../../application/usecases/mark-project-reviewed";
+import type {
   CanMarkReviewed,
   MarkReviewed,
 } from "../../../application/usecases/mark-reviewed";
@@ -45,6 +49,7 @@ import {
 import { CardDragArea, useCardDrag } from "../../drag/card-drag";
 import { useCompleteFullReview } from "../../hooks/use-complete-full-review";
 import { useLinkTaskInNote } from "../../hooks/use-link-task-in-note";
+import { useMarkProjectReviewed } from "../../hooks/use-mark-project-reviewed";
 import { useMarkReviewed } from "../../hooks/use-mark-reviewed";
 import { useReviewCardActions } from "../../hooks/use-review-card-actions";
 import {
@@ -122,6 +127,10 @@ export interface ReviewViewDeps {
   menuItems: () => TaskMenuItems | undefined;
   /** The page shown and a full review's progress, in memory. */
   page: ReviewPageStore;
+  /** A projects step row's "Mark reviewed" (GLOSSARY: 标记已回顾, #276). */
+  markProjectReviewed: MarkProjectReviewed;
+  /** Whether a projects step row offers "Mark reviewed". */
+  canMarkProjectReviewed: CanMarkProjectReviewed;
   /** The project menu's registrations, for the projects step's rows (#161). */
   projectMenuItems: () => ProjectMenuItems | undefined;
   /**
@@ -432,6 +441,10 @@ function ProjectsStepPage(props: {
   const { query, deps } = props;
   const state = useViewQuery(query);
   const actions = useTaskActions(deps.taskActions);
+  const markReviewed = useMarkProjectReviewed(
+    deps.markProjectReviewed,
+    deps.taskActions.notify,
+  );
   const { showView } = usePanel();
   const turned = React.useSyncExternalStore(
     deps.projectGroups.subscribe,
@@ -476,13 +489,24 @@ function ProjectsStepPage(props: {
           actions={actions}
           menuItems={menuItems}
           onOpen={open}
-          // "Create task" on every row, the done group's too (#162).
-          action={(id) => (
-            <CardButton
-              label={t("Create task")}
-              icon="ti ti-plus"
-              onClick={() => deps.openQuickCapture(id)}
-            />
+          // "Create task" on every row, the done group's too (#162); "Mark
+          // reviewed" on a row that can be marked (#276). A row marked stays,
+          // faded, until the step is left: the step keeps what it listed.
+          action={(node) => (
+            <>
+              {deps.canMarkProjectReviewed(node.project) && (
+                <CardButton
+                  label={t("Mark reviewed")}
+                  icon="ti ti-checks"
+                  onClick={() => markReviewed(node.project.id)}
+                />
+              )}
+              <CardButton
+                label={t("Create task")}
+                icon="ti ti-plus"
+                onClick={() => deps.openQuickCapture(node.project.id)}
+              />
+            </>
           )}
         />
       ))}
@@ -923,11 +947,40 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
   const keep = new Map<TaskId, CalendarDate | null>();
   /** The projects listed in the projects step while it shows (#161). */
   const keepProjects = new Set<ProjectId>();
+  /**
+   * The projects marked reviewed from their row in the projects step while
+   * it shows: faded until the step is left, even those still in it (#276).
+   */
+  const reviewedProjects = new Set<ProjectId>();
+  /**
+   * The rows' "Mark reviewed", remembering the project. It is remembered
+   * before the write, so the read the write sets off already fades it, and
+   * forgotten again when the write fails.
+   */
+  const markProjectReviewed: MarkProjectReviewed = async (id) => {
+    const remembered = keeping === "projects" && !reviewedProjects.has(id);
+    if (remembered) reviewedProjects.add(id);
+    try {
+      await deps.markProjectReviewed(id);
+    } catch (error) {
+      if (remembered) {
+        reviewedProjects.delete(id);
+        query.reload();
+      }
+      throw error;
+    }
+  };
+  /** The deps the pages get: "Mark reviewed" remembers the project. */
+  const pageDeps: ReviewViewDeps = { ...deps, markProjectReviewed };
   /** What the read keeps: the step shown's tasks or projects. */
   const keepOption = (): ReviewKeep | undefined => {
     if (keeping === undefined) return undefined;
     if (keeping === "projects") {
-      return { step: keeping, projects: new Set(keepProjects) };
+      return {
+        step: keeping,
+        projects: new Set(keepProjects),
+        reviewed: new Set(reviewedProjects),
+      };
     }
     if (isDatedReviewStep(keeping)) {
       const tasks = new Map<TaskId, CalendarDate>();
@@ -987,6 +1040,7 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
         keeping = undefined;
         keep.clear();
         keepProjects.clear();
+        reviewedProjects.clear();
         query.reload();
       };
     }, [step]);
@@ -1037,7 +1091,7 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
     return (
       <FullReviewPage
         query={query}
-        deps={deps}
+        deps={pageDeps}
         page={page}
         onOpen={open}
         onLeave={deps.page.clear}

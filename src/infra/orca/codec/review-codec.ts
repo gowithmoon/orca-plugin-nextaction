@@ -1,5 +1,7 @@
 // The review plan (GLOSSARY: 回顾周期, 指定回顾日, 标记已回顾) as stored in the
-// plugin block property `nextaction.review`: `{ v: 1, interval?: { every,
+// plugin block property `nextaction.review` (a task's) or
+// `nextaction.projectReview` (a project's, #274; a block that is both holds
+// the two apart), in one format: `{ v: 1, interval?: { every,
 // unit, placement? }, lastReviewed?: "YYYY-MM-DD", reviewOn?: "YYYY-MM-DD" }`.
 // `every` is a whole number from 1 to 999, `unit` one of `day` / `week` /
 // `month`; the days are logical days. The optional `placement` (回顾落点,
@@ -37,8 +39,20 @@ import {
 } from "./plugin-block-property-codec";
 import { formatDay, parseDay } from "./stored-values";
 
-/** The plugin block property key (without the `nextaction.` prefix). */
-const key = "review";
+/** Whose review plan: the task's or the project's, on the same block. */
+export type ReviewOwner = "task" | "project";
+
+/** The plugin block property keys (without the `nextaction.` prefix). */
+const keys = {
+  task: "review",
+  project: "projectReview",
+} as const satisfies Record<ReviewOwner, string>;
+
+/**
+ * The project's review plan property: kept when the task is dropped, deleted
+ * when the project is (#274).
+ */
+export const projectReviewPropertyName = pluginPropertyPrefix + keys.project;
 
 /** What a block's review plan reads as. */
 export type StoredReview =
@@ -133,10 +147,15 @@ function parseOptionalDay(
 }
 
 /**
- * Reads a block's review plan. Absent reads as none; an unknown version, or
- * a field out of range or not in the format above, reads as unreadable.
+ * Reads a block's review plan, the task's or the project's. Absent reads as
+ * none; an unknown version, or a field out of range or not in the format
+ * above, reads as unreadable.
  */
-export function readReview(block: BlockWithProperties): StoredReview {
+export function readReview(
+  block: BlockWithProperties,
+  owner: ReviewOwner = "task",
+): StoredReview {
+  const key = keys[owner];
   const read = readPluginProperty(block, key);
   if (read.kind === "absent") return { kind: "none" };
   if (read.kind === "unreadable") return read;
@@ -165,12 +184,13 @@ export function readReview(block: BlockWithProperties): StoredReview {
 export function planReviewWrite(
   block: BlockWithProperties,
   plan: ReviewPlan,
+  owner: ReviewOwner = "task",
 ): PluginPropertyWrite {
-  const current = readReview(block);
+  const current = readReview(block, owner);
   if (current.kind === "unreadable") {
     return { kind: "refused", raw: current.raw, reason: current.reason };
   }
-  return planPluginPropertyWrite(block, key, {
+  return planPluginPropertyWrite(block, keys[owner], {
     ...(plan.interval && {
       interval: {
         every: plan.interval.every,
@@ -190,21 +210,25 @@ export function planReviewWrite(
  */
 export function planReviewDiscard(
   block: BlockWithProperties,
+  owner: ReviewOwner = "task",
 ): PluginPropertyDiscard {
   return planPluginPropertyDiscard(
-    readReview(block).kind === "unreadable",
-    key,
+    readReview(block, owner).kind === "unreadable",
+    keys[owner],
     {},
   );
 }
 
 /**
- * A block's review plan as a task carries it: what `readReview` found,
- * without the raw value. An unreadable one is kept as it is and reported
- * when it is to be written, not on every read.
+ * A block's review plan as a task or project carries it: what `readReview`
+ * found, without the raw value. An unreadable one is kept as it is and
+ * reported when it is to be written, not on every read.
  */
-export function reviewOf(block: BlockWithProperties): ReviewRead {
-  const read = readReview(block);
+export function reviewOf(
+  block: BlockWithProperties,
+  owner: ReviewOwner = "task",
+): ReviewRead {
+  const read = readReview(block, owner);
   return read.kind === "unreadable"
     ? { kind: "unreadable", reason: read.reason }
     : read;

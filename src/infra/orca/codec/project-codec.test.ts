@@ -75,6 +75,34 @@ describe("decodeProject", () => {
       importance: 6,
       urgency: 2,
       created: new Date("2026-10-15T01:00:00.000Z"),
+      review: { kind: "none" },
+    });
+  });
+
+  // A block both a task and a project holds the two review plans apart
+  // (#274): the project reads nextaction.projectReview only.
+  it("reads the project's review plan, not the task's", () => {
+    const project = decoded(
+      block([], {
+        properties: [
+          {
+            name: "nextaction.review",
+            value: { v: 1, interval: { every: 1, unit: "week" } },
+          },
+          {
+            name: "nextaction.projectReview",
+            value: { v: 1, reviewOn: "2026-11-02" },
+          },
+        ],
+      }),
+    );
+    expect(project.review).toEqual({
+      kind: "plan",
+      plan: {
+        interval: null,
+        lastReviewed: null,
+        reviewOn: { year: 2026, month: 11, day: 2 },
+      },
     });
   });
 

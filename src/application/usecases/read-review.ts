@@ -11,14 +11,22 @@ import {
   lookBack,
   lookBackStart,
 } from "../../domain/review/look-back";
-import { isDueForReview, reviewDueDay } from "../../domain/review/review";
+import {
+  hasReviewPlan,
+  isDueForReview,
+  reviewDueDay,
+} from "../../domain/review/review";
 import { rankByScore } from "../../domain/scoring/score";
 import { isOverdue } from "../../domain/task/overdue";
 import type { CalendarDate, Task, TaskId } from "../../domain/task/task";
 import { compareDays, daysBetween } from "../../domain/time/calendar-days";
 import { logicalDay } from "../../domain/time/logical-day";
 import type { LastFullReviewStore } from "../ports/last-full-review";
-import { projectNodeContext, projectNodesInNoteOrder } from "./project-nodes";
+import {
+  hasProjectProblem,
+  projectNodeContext,
+  projectNodesInNoteOrder,
+} from "./project-nodes";
 import type { ProjectNode } from "./read-all-tasks";
 import { groupProjects, type ProjectGroup } from "./read-project-list";
 import {
@@ -52,8 +60,17 @@ export type ReviewKeep =
   | {
       /** The projects step (#161). */
       readonly step: "projects";
-      /** Placed in the group of their project status now, by score. */
+      /**
+       * Placed in the group of their project status now, by score; faded
+       * once they left the step.
+       */
       readonly projects: ReadonlySet<ProjectId>;
+      /**
+       * The projects marked reviewed in this step: listed and faded until
+       * the step is left, even while they still belong to it (overdue,
+       * lacking a next action, without recent progress) (#276).
+       */
+      readonly reviewed: ReadonlySet<ProjectId>;
     };
 
 /**
@@ -151,7 +168,9 @@ export interface DueForReviewItem extends ReviewItem {
 
 /**
  * The projects step (#161): the projects not done, and the done ones with
- * tasks not done, grouped as the project list groups them.
+ * tasks not done, grouped as the project list groups them. A project not
+ * done with a review plan is listed only when it is due for review, overdue,
+ * lacking a next action or without recent progress (#276).
  * - `projects`: the groups, those without a project left out (none at all:
  *   no project).
  * - `paused`: the project tag is paused (#143); there is no project to list.
@@ -160,11 +179,15 @@ export type ProjectsStepRead =
   | {
       readonly kind: "projects";
       /**
-       * Kept projects (`ReviewKeep`) that left the step are in the group of
-       * their project status now, faded as `kept`.
+       * Kept projects (`ReviewKeep`) that left the step, and the ones marked
+       * reviewed in it whether or not they left, are in the group of their
+       * project status now, faded as `kept`.
        */
       readonly groups: readonly ProjectGroup[];
-      /** How many projects belong to the step; kept ones are not counted. */
+      /**
+       * How many projects belong to the step; kept ones that left it are not
+       * counted, ones marked reviewed that still belong are.
+       */
       readonly total: number;
     }
   | { readonly kind: "paused" };
@@ -362,7 +385,7 @@ export function createReadReview(
       }));
     /**
      * The projects step: the projects not done, and the done ones with tasks
-     * not done, grouped as the project list groups them.
+     * not done, grouped as the project list groups them (`ProjectsStepRead`).
      */
     const readProjectsStep = (): {
       read: ProjectsStepRead;
@@ -372,16 +395,31 @@ export function createReadReview(
         return { read: { kind: "paused" }, nodes: [] };
       const kept: ReadonlySet<ProjectId> =
         keep?.step === "projects" ? keep.projects : new Set();
+      const reviewed: ReadonlySet<ProjectId> =
+        keep?.step === "projects" ? keep.reviewed : new Set();
       const context = projectNodeContext(read);
+      // A project not done with a review plan only when it is due for review
+      // or something is wrong with it (#276); a done one with tasks not done
+      // whatever its plan.
       const belongs = (node: ProjectNode) =>
-        node.project.status !== "done" || node.unfinished > 0;
+        node.project.status === "done"
+          ? node.unfinished > 0
+          : !hasReviewPlan(node.project.review) || hasProjectProblem(node);
       // Only projects in the snapshot: a block that is no longer a project
-      // is not listed, kept or not.
+      // is not listed, kept or not. One marked reviewed here is faded even
+      // while it still belongs: the review is done with it.
       const nodes = projectNodesInNoteOrder(context, snapshot)
-        .filter((node) => belongs(node) || kept.has(node.project.id))
+        .filter(
+          (node) =>
+            belongs(node) ||
+            kept.has(node.project.id) ||
+            reviewed.has(node.project.id),
+        )
         .map(
           (node): ProjectNode =>
-            belongs(node) ? node : { ...node, faded: "kept" },
+            belongs(node) && !reviewed.has(node.project.id)
+              ? node
+              : { ...node, faded: "kept" },
         );
       return {
         read: {

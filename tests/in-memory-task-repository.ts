@@ -233,6 +233,7 @@ function freshProject(id: ProjectId, created: Date): Project {
     importance: 4,
     urgency: 4,
     created,
+    review: { kind: "none" },
   };
 }
 
@@ -1058,6 +1059,7 @@ export function createInMemoryTaskRepository(): InMemoryTaskRepository {
       write(() => {
         block.completionHistory = undefined;
         block.myDay = undefined;
+        // The project, its review plan included, is left as it is (#274).
         block.task = undefined;
         // In the same undo, no dependency is left pointing at it (ADR 0016).
         for (const other of blocks.values()) {
@@ -1245,12 +1247,40 @@ export function createInMemoryTaskRepository(): InMemoryTaskRepository {
       });
     },
 
+    async updateProjectReview(id, plan) {
+      const block = projectToWrite(id);
+      const project = block.project as Project;
+      if (project.review.kind === "unreadable") {
+        throw new Error(`the review plan of project ${id} cannot be read`);
+      }
+      write(() => {
+        block.project = { ...project, review: { kind: "plan", plan } };
+      });
+    },
+
+    async discardUnreadableProjectReview(id) {
+      const block = projectToWrite(id);
+      const project = block.project as Project;
+      if (project.review.kind !== "unreadable") return;
+      // The empty value, as the codec writes it.
+      write(() => {
+        block.project = {
+          ...project,
+          review: {
+            kind: "plan",
+            plan: { interval: null, lastReviewed: null, reviewOn: null },
+          },
+        };
+      });
+    },
+
     async dropProject(id, tasks) {
       const block = blocks.get(id);
       if (!block?.project) throw new Error(`block ${id} is not a project`);
       const dropped: StoredBlock[] = tasks.map((taskId) => taskToWrite(taskId));
       const droppedIds = new Set(tasks);
       write(() => {
+        // Its review plan goes with the tag (#274): `project` holds both.
         block.project = undefined;
         for (const task of dropped) {
           task.completionHistory = undefined;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { blocks, tagBlocks } from "../../../../tests/task-block-fixtures";
 import type { TaskTagContext } from "./task-codec";
-import { planConversion } from "./task-conversion";
+import { planConversion, taskPluginProperties } from "./task-conversion";
 
 const zhTag: TaskTagContext = { tagBlockId: tagBlocks.zh.id, invalidated: [] };
 
@@ -90,5 +90,42 @@ describe("planConversion (can this block be converted to a task)", () => {
       kind: "convertible",
       leftoverProperties: ["nextaction.completions", "nextaction.other"],
     });
+  });
+
+  // The project's review plan is the project's, not the task's (#274): a
+  // project block becoming a task keeps it.
+  it("leaves the project's review plan on the block", () => {
+    const project = {
+      ...blocks.plain,
+      properties: [
+        ...blocks.plain.properties,
+        { name: "nextaction.review", value: { v: 1 } },
+        { name: "nextaction.projectReview", value: { v: 1 } },
+      ],
+    };
+    expect(planConversion(project, zhTag)).toEqual({
+      kind: "convertible",
+      leftoverProperties: ["nextaction.review"],
+    });
+  });
+});
+
+// Dropping a task deletes its plugin block properties (GLOSSARY: 放弃), but
+// not the project's review plan on a block that is both (#274).
+describe("taskPluginProperties (what dropping a task deletes)", () => {
+  it("lists every plugin block property but the project's review plan", () => {
+    const both = {
+      properties: [
+        { name: "_tags", value: [203] },
+        { name: "nextaction.review", value: { v: 1 } },
+        { name: "nextaction.recurrence", value: { v: 1 } },
+        { name: "nextaction.projectReview", value: { v: 1 } },
+        { name: "备注", value: "kept" },
+      ],
+    };
+    expect(taskPluginProperties(both)).toEqual([
+      "nextaction.review",
+      "nextaction.recurrence",
+    ]);
   });
 });

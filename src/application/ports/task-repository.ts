@@ -350,8 +350,9 @@ export interface TaskRepository {
 
   /**
    * Drops the task (GLOSSARY: 放弃): in one undo, removes the task tag and
-   * deletes every plugin block property of the block, so it is a plain block
-   * again, and removes it from the dependencies of every task that depended
+   * deletes every plugin block property of the block but the project's
+   * review plan (#274), so it is a plain block again (or still a project,
+   * its review plan kept), and removes it from the dependencies of every task that depended
    * on it, their other dependencies kept (ADR 0016). The block itself is
    * never deleted. Subtasks are left as they are. A mirror block's ID drops its
    * source block. Fails, writing nothing, when the block is not a task or the
@@ -639,11 +640,30 @@ export interface TaskRepository {
   updateProject(id: ProjectId, changes: ProjectChanges): Promise<void>;
 
   /**
+   * Replaces the project's review plan (GLOSSARY: 回顾周期, 指定回顾日, #274),
+   * a plan with no fields written as such, the property kept, in one undo.
+   * The task's review plan on a block that is both is left as it is. Fails,
+   * writing nothing, with `NotAProjectError` when the block is not a
+   * project, or when the project tag is paused, the project's review plan
+   * reads as unreadable (only `discardUnreadableProjectReview` overwrites
+   * it), or the write fails. A mirror block's ID writes to its source block.
+   */
+  updateProjectReview(id: ProjectId, plan: ReviewPlan): Promise<void>;
+
+  /**
+   * As `discardUnreadable` for a task's review plan, for the project's
+   * (#274): a review plan with no fields written over one this plugin cannot
+   * read, at the user's request; a readable one, or none, is left as it is,
+   * writing nothing. Fails as `updateProjectReview`.
+   */
+  discardUnreadableProjectReview(id: ProjectId): Promise<void>;
+
+  /**
    * Drops the project (GLOSSARY: 放弃项目, #150), in one undo: clears every
    * task's 所属项目 setting that points at it (done tasks' too; found as
    * dependencies on a dropped task are, ADR 0016), drops each of `tasks` as
    * `dropTask` drops one, dependencies on them cleared, and removes the
-   * project tag. Which tasks belong to the project is the caller's to work
+   * project tag and the project's review plan (#274). Which tasks belong to the project is the caller's to work
    * out (ADR 0025); the block itself is never deleted. A mirror block's ID
    * drops its source block. Fails, writing nothing, when the block is not a
    * project, the project tag is paused, one of `tasks` is not a task, or the

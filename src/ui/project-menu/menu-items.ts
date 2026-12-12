@@ -19,6 +19,8 @@ export interface ProjectMenuItem extends MenuItemBase {
   readonly dangerous?: boolean;
   /** Marked as the project's current choice (e.g. its project status). */
   readonly isCurrent?: (project: Project) => boolean;
+  /** Whether the item shows for the project (e.g. Mark reviewed, #274). */
+  readonly isShownFor?: (project: Project) => boolean;
   /**
    * What choosing the item does. The menu closes first; errors are the
    * item's to report.

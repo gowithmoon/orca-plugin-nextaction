@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  hasReviewPlan,
   isDueForReview,
   nextReviewDay,
   planMarkReviewed,
@@ -158,6 +159,56 @@ describe("due for review (GLOSSARY: 需要回顾)", () => {
       expect(isDueForReview({ status, review }, today)).toBe(true);
     },
   );
+});
+
+describe("a project's review plan (GLOSSARY: 需要回顾, 标记已回顾, #274)", () => {
+  const today = day(2026, 10, 14);
+  const review = {
+    kind: "plan" as const,
+    plan: { interval: null, lastReviewed: null, reviewOn: today },
+  };
+
+  it.each(["planning", "active", "paused", "someday"] as const)(
+    "a project %s is due as usual and can be marked",
+    (status) => {
+      expect(isDueForReview({ status, review }, today)).toBe(true);
+      expect(planMarkReviewed({ status, review }, today).kind).toBe("markable");
+    },
+  );
+
+  it("a done project is never due and cannot be marked", () => {
+    expect(isDueForReview({ status: "done", review }, today)).toBe(false);
+    expect(planMarkReviewed({ status: "done", review }, today)).toEqual({
+      kind: "refused",
+      reason: "done",
+    });
+  });
+});
+
+describe("having a review plan (GLOSSARY: 回顾周期, 指定回顾日, #276)", () => {
+  const plan = (
+    interval: ReviewPlan["interval"],
+    reviewOn: ReviewPlan["reviewOn"],
+  ) => ({
+    kind: "plan" as const,
+    plan: { interval, lastReviewed: day(2026, 10, 1), reviewOn },
+  });
+
+  it("has one with a review interval, a review-on day or both", () => {
+    expect(hasReviewPlan(plan({ every: 1, unit: "week" }, null))).toBe(true);
+    expect(hasReviewPlan(plan(null, day(2026, 10, 20)))).toBe(true);
+    expect(
+      hasReviewPlan(plan({ every: 2, unit: "day" }, day(2026, 10, 20))),
+    ).toBe(true);
+  });
+
+  it("has none with only a last reviewed day, nothing stored, or a plan it cannot read", () => {
+    expect(hasReviewPlan(plan(null, null))).toBe(false);
+    expect(hasReviewPlan({ kind: "none" })).toBe(false);
+    expect(hasReviewPlan({ kind: "unreadable", reason: "version 9" })).toBe(
+      false,
+    );
+  });
 });
 
 describe("setting a review plan (GLOSSARY: 回顾周期, 指定回顾日)", () => {

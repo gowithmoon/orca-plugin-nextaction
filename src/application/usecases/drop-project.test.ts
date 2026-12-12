@@ -3,6 +3,15 @@ import { createInMemoryTaskRepository } from "../../../tests/in-memory-task-repo
 import { NotAProjectError } from "../ports/task-repository";
 import { createDropProject, createReadDropProjectPlan } from "./drop-project";
 
+const projectReview = {
+  kind: "plan",
+  plan: {
+    interval: { every: 1, unit: "month" },
+    lastReviewed: { year: 2026, month: 10, day: 1 },
+    reviewOn: null,
+  },
+} as const;
+
 describe("drop project", () => {
   it("removes the project tag and drops the open tasks under the project block, keeping the done ones, in one write", async () => {
     const repository = createInMemoryTaskRepository();
@@ -173,5 +182,31 @@ describe("drop project", () => {
     }
     expect(repository.writeCount()).toBe(0);
     expect((await repository.getTask(21))?.status).toBe("todo");
+  });
+
+  // GLOSSARY: 放弃项目, #274: in the same write.
+  it("removes its review plan with it, so the block made a project again has none", async () => {
+    const repository = createInMemoryTaskRepository();
+    repository.addProject({ id: 10, review: projectReview });
+
+    await createDropProject({ repository })(10);
+    expect(repository.writeCount()).toBe(1);
+
+    // The project tag added again in Orca: nothing came back from before.
+    repository.addProject({ id: 10 });
+    expect((await repository.getProject(10))?.review).toEqual({ kind: "none" });
+  });
+
+  it("keeps the review plan of a task it drops that is a project of its own", async () => {
+    const repository = createInMemoryTaskRepository();
+    repository.addProject({ id: 10 });
+    repository.addTask({ id: 11, status: "todo" }, { parentId: 10 });
+    // 11's task belongs to project 10: a block is not its own task's project.
+    repository.addProject({ id: 11, review: projectReview });
+
+    await createDropProject({ repository })(10);
+
+    expect(await repository.getTask(11)).toBeNull();
+    expect((await repository.getProject(11))?.review).toEqual(projectReview);
   });
 });

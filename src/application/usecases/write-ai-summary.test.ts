@@ -195,9 +195,43 @@ describe("write AI summary: what the AI is given", () => {
     expect(sent).not.toContain("Send the cards");
     expect(sent).toContain("Waiting:\n- Hear from Li\n");
     expect(sent).toContain(
-      "Projects with problems:\n- Learn Spanish (no next action; no recent progress)\n",
+      "Projects with problems or due for review:\n- Learn Spanish (no next action; no recent progress)\n",
     );
     expect(sent).toContain("Tasks due for review: 1\n");
+  });
+
+  it("marks the projects due for review among the projects it gives, listing one due with nothing wrong (#276)", async () => {
+    const { repository, chat, writeAiSummary } = setup([streamReply("ok")]);
+    const longAgo = new Date("2026-09-01T10:00:00+08:00");
+    const dueOnThe17th = {
+      kind: "plan" as const,
+      plan: { interval: null, lastReviewed: null, reviewOn: october(17) },
+    };
+    // Due for review, nothing wrong with it.
+    repository.addProject({
+      id: 1,
+      text: "Garden",
+      status: "paused",
+      review: dueOnThe17th,
+    });
+    // Due for review and lacking a next action.
+    repository.addProject({
+      id: 2,
+      text: "Learn Spanish",
+      status: "active",
+      created: longAgo,
+      review: dueOnThe17th,
+    });
+    // Neither: not listed.
+    repository.addProject({ id: 3, text: "Read more", status: "someday" });
+
+    await pieces(writeAiSummary(noSignal()));
+
+    const sent = requestText(chat.requests()[0]);
+    expect(sent).toContain(
+      "Projects with problems or due for review:\n- Learn Spanish (no next action; no recent progress; due for review)\n- Garden (due for review)\n",
+    );
+    expect(sent).not.toContain("Read more");
   });
 
   it("says where look back starts 7 days ago when no full review was completed", async () => {

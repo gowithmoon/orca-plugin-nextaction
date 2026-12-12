@@ -28,6 +28,7 @@ const project = (overrides: Partial<Project> = {}): Project => ({
   importance: 4,
   urgency: 4,
   created: new Date(2026, 0, 1),
+  review: { kind: "none" },
   ...overrides,
 });
 

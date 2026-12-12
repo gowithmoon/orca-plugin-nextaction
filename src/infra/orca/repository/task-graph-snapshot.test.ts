@@ -44,6 +44,7 @@ const project = (id: number): Project => ({
   importance: 4,
   urgency: 4,
   created: new Date("2026-01-01T00:00:00Z"),
+  review: { kind: "none" },
 });
 
 // A block as get-blocks returns it, as far as the snapshot reads it

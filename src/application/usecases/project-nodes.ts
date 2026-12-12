@@ -14,6 +14,7 @@ import {
 } from "../../domain/project/progress";
 import type { Project, ProjectId } from "../../domain/project/project";
 import { recurs } from "../../domain/recurrence/recurrence";
+import { isDueForReview } from "../../domain/review/review";
 import type { CompletionEntry } from "../../domain/task/completion-history";
 import type { CalendarDate } from "../../domain/task/task";
 import { compareDays } from "../../domain/time/calendar-days";
@@ -137,8 +138,29 @@ export function projectNode(
       context.boundary,
     ),
     overdue: projectOverdue(project, context.today),
+    dueForReview: isDueForReview(project, context.today),
     unfinished: unfinishedTaskCount(tasks),
     taskCount: tasks.length,
     notStarted,
   };
+}
+
+/**
+ * Whether something about the project needs looking at: it is due for
+ * review, overdue, lacking a next action or without recent progress. The
+ * review's projects step lists a project not done with a review plan only
+ * then, and the AI summary names only such projects (#276).
+ */
+export function hasProjectProblem(
+  node: Pick<
+    ProjectNode,
+    "dueForReview" | "overdue" | "noNextAction" | "noProgressDays"
+  >,
+): boolean {
+  return (
+    node.dueForReview ||
+    node.overdue ||
+    node.noNextAction ||
+    node.noProgressDays !== null
+  );
 }

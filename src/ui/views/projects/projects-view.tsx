@@ -13,6 +13,7 @@ import type { EditTask } from "../../../application/usecases/edit-task";
 import type { LinkTaskInNote } from "../../../application/usecases/link-task-in-note";
 import type { MoveTask } from "../../../application/usecases/move-task";
 import type {
+  ProjectNode,
   ProjectScopeRead,
   ReadAllTasks,
 } from "../../../application/usecases/read-all-tasks";
@@ -185,8 +186,11 @@ export function ProjectGroupPart(props: {
   menuItems: ProjectMenuItems | undefined;
   /** Opens the project details of project `id`. */
   onOpen: (id: ProjectId) => void;
-  /** Each row's action button (the review's "Create task", #162). */
-  action?: (id: ProjectId) => React.ReactNode;
+  /**
+   * Each row's action buttons (the review's "Create task", #162, and "Mark
+   * reviewed", #276).
+   */
+  action?: (node: ProjectNode) => React.ReactNode;
 }) {
   const { group, collapsed } = props;
   return (
@@ -222,7 +226,7 @@ export function ProjectGroupPart(props: {
                 onOpenInNotes={() =>
                   props.actions.openBlockInNotes(node.project.id)
                 }
-                action={props.action?.(node.project.id)}
+                action={props.action?.(node)}
               />
             </li>
           ))}

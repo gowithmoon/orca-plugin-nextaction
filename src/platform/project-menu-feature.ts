@@ -1,13 +1,20 @@
+import type { DayBoundarySetting } from "../application/ports/day-boundary-setting";
 import type { TaskRepository } from "../application/ports/task-repository";
 import { createChangeProjectStatus } from "../application/usecases/change-project-status";
 import {
   createDropProject,
   createReadDropProjectPlan,
 } from "../application/usecases/drop-project";
+import {
+  createCanMarkProjectReviewed,
+  createMarkProjectReviewed,
+} from "../application/usecases/mark-project-reviewed";
 import { createReadProject } from "../application/usecases/read-project";
+import { systemClock } from "../infra/system-clock";
 import {
   registerBuiltinProjectMenuItems,
   registerDropProjectItem,
+  registerMarkProjectReviewedItem,
   registerProjectPanelItem,
 } from "../ui/project-menu/builtin-items";
 import {
@@ -26,6 +33,8 @@ import type { FeatureModule } from "./bootstrap";
 export function createProjectMenuFeature(deps: {
   repository: TaskRepository;
   projectTagBlockId: () => number | undefined;
+  /** The day boundary, for the logical day a project is marked reviewed on. */
+  dayBoundary: DayBoundarySetting;
   /** Opens the project panel (#232). */
   openProjectPanel: (projectId: number) => void;
 }): { feature: FeatureModule; items: () => ProjectMenuItems | undefined } {
@@ -35,6 +44,15 @@ export function createProjectMenuFeature(deps: {
     const items = createProjectMenuItems();
     registerBuiltinProjectMenuItems(items, {
       changeProjectStatus: createChangeProjectStatus({ repository }),
+      pluginName,
+    });
+    registerMarkProjectReviewedItem(items, {
+      canMarkProjectReviewed: createCanMarkProjectReviewed(),
+      markProjectReviewed: createMarkProjectReviewed({
+        repository,
+        clock: systemClock,
+        dayBoundary: deps.dayBoundary,
+      }),
       pluginName,
     });
     registerProjectPanelItem(items, deps.openProjectPanel);

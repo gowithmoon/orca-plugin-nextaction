@@ -264,6 +264,65 @@ describe("readReview and planReviewWrite", () => {
   });
 });
 
+// A block both a task and a project holds two review plans (#274).
+describe("the task's and the project's review plans", () => {
+  const taskPlan = {
+    interval: { every: 1, unit: "week" },
+    lastReviewed: { year: 2026, month: 10, day: 1 },
+    reviewOn: null,
+  } as const;
+  const projectPlan = {
+    interval: { every: 3, unit: "month" },
+    lastReviewed: { year: 2026, month: 9, day: 15 },
+    reviewOn: { year: 2026, month: 11, day: 2 },
+  } as const;
+
+  it("are stored under their own keys and each reads its own", () => {
+    const taskWrite = planReviewWrite(taskBlockWith(), taskPlan);
+    const projectWrite = planReviewWrite(
+      taskBlockWith(),
+      projectPlan,
+      "project",
+    );
+    if (taskWrite.kind !== "write" || projectWrite.kind !== "write") {
+      throw new Error("refused");
+    }
+    expect(projectWrite.property.name).toBe("nextaction.projectReview");
+    const block = taskBlockWith(taskWrite.property, projectWrite.property);
+    expect(readReview(block)).toEqual({ kind: "plan", plan: taskPlan });
+    expect(readReview(block, "project")).toEqual({
+      kind: "plan",
+      plan: projectPlan,
+    });
+  });
+
+  it("one alone leaves the other as none", () => {
+    const projectWrite = planReviewWrite(
+      taskBlockWith(),
+      projectPlan,
+      "project",
+    );
+    if (projectWrite.kind !== "write") throw new Error("refused");
+    expect(readReview(taskBlockWith(projectWrite.property))).toEqual({
+      kind: "none",
+    });
+  });
+
+  it("an unreadable one refuses its own writes and discards, not the other's", () => {
+    const block = taskBlockWith({
+      name: "nextaction.projectReview",
+      value: { v: 2 },
+    });
+    expect(planReviewWrite(block, taskPlan).kind).toBe("write");
+    expect(planReviewWrite(block, projectPlan, "project").kind).toBe("refused");
+    expect(planReviewDiscard(block)).toEqual({ kind: "nothing" });
+    expect(planReviewDiscard(block, "project")).toEqual({
+      kind: "write",
+      property: { name: "nextaction.projectReview", type: 0, value: { v: 1 } },
+    });
+  });
+});
+
 describe("planReviewDiscard", () => {
   it("writes an empty plan over one it cannot read, which then reads as a plan with no fields", () => {
     const block = taskBlockWith({

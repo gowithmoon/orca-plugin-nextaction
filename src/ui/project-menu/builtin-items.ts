@@ -1,5 +1,6 @@
-// The project menu items of #144: the five project statuses. Verified by hand
-// in Orca (docs/ARCHITECTURE.md §5).
+// The project menu items of #144: the five project statuses, then "Mark
+// reviewed" (#274), "Open project panel" (#232) and "Drop project" (#150).
+// Verified by hand in Orca (docs/ARCHITECTURE.md §5).
 
 import { NotAProjectError } from "../../application/ports/task-repository";
 import type { ChangeProjectStatus } from "../../application/usecases/change-project-status";
@@ -7,17 +8,27 @@ import type {
   DropProject,
   ReadDropProjectPlan,
 } from "../../application/usecases/drop-project";
+import type {
+  CanMarkProjectReviewed,
+  MarkProjectReviewed,
+} from "../../application/usecases/mark-project-reviewed";
 import { type ProjectId, projectStatuses } from "../../domain/project/project";
 import { describeError } from "../../shared/describe-error";
 import { t } from "../../shared/l10n/l10n";
 import { projectStatusLabel } from "../components/project-status-label";
-import { createNotify, type Notify } from "../notify";
+import {
+  createNotify,
+  type Notify,
+  notifyMarkProjectReviewedFailure,
+} from "../notify";
 import type { ProjectMenuItems } from "./menu-items";
 import { projectStatusIcons } from "./project-status-icons";
 
 /** Menu groups, lowest first. */
 export const projectMenuGroups = {
   status: 10,
+  /** "Mark reviewed" (#274). */
+  review: 15,
   /** "Open project panel" (#232). */
   projectPanel: 20,
   /** "Drop project" (#150). */
@@ -39,6 +50,38 @@ export function notifyProjectActionFailure(
     return;
   }
   notify("error", failed(describeError(error)));
+}
+
+/**
+ * "Mark reviewed" (GLOSSARY: 标记已回顾, #274), shown only for a project that
+ * can be marked (not done, with a review interval or a review-on day it can
+ * read). The tag menu and the project row share this registration.
+ */
+export function registerMarkProjectReviewedItem(
+  items: ProjectMenuItems,
+  deps: {
+    canMarkProjectReviewed: CanMarkProjectReviewed;
+    markProjectReviewed: MarkProjectReviewed;
+    pluginName: string;
+  },
+): void {
+  const notify = createNotify(deps.pluginName);
+  items.register({
+    id: "markReviewed",
+    group: projectMenuGroups.review,
+    order: 0,
+    label: () => t("Mark reviewed"),
+    icon: "ti ti-checks",
+    isShownFor: deps.canMarkProjectReviewed,
+    async run(project) {
+      try {
+        await deps.markProjectReviewed(project.id);
+        notify("success", t("Marked reviewed"));
+      } catch (error) {
+        notifyMarkProjectReviewedFailure(notify, error);
+      }
+    },
+  });
 }
 
 /**

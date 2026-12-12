@@ -113,12 +113,16 @@ export interface SummaryMaterial {
   /** Due in the next 7 days, likewise. */
   readonly dueSoon: readonly (SummaryTask & { readonly due: CalendarDate })[];
   readonly waiting: readonly SummaryTask[];
-  /** The projects with a problem, each with its problems. */
+  /**
+   * The projects with a problem or due for review, each with its problems
+   * and whether it is due for review (#276).
+   */
   readonly projects: readonly {
     readonly text: string;
     readonly noNextAction: boolean;
     readonly noProgress: boolean;
     readonly overdue: boolean;
+    readonly dueForReview: boolean;
   }[];
   /** How many tasks are due for review. */
   readonly dueForReview: number;
@@ -173,6 +177,7 @@ export function summaryMessages(
       item.noNextAction ? "no next action" : null,
       item.noProgress ? "no recent progress" : null,
       item.overdue ? "overdue" : null,
+      item.dueForReview ? "due for review" : null,
     ]);
   return [
     { role: "system", content: summaryOpening(context) },
@@ -197,7 +202,7 @@ Tasks created in this period:${listed(material.created.map(plain))}
 Overdue:${listed(material.overdue.map(due))}
 Due in the next 7 days:${listed(material.dueSoon.map(due))}
 Waiting:${listed(material.waiting.map(plain))}
-Projects with problems:${listed(material.projects.map(project))}
+Projects with problems or due for review:${listed(material.projects.map(project))}
 Tasks due for review: ${material.dueForReview}
 </lists>`,
     },
