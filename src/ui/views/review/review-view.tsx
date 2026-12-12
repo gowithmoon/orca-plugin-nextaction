@@ -14,6 +14,10 @@ import type { DropTask } from "../../../application/usecases/drop-task";
 import type { EditTask } from "../../../application/usecases/edit-task";
 import type { LinkTaskInNote } from "../../../application/usecases/link-task-in-note";
 import type {
+  CanMarkProjectReviewed,
+  MarkProjectReviewed,
+} from "../../../application/usecases/mark-project-reviewed";
+import type {
   CanMarkReviewed,
   MarkReviewed,
 } from "../../../application/usecases/mark-reviewed";
@@ -45,6 +49,7 @@ import {
 import { CardDragArea, useCardDrag } from "../../drag/card-drag";
 import { useCompleteFullReview } from "../../hooks/use-complete-full-review";
 import { useLinkTaskInNote } from "../../hooks/use-link-task-in-note";
+import { useMarkProjectReviewed } from "../../hooks/use-mark-project-reviewed";
 import { useMarkReviewed } from "../../hooks/use-mark-reviewed";
 import { useReviewCardActions } from "../../hooks/use-review-card-actions";
 import {
@@ -122,6 +127,10 @@ export interface ReviewViewDeps {
   menuItems: () => TaskMenuItems | undefined;
   /** The page shown and a full review's progress, in memory. */
   page: ReviewPageStore;
+  /** A projects step row's "Mark reviewed" (GLOSSARY: 标记已回顾, #276). */
+  markProjectReviewed: MarkProjectReviewed;
+  /** Whether a projects step row offers "Mark reviewed". */
+  canMarkProjectReviewed: CanMarkProjectReviewed;
   /** The project menu's registrations, for the projects step's rows (#161). */
   projectMenuItems: () => ProjectMenuItems | undefined;
   /**
@@ -432,6 +441,10 @@ function ProjectsStepPage(props: {
   const { query, deps } = props;
   const state = useViewQuery(query);
   const actions = useTaskActions(deps.taskActions);
+  const markReviewed = useMarkProjectReviewed(
+    deps.markProjectReviewed,
+    deps.taskActions.notify,
+  );
   const { showView } = usePanel();
   const turned = React.useSyncExternalStore(
     deps.projectGroups.subscribe,
@@ -476,13 +489,24 @@ function ProjectsStepPage(props: {
           actions={actions}
           menuItems={menuItems}
           onOpen={open}
-          // "Create task" on every row, the done group's too (#162).
-          action={(id) => (
-            <CardButton
-              label={t("Create task")}
-              icon="ti ti-plus"
-              onClick={() => deps.openQuickCapture(id)}
-            />
+          // "Create task" on every row, the done group's too (#162); "Mark
+          // reviewed" on a row that can be marked (#276). A row marked stays,
+          // faded, until the step is left: the step keeps what it listed.
+          action={(node) => (
+            <>
+              {deps.canMarkProjectReviewed(node.project) && (
+                <CardButton
+                  label={t("Mark reviewed")}
+                  icon="ti ti-checks"
+                  onClick={() => markReviewed(node.project.id)}
+                />
+              )}
+              <CardButton
+                label={t("Create task")}
+                icon="ti ti-plus"
+                onClick={() => deps.openQuickCapture(node.project.id)}
+              />
+            </>
           )}
         />
       ))}

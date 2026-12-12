@@ -501,6 +501,7 @@ const zhCN: Record<string, string> = {
   "This task's review plan cannot be read (${reason}). It is kept as it is and cannot be changed here.":
     "这个任务的回顾计划读取失败（${reason}），保持原样，这里不能修改。",
   "Mark reviewed": "标记已回顾",
+  "Due for review": "需要回顾",
   "Marked reviewed": "已标记回顾",
   "Not marked reviewed: the task is done.": "没有标记：任务已完成。",
   "Not marked reviewed: the task has no review interval or review-on day.":

@@ -9,6 +9,10 @@ import { createEditTask } from "../application/usecases/edit-task";
 import { createFindOnTaskMap } from "../application/usecases/find-on-task-map";
 import { createLinkTaskInNote } from "../application/usecases/link-task-in-note";
 import {
+  createCanMarkProjectReviewed,
+  createMarkProjectReviewed,
+} from "../application/usecases/mark-project-reviewed";
+import {
   createCanMarkReviewed,
   createMarkReviewed,
 } from "../application/usecases/mark-reviewed";
@@ -445,6 +449,8 @@ export function createPanelFeature(deps: {
       }),
       markReviewed: createMarkReviewed(myDayDeps),
       canMarkReviewed: createCanMarkReviewed(),
+      markProjectReviewed: createMarkProjectReviewed(myDayDeps),
+      canMarkProjectReviewed: createCanMarkProjectReviewed(),
       openReviewPopup: deps.openReviewPopup,
       addToMyDay: createAddToMyDay(myDayDeps),
       dropTask: createDropTask({ repository }),
