@@ -800,12 +800,42 @@ describe("read review: the projects step", () => {
     repository.addProject({ id: 1, status: "paused", review: plan(14) });
 
     const read = await readReview({
-      keep: { step: "projects", projects: new Set([1]) },
+      keep: {
+        step: "projects",
+        projects: new Set([1]),
+        reviewed: new Set([1]),
+      },
     });
 
     expect(projectGroups(read)).toEqual([["paused", ["1 kept"]]]);
     if (read.projects.kind !== "projects") throw new Error(read.projects.kind);
     expect(read.projects.total).toBe(0);
+  });
+
+  it("fades a project marked reviewed in the step though it still belongs to it, still counting it", async () => {
+    const { repository, readReview } = setup();
+    // Marked reviewed today, but overdue since yesterday: still in the step.
+    repository.addProject({
+      id: 1,
+      status: "active",
+      due: october(13),
+      review: plan(14),
+    });
+    repository.addProject({ id: 2, status: "active" });
+
+    const read = await readReview({
+      keep: {
+        step: "projects",
+        projects: new Set([1, 2]),
+        reviewed: new Set([1]),
+      },
+    });
+
+    expect(projectGroups(read)).toEqual([
+      ["active", expect.arrayContaining(["1 kept", 2])],
+    ]);
+    if (read.projects.kind !== "projects") throw new Error(read.projects.kind);
+    expect(read.projects.total).toBe(2);
   });
 
   it("orders each group as the project list does: the highest score first", async () => {
@@ -837,7 +867,11 @@ describe("read review: the projects step", () => {
     repository.addTask({ id: 3, status: "done" }, { parentId: 2 });
 
     const read = await readReview({
-      keep: { step: "projects", projects: new Set([1, 2]) },
+      keep: {
+        step: "projects",
+        projects: new Set([1, 2]),
+        reviewed: new Set(),
+      },
     });
 
     expect(projectGroups(read)).toEqual([
@@ -846,13 +880,13 @@ describe("read review: the projects step", () => {
     ]);
   });
 
-  it("moves a kept project still in the step to the group of its new project status, not faded", async () => {
+  it("moves a kept project still in the step, its status changed, to the group of its new project status, not faded", async () => {
     const { repository, readReview } = setup();
     // Listed as active, then paused.
     repository.addProject({ id: 1, status: "paused" });
 
     const read = await readReview({
-      keep: { step: "projects", projects: new Set([1]) },
+      keep: { step: "projects", projects: new Set([1]), reviewed: new Set() },
     });
 
     expect(projectGroups(read)).toEqual([["paused", [1]]]);
@@ -865,7 +899,11 @@ describe("read review: the projects step", () => {
     await repository.dropProject(2, []);
 
     const read = await readReview({
-      keep: { step: "projects", projects: new Set([1, 2]) },
+      keep: {
+        step: "projects",
+        projects: new Set([1, 2]),
+        reviewed: new Set(),
+      },
     });
 
     expect(projectGroups(read)).toEqual([["active", [1]]]);
@@ -878,7 +916,11 @@ describe("read review: the projects step", () => {
     repository.addProject({ id: 3, status: "done" });
 
     const read = await readReview({
-      keep: { step: "projects", projects: new Set([1, 2, 3]) },
+      keep: {
+        step: "projects",
+        projects: new Set([1, 2, 3]),
+        reviewed: new Set(),
+      },
     });
 
     if (read.projects.kind !== "projects") throw new Error(read.projects.kind);

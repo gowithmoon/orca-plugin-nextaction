@@ -947,11 +947,40 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
   const keep = new Map<TaskId, CalendarDate | null>();
   /** The projects listed in the projects step while it shows (#161). */
   const keepProjects = new Set<ProjectId>();
+  /**
+   * The projects marked reviewed from their row in the projects step while
+   * it shows: faded until the step is left, even those still in it (#276).
+   */
+  const reviewedProjects = new Set<ProjectId>();
+  /**
+   * The rows' "Mark reviewed", remembering the project. It is remembered
+   * before the write, so the read the write sets off already fades it, and
+   * forgotten again when the write fails.
+   */
+  const markProjectReviewed: MarkProjectReviewed = async (id) => {
+    const remembered = keeping === "projects" && !reviewedProjects.has(id);
+    if (remembered) reviewedProjects.add(id);
+    try {
+      await deps.markProjectReviewed(id);
+    } catch (error) {
+      if (remembered) {
+        reviewedProjects.delete(id);
+        query.reload();
+      }
+      throw error;
+    }
+  };
+  /** The deps the pages get: "Mark reviewed" remembers the project. */
+  const pageDeps: ReviewViewDeps = { ...deps, markProjectReviewed };
   /** What the read keeps: the step shown's tasks or projects. */
   const keepOption = (): ReviewKeep | undefined => {
     if (keeping === undefined) return undefined;
     if (keeping === "projects") {
-      return { step: keeping, projects: new Set(keepProjects) };
+      return {
+        step: keeping,
+        projects: new Set(keepProjects),
+        reviewed: new Set(reviewedProjects),
+      };
     }
     if (isDatedReviewStep(keeping)) {
       const tasks = new Map<TaskId, CalendarDate>();
@@ -1011,6 +1040,7 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
         keeping = undefined;
         keep.clear();
         keepProjects.clear();
+        reviewedProjects.clear();
         query.reload();
       };
     }, [step]);
@@ -1061,7 +1091,7 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
     return (
       <FullReviewPage
         query={query}
-        deps={deps}
+        deps={pageDeps}
         page={page}
         onOpen={open}
         onLeave={deps.page.clear}

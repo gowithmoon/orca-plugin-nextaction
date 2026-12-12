@@ -60,8 +60,17 @@ export type ReviewKeep =
   | {
       /** The projects step (#161). */
       readonly step: "projects";
-      /** Placed in the group of their project status now, by score. */
+      /**
+       * Placed in the group of their project status now, by score; faded
+       * once they left the step.
+       */
       readonly projects: ReadonlySet<ProjectId>;
+      /**
+       * The projects marked reviewed in this step: listed and faded until
+       * the step is left, even while they still belong to it (overdue,
+       * lacking a next action, without recent progress) (#276).
+       */
+      readonly reviewed: ReadonlySet<ProjectId>;
     };
 
 /**
@@ -170,11 +179,15 @@ export type ProjectsStepRead =
   | {
       readonly kind: "projects";
       /**
-       * Kept projects (`ReviewKeep`) that left the step are in the group of
-       * their project status now, faded as `kept`.
+       * Kept projects (`ReviewKeep`) that left the step, and the ones marked
+       * reviewed in it whether or not they left, are in the group of their
+       * project status now, faded as `kept`.
        */
       readonly groups: readonly ProjectGroup[];
-      /** How many projects belong to the step; kept ones are not counted. */
+      /**
+       * How many projects belong to the step; kept ones that left it are not
+       * counted, ones marked reviewed that still belong are.
+       */
       readonly total: number;
     }
   | { readonly kind: "paused" };
@@ -382,6 +395,8 @@ export function createReadReview(
         return { read: { kind: "paused" }, nodes: [] };
       const kept: ReadonlySet<ProjectId> =
         keep?.step === "projects" ? keep.projects : new Set();
+      const reviewed: ReadonlySet<ProjectId> =
+        keep?.step === "projects" ? keep.reviewed : new Set();
       const context = projectNodeContext(read);
       // A project not done with a review plan only when it is due for review
       // or something is wrong with it (#276); a done one with tasks not done
@@ -391,12 +406,20 @@ export function createReadReview(
           ? node.unfinished > 0
           : !hasReviewPlan(node.project.review) || hasProjectProblem(node);
       // Only projects in the snapshot: a block that is no longer a project
-      // is not listed, kept or not.
+      // is not listed, kept or not. One marked reviewed here is faded even
+      // while it still belongs: the review is done with it.
       const nodes = projectNodesInNoteOrder(context, snapshot)
-        .filter((node) => belongs(node) || kept.has(node.project.id))
+        .filter(
+          (node) =>
+            belongs(node) ||
+            kept.has(node.project.id) ||
+            reviewed.has(node.project.id),
+        )
         .map(
           (node): ProjectNode =>
-            belongs(node) ? node : { ...node, faded: "kept" },
+            belongs(node) && !reviewed.has(node.project.id)
+              ? node
+              : { ...node, faded: "kept" },
         );
       return {
         read: {
