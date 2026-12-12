@@ -22,6 +22,19 @@ const everyTwoWeeks = {
 } as const;
 
 describe("readRecurrence and planRecurrenceWrite", () => {
+  it("reads an interval of 999, the largest a rule can have (#264)", () => {
+    const rule = {
+      period: { interval: 999, unit: "weekday" },
+      basis: "schedule",
+    } as const;
+    const plan = planRecurrenceWrite(taskBlockWith(), rule);
+    if (plan.kind !== "write") throw new Error("refused");
+    expect(readRecurrence(taskBlockWith(plan.property))).toEqual({
+      kind: "rule",
+      rule,
+    });
+  });
+
   it("reads back the rule it writes", () => {
     const plan = planRecurrenceWrite(taskBlockWith(), everyTwoWeeks);
     if (plan.kind !== "write") throw new Error("refused");
@@ -103,6 +116,19 @@ describe("readRecurrence and planRecurrenceWrite", () => {
     [
       "an interval that is not whole",
       { rule: { period: { interval: 1.5, unit: "week" }, basis: "schedule" } },
+    ],
+    [
+      "an interval over 999 (#264)",
+      { rule: { period: { interval: 1000, unit: "week" }, basis: "schedule" } },
+    ],
+    [
+      "an interval past the calendar's range (#264)",
+      {
+        rule: {
+          period: { interval: 100_000_000, unit: "weekday" },
+          basis: "schedule",
+        },
+      },
     ],
     [
       "an unknown unit",

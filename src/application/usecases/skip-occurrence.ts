@@ -13,6 +13,7 @@ import type { DayBoundarySetting } from "../ports/day-boundary-setting";
 import type { TaskRepository } from "../ports/task-repository";
 import { advanceWrites, eventNow } from "./advance-writes";
 import { CompletionHistoryUnreadableError } from "./completion-history-unreadable-error";
+import { oneAtATime } from "./one-at-a-time";
 import { RecurrenceUnreadableError } from "./recurrence-unreadable-error";
 
 export type { NotSkippableReason };
@@ -63,7 +64,7 @@ export function createSkipOccurrence(deps: {
   clock: Clock;
   dayBoundary: DayBoundarySetting;
 }): SkipOccurrence {
-  return async (id) => {
+  const run: SkipOccurrence = async (id) => {
     const task = await deps.repository.getTask(id);
     if (!task) throw new NotSkippableError("not-recurring");
     if (task.recurrence.kind === "unreadable") {
@@ -86,4 +87,6 @@ export function createSkipOccurrence(deps: {
     );
     return { next: plan.next, skippedOn: skip.day };
   };
+  // One at a time per task (#267).
+  return (id) => oneAtATime(deps.repository, id, () => run(id));
 }

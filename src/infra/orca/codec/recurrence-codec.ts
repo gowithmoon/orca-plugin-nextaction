@@ -3,7 +3,7 @@
 // `{ v: 1, rule: { period: { interval, unit }, basis } }`, or `{ v: 1, rule:
 // null }` once the rule is removed (the property is kept, so there is one
 // write path, as for the My Day entries in ADR 0020). `interval` is a whole
-// number from 1 up, `unit` one of `day` / `week` / `month` / `year` /
+// number from 1 to 999, `unit` one of `day` / `week` / `month` / `year` /
 // `weekday`, `basis` `schedule` (按固定日程) or `completion` (按完成日期). An optional
 // `period.placement` (#88) says where in the unit the period falls: for a
 // week `{ kind: "daysOfWeek", days: [1–7, …] }` (at least one, Monday 1);
@@ -28,6 +28,7 @@ import {
   type DayOfYear,
   daysOfWeek,
   inOrder,
+  maxRecurrenceInterval,
   type RecurrenceBasis,
   type RecurrenceEnd,
   type RecurrencePeriod,
@@ -73,12 +74,8 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 function parsePeriod(value: unknown): RecurrencePeriod | string {
   if (!isObject(value)) return "the period is not an object";
   const { interval, unit } = value;
-  if (
-    typeof interval !== "number" ||
-    !Number.isInteger(interval) ||
-    interval < 1
-  ) {
-    return "the interval is not a whole number from 1 up";
+  if (!isWholeIn(interval, 1, maxRecurrenceInterval)) {
+    return `the interval is not a whole number from 1 to ${maxRecurrenceInterval}`;
   }
   if (!recurrenceUnits.includes(unit as RecurrenceUnit)) {
     return "the unit is not one this plugin knows";

@@ -6,6 +6,7 @@ import {
   isLastOccurrence,
   isNotAdvanced,
   isResume,
+  NoNextOccurrenceError,
   nextOccurrence,
   overlapsNextOccurrence,
   planAdvance,
@@ -1112,5 +1113,141 @@ describe("whether writing a rule resumes it (#92)", () => {
     ["the rule is removed", "done", paused, null],
   ] as const)("is no resume when %s", (_, status, recurrence, rule) => {
     expect(isResume({ status, recurrence }, rule)).toBe(false);
+  });
+});
+
+describe("a rule with no next occurrence from the task's dates (#265)", () => {
+  // Every 4 years from 2029 only reaches common years: no February 29 ever.
+  const leapDay = {
+    period: {
+      interval: 4,
+      unit: "year",
+      placement: { kind: "daysOfYear", days: [{ month: 2, day: 29 }] },
+    },
+    basis: "schedule",
+  } as const satisfies RecurrenceRule;
+  const task = { status: "todo", start: null, due: day(2029, 3, 1) } as const;
+  const completion = {
+    at: new Date("2029-03-01T01:00:00.000Z"),
+    day: day(2029, 3, 1),
+  };
+
+  it("has none: every 4 years on February 29 from a common year", () => {
+    expect(nextOccurrence(leapDay.period, day(2029, 3, 1))).toBeNull();
+  });
+
+  it("has none: every 12 months on the 31st from April", () => {
+    expect(
+      nextOccurrence(
+        {
+          interval: 12,
+          unit: "month",
+          placement: { kind: "daysOfMonth", days: [31] },
+        },
+        day(2026, 4, 1),
+      ),
+    ).toBeNull();
+  });
+
+  it("refuses to advance, so nothing is written", () => {
+    expect(() => planAdvance(leapDay, task, [], completion)).toThrow(
+      NoNextOccurrenceError,
+    );
+  });
+
+  it("tells which day it counted from: the task's due date on a fixed schedule", () => {
+    const refused = (() => {
+      try {
+        planAdvance(leapDay, task, [], completion);
+      } catch (error) {
+        return error;
+      }
+    })();
+    expect(refused).toBeInstanceOf(NoNextOccurrenceError);
+    expect((refused as NoNextOccurrenceError).countedFrom).toEqual({
+      date: "due",
+      day: day(2029, 3, 1),
+    });
+  });
+
+  it("tells which day it counted from: the day of completion after completion", () => {
+    // Every 12 months on the 31st, done in April: never; done in May, it would be.
+    const rule = {
+      period: {
+        interval: 12,
+        unit: "month",
+        placement: { kind: "daysOfMonth", days: [31] },
+      },
+      basis: "completion",
+    } as const satisfies RecurrenceRule;
+    const inApril = {
+      at: new Date("2026-04-15T01:00:00.000Z"),
+      day: day(2026, 4, 15),
+    };
+    const refused = (() => {
+      try {
+        planAdvance(rule, task, [], inApril);
+      } catch (error) {
+        return error;
+      }
+    })();
+    expect((refused as NoNextOccurrenceError).countedFrom).toEqual({
+      date: "event",
+      day: day(2026, 4, 15),
+    });
+  });
+
+  it("refuses to advance on a count with more than one remaining", () => {
+    const rule = {
+      ...leapDay,
+      end: { kind: "count", total: 3, remaining: 2 },
+    } as const;
+    expect(() => planAdvance(rule, task, [], completion)).toThrow(
+      NoNextOccurrenceError,
+    );
+  });
+
+  it.each([
+    ["an end day", { kind: "until", day: day(2040, 1, 1) }],
+    ["a count with one remaining", { kind: "count", total: 3, remaining: 1 }],
+  ] as const)("with %s, it is the last occurrence", (_, end) => {
+    const rule = { ...leapDay, end };
+    expect(isLastOccurrence(rule, task, completion.day)).toBe(true);
+    const plan = planAdvance(rule, task, [], completion);
+    expect(plan.changes).toEqual({ status: "done" });
+    expect(plan.recurrence).toBeNull();
+    expect(plan.next).toBeNull();
+  });
+
+  it("is not the last occurrence without an end condition", () => {
+    expect(isLastOccurrence(leapDay, task, completion.day)).toBe(false);
+  });
+
+  it("cannot be skipped", () => {
+    expect(
+      skippable(
+        { ...task, recurrence: { kind: "rule", rule: leapDay } },
+        completion.day,
+      ),
+    ).toEqual({ kind: "refused", reason: "no-next" });
+  });
+
+  it("does not overlap a next occurrence it does not have", () => {
+    expect(
+      overlapsNextOccurrence(
+        leapDay,
+        { start: day(2029, 2, 1), due: day(2029, 3, 1) },
+        completion.day,
+      ),
+    ).toBe(false);
+  });
+});
+
+describe("the largest interval (#264)", () => {
+  it("counts 999 weekdays", () => {
+    // From Saturday 2026-12-12.
+    expect(
+      nextOccurrence({ interval: 999, unit: "weekday" }, day(2026, 12, 12)),
+    ).toEqual(day(2030, 10, 10));
   });
 });

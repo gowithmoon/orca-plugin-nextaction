@@ -17,6 +17,7 @@ import { RecurrenceUnreadableError } from "../application/usecases/recurrence-un
 import { RemindersUnreadableError } from "../application/usecases/reminders-unreadable-error";
 import { ReviewUnreadableError } from "../application/usecases/review-unreadable-error";
 import { PastReminderError } from "../application/usecases/set-reminders";
+import { NoNextOccurrenceError } from "../domain/recurrence/recurrence";
 import type { CalendarDate, TaskId, TaskStatus } from "../domain/task/task";
 import { describeError } from "../shared/describe-error";
 import { t } from "../shared/l10n/l10n";
@@ -31,6 +32,23 @@ export type Notify = (
 /** Notices titled with the plugin's name. */
 export function createNotify(pluginName: string): Notify {
   return (type, message) => orca.notify(type, message, { title: pluginName });
+}
+
+/**
+ * Why a recurring task did not advance: its rule lays out no next occurrence
+ * from the day it counts from (#265). From the task's dates, changing them
+ * may help; from the day it is done (after completion, or without dates),
+ * another day may. Shared by completing, resuming and the repair of a task
+ * not advanced.
+ */
+function noNextOccurrenceText(error: NoNextOccurrenceError): string {
+  return error.countedFrom.date === "event"
+    ? t(
+        "Its recurrence rule has no next occurrence counted from the day it is done. Change the rule, or do it on another day.",
+      )
+    : t(
+        "Its recurrence rule has no next occurrence after the task's dates. Change the rule or the dates.",
+      );
 }
 
 /** What the user is told while task features are paused. */
@@ -70,6 +88,8 @@ export function notifyFailure(
     notify("warn", messages.paused);
   } else if (error instanceof DependencyCycleError) {
     notify("warn", refusedCycleText(error.cycle));
+  } else if (error instanceof NoNextOccurrenceError) {
+    notify("warn", noNextOccurrenceText(error));
   } else if (error instanceof NoNotePanelError) {
     notify(
       "warn",

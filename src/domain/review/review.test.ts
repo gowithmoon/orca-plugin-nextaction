@@ -14,6 +14,20 @@ const day = (year: number, month: number, d: number) => ({
 });
 
 describe("next review day (GLOSSARY: 回顾周期)", () => {
+  it("is none when the placement never comes round: every 12 months on the 31st from April (#265)", () => {
+    expect(
+      nextReviewDay({
+        interval: {
+          every: 12,
+          unit: "month",
+          placement: { kind: "dayOfMonth", day: 31 },
+        },
+        lastReviewed: day(2026, 4, 15),
+        reviewOn: null,
+      }),
+    ).toBeNull();
+  });
+
   it("is the last reviewed day plus every N days", () => {
     expect(
       nextReviewDay({

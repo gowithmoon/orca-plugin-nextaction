@@ -417,3 +417,66 @@ describe("set recurrence with a standing schedule (GLOSSARY: 常设排期)", () 
     expect(repository.writeCount()).toBe(1);
   });
 });
+
+describe("the remaining occurrences as saved (#266)", () => {
+  const counted = (total: number, remaining: number) =>
+    ({
+      ...everyTwoWeeks,
+      end: { kind: "count", total, remaining },
+    }) as const;
+
+  it("keeps the remaining the notes hold now when the total is the same", async () => {
+    const repository = createInMemoryTaskRepository();
+    // One used up elsewhere since the popup read 2 remaining.
+    repository.addTask({
+      id: 70,
+      status: "todo",
+      recurrence: { kind: "rule", rule: counted(3, 1) },
+    });
+    const setRecurrence = createSetRecurrence(deps(repository));
+
+    await setRecurrence(70, { ...counted(3, 2), basis: "completion" });
+
+    expect((await repository.getTask(70))?.recurrence).toEqual({
+      kind: "rule",
+      rule: { ...counted(3, 1), basis: "completion" },
+    });
+  });
+
+  it("counts again from the new total when the total changed", async () => {
+    const repository = createInMemoryTaskRepository();
+    repository.addTask({
+      id: 71,
+      status: "todo",
+      recurrence: { kind: "rule", rule: counted(3, 1) },
+    });
+    const setRecurrence = createSetRecurrence(deps(repository));
+
+    await setRecurrence(71, counted(5, 5));
+
+    expect((await repository.getTask(71))?.recurrence).toEqual({
+      kind: "rule",
+      rule: counted(5, 5),
+    });
+  });
+
+  it("resumes on the remaining the notes hold now", async () => {
+    const repository = createInMemoryTaskRepository();
+    // Done and paused with one remaining; the popup read 3.
+    repository.addTask({
+      id: 72,
+      status: "done",
+      due: { year: 2026, month: 10, day: 5 },
+      recurrence: {
+        kind: "rule",
+        rule: { ...counted(3, 1), paused: true },
+      },
+    });
+    const setRecurrence = createSetRecurrence(deps(repository));
+
+    expect(await setRecurrence(72, counted(3, 3))).toEqual({ kind: "ended" });
+    expect((await repository.getTask(72))?.recurrence).toEqual({
+      kind: "none",
+    });
+  });
+});
