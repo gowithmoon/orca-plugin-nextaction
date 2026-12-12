@@ -162,11 +162,13 @@ async function withEditor<T>(run: () => Promise<T>): Promise<T> {
 
 /**
  * Runs `write` as one undo step (tag-operations, round 2 F1/F2), through a
- * panel with an editor (`withEditor`). Whether `invokeGroup` rethrows an error from
- * its callback is not measured, so the failure is carried out of the group
- * and thrown after it. Orca skips the callback when the active panel has no
- * view state (its source, plugin-panel-writes), so a write that never ran
- * fails.
+ * panel with an editor (`withEditor`). A failure in `write` is rethrown
+ * inside the group: Orca then takes back every write the group already made
+ * and rejects with the same error, so a failed write leaves nothing in the
+ * notes (group-failure). The failure is also kept aside, so it is thrown as
+ * it was even were Orca to swallow it. Orca skips the callback when the
+ * active panel has no view state (its source, plugin-panel-writes), so a
+ * write that never ran fails.
  */
 export async function invokeGroup(write: () => Promise<void>): Promise<void> {
   let ran = false;
@@ -179,14 +181,17 @@ export async function invokeGroup(write: () => Promise<void>): Promise<void> {
           await write();
         } catch (error) {
           failure = { error };
+          throw error;
         }
       }),
     );
   } catch (error) {
-    if (error instanceof OrcaError || error instanceof NoNotePanelError) {
-      throw error;
+    if (failure === undefined) {
+      if (error instanceof OrcaError || error instanceof NoNotePanelError) {
+        throw error;
+      }
+      throw new OrcaError(`invokeGroup failed: ${describeError(error)}`);
     }
-    throw new OrcaError(`invokeGroup failed: ${describeError(error)}`);
   }
   if (failure) {
     throw failure.error instanceof OrcaError

@@ -40,8 +40,9 @@ async function findTagBlock(name: string): Promise<Block | undefined> {
 /**
  * Creates the tag block, its alias and its property definitions as one undo
  * step. When a step after `insertBlock` fails, the inserted block is deleted
- * again, so no empty block without an alias is left behind. Whether
- * `invokeGroup` rolls back on its own is not measured.
+ * again, so no empty block without an alias is left behind. `invokeGroup`
+ * takes back what the group wrote when it fails (group-failure), but that
+ * was measured with `setRefData`, not `insertBlock`, so the delete stays.
  */
 async function createTag(
   plan: StartupPlan<string>,
