@@ -57,7 +57,7 @@ The project panel edits a project's status, goal, dates, importance and urgency,
 
 ### Review
 
-Walk through the GTD weekly review step by step: Inbox, Look back, Overdue, Due in the next 7 days, Next actions, Waiting, Projects, Someday, Due for review, Summary. Steps offer their own quick actions, such as Add to My Day, change the due date, and Drop. Tasks can have a review interval or a review date, and show up under Due for review once they are due.
+Walk through the GTD weekly review step by step: Inbox, Look back, Overdue, Due in the next 7 days, Next actions, Waiting, Projects, Someday, Due for review, Summary. Steps offer their own quick actions, such as Add to My Day, change the due date, and Drop. Tasks can have a review interval or a review date, and show up under Due for review once they are due. Projects can have a review plan too; a project with one shows up in the Projects step only when it is due for review or has a problem.
 
 ### Task Map
 
