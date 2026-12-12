@@ -66,7 +66,7 @@ function summaryMaterial(
     })),
     waiting: read.steps.waiting.items.map(summaryTask),
     // The projects step's (#161): lacking a next action, without recent
-    // progress, or overdue (#201 AI 小结).
+    // progress, or overdue (#201 AI 小结), or due for review (#276).
     projects:
       read.projects.kind === "projects"
         ? read.projects.groups
@@ -76,9 +76,14 @@ function summaryMaterial(
               noNextAction: node.noNextAction,
               noProgress: node.noProgressDays !== null,
               overdue: node.overdue,
+              dueForReview: node.dueForReview,
             }))
             .filter(
-              (node) => node.noNextAction || node.noProgress || node.overdue,
+              (node) =>
+                node.noNextAction ||
+                node.noProgress ||
+                node.overdue ||
+                node.dueForReview,
             )
         : [],
     dueForReview: read.steps.dueForReview.total,

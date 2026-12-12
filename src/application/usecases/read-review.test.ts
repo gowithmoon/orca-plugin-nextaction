@@ -702,6 +702,112 @@ describe("read review: the projects step", () => {
     ]);
   });
 
+  it("leaves out a project with a review plan not due and nothing wrong, listing one without a plan", async () => {
+    const { repository, readReview } = setup();
+    // Not due: its next review is October 16.
+    repository.addProject({ id: 1, status: "paused", review: plan(9) });
+    repository.addProject({ id: 2, status: "paused" });
+
+    expect(projectGroups(await readReview())).toEqual([["paused", [2]]]);
+  });
+
+  it("lists a project with a review plan once it is due for review, by its interval or its review-on day", async () => {
+    const { repository, readReview } = setup();
+    // Due October 13: reviewed October 6, weekly.
+    repository.addProject({ id: 1, status: "paused", review: plan(6) });
+    // Due today by its review-on day, its interval coming later.
+    repository.addProject({ id: 2, status: "someday", review: plan(12, 14) });
+    // Not due: its review-on day is tomorrow.
+    repository.addProject({
+      id: 3,
+      status: "planning",
+      review: plan(null, 15),
+    });
+
+    expect(projectGroups(await readReview())).toEqual([
+      ["paused", [1]],
+      ["someday", [2]],
+    ]);
+  });
+
+  it("lists a project with a review plan not due when it is overdue, lacks a next action or is without recent progress", async () => {
+    const { repository, readReview } = setup();
+    const longAgo = new Date("2026-09-01T10:00:00+08:00");
+    const recently = new Date("2026-10-10T10:00:00+08:00");
+    // Not due for review: next review October 16.
+    const notDue = plan(9);
+    // Overdue only: due yesterday, a next action added recently.
+    repository.addProject({
+      id: 1,
+      status: "active",
+      due: october(13),
+      created: recently,
+      review: notDue,
+    });
+    repository.addTask(
+      { id: 2, status: "todo", created: recently },
+      { parentId: 1 },
+    );
+    // Lacking a next action only: no task, created recently.
+    repository.addProject({
+      id: 3,
+      status: "active",
+      created: recently,
+      review: notDue,
+    });
+    // Without recent progress only: waiting since long ago.
+    repository.addProject({
+      id: 4,
+      status: "active",
+      created: longAgo,
+      review: notDue,
+    });
+    repository.addTask(
+      { id: 5, status: "waiting", created: longAgo },
+      { parentId: 4 },
+    );
+    // Nothing wrong: a next action added recently.
+    repository.addProject({
+      id: 6,
+      status: "active",
+      created: recently,
+      review: notDue,
+    });
+    repository.addTask(
+      { id: 7, status: "todo", created: recently },
+      { parentId: 6 },
+    );
+
+    const [group, ...others] = projectGroups(await readReview());
+
+    expect(others).toEqual([]);
+    expect(group?.[0]).toBe("active");
+    expect(group?.[1]).toEqual(expect.arrayContaining([1, 3, 4]));
+    expect(group?.[1]).toHaveLength(3);
+  });
+
+  it("lists a done project with tasks not done whatever its review plan", async () => {
+    const { repository, readReview } = setup();
+    repository.addProject({ id: 1, status: "done", review: plan(9) });
+    repository.addTask({ id: 2, status: "todo" }, { parentId: 1 });
+
+    expect(projectGroups(await readReview())).toEqual([["done", [1]]]);
+  });
+
+  it("still lists a project marked reviewed in the step, faded, though its plan no longer lets it in", async () => {
+    const { repository, readReview } = setup();
+    // Listed as due, then marked reviewed today: next review October 21.
+    repository.addProject({ id: 1, status: "paused", review: plan(14) });
+
+    const read = await readReview({
+      keep: { step: "projects", projects: new Set([1]) },
+    });
+
+    expect(projectGroups(read)).toEqual([["paused", ["1 kept"]]]);
+    if (read.projects.kind !== "projects") throw new Error(read.projects.kind);
+    expect(read.projects.total).toBe(0);
+  });
+
   it("orders each group as the project list does: the highest score first", async () => {
     const { repository, readReview } = setup();
     repository.addProject({ id: 1, status: "active", importance: 1 });

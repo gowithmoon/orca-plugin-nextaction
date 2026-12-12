@@ -110,6 +110,8 @@ export interface ProjectNode extends TreeNode {
   readonly noProgressDays: number | null;
   /** GLOSSARY: 逾期项目. */
   readonly overdue: boolean;
+  /** GLOSSARY: 需要回顾, by the project's own review plan (#276). */
+  readonly dueForReview: boolean;
   /**
    * How many tasks that belong to it are not done; for a done project kept
    * in the tree, the N of "N tasks not done yet".

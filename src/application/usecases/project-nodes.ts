@@ -14,6 +14,7 @@ import {
 } from "../../domain/project/progress";
 import type { Project, ProjectId } from "../../domain/project/project";
 import { recurs } from "../../domain/recurrence/recurrence";
+import { isDueForReview } from "../../domain/review/review";
 import type { CompletionEntry } from "../../domain/task/completion-history";
 import type { CalendarDate } from "../../domain/task/task";
 import { compareDays } from "../../domain/time/calendar-days";
@@ -137,6 +138,7 @@ export function projectNode(
       context.boundary,
     ),
     overdue: projectOverdue(project, context.today),
+    dueForReview: isDueForReview(project, context.today),
     unfinished: unfinishedTaskCount(tasks),
     taskCount: tasks.length,
     notStarted,

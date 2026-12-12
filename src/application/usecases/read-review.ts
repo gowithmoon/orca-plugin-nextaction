@@ -11,7 +11,11 @@ import {
   lookBack,
   lookBackStart,
 } from "../../domain/review/look-back";
-import { isDueForReview, reviewDueDay } from "../../domain/review/review";
+import {
+  hasReviewPlan,
+  isDueForReview,
+  reviewDueDay,
+} from "../../domain/review/review";
 import { rankByScore } from "../../domain/scoring/score";
 import { isOverdue } from "../../domain/task/overdue";
 import type { CalendarDate, Task, TaskId } from "../../domain/task/task";
@@ -151,7 +155,9 @@ export interface DueForReviewItem extends ReviewItem {
 
 /**
  * The projects step (#161): the projects not done, and the done ones with
- * tasks not done, grouped as the project list groups them.
+ * tasks not done, grouped as the project list groups them. A project not
+ * done with a review plan is listed only when it is due for review, overdue,
+ * lacking a next action or without recent progress (#276).
  * - `projects`: the groups, those without a project left out (none at all:
  *   no project).
  * - `paused`: the project tag is paused (#143); there is no project to list.
@@ -362,7 +368,7 @@ export function createReadReview(
       }));
     /**
      * The projects step: the projects not done, and the done ones with tasks
-     * not done, grouped as the project list groups them.
+     * not done, grouped as the project list groups them (`ProjectsStepRead`).
      */
     const readProjectsStep = (): {
       read: ProjectsStepRead;
@@ -373,8 +379,17 @@ export function createReadReview(
       const kept: ReadonlySet<ProjectId> =
         keep?.step === "projects" ? keep.projects : new Set();
       const context = projectNodeContext(read);
+      // A project not done with a review plan only when it is due for review
+      // or something is wrong with it (#276); a done one with tasks not done
+      // whatever its plan.
       const belongs = (node: ProjectNode) =>
-        node.project.status !== "done" || node.unfinished > 0;
+        node.project.status === "done"
+          ? node.unfinished > 0
+          : !hasReviewPlan(node.project.review) ||
+            node.dueForReview ||
+            node.overdue ||
+            node.noNextAction ||
+            node.noProgressDays !== null;
       // Only projects in the snapshot: a block that is no longer a project
       // is not listed, kept or not.
       const nodes = projectNodesInNoteOrder(context, snapshot)

@@ -171,10 +171,21 @@ export function planMarkReviewed(
  * plan.
  */
 export function notMarkableReason(task: Reviewed): NotMarkableReason | null {
-  const plan = task.review.kind === "plan" ? task.review.plan : null;
-  if (!plan || (!plan.interval && !plan.reviewOn)) return "no-plan";
+  if (!hasReviewPlan(task.review)) return "no-plan";
   if (task.status === "done") return "done";
   return null;
+}
+
+/**
+ * Whether `review` sets a review interval or a review-on day (GLOSSARY: 回顾
+ * 周期, 指定回顾日). A review plan this plugin cannot read sets neither, and
+ * so does one left with only its last reviewed day.
+ */
+export function hasReviewPlan(review: ReviewRead): boolean {
+  return (
+    review.kind === "plan" &&
+    (review.plan.interval !== null || review.plan.reviewOn !== null)
+  );
 }
 
 /**
