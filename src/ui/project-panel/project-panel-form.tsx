@@ -1,6 +1,7 @@
 // The project panel's form (GLOSSARY: 项目属性面板, #232): shows and edits
-// one project's built-in properties, then the project tag's custom
-// properties (#235), each change one write and one undo.
+// one project's built-in properties, its review plan (#274, the task panel's
+// review row and popup), then the project tag's custom properties (#235),
+// each change one write and one undo.
 // The fields are the task panel's (task-panel-fields.tsx); the project
 // status buttons are its status field's, with the five project statuses.
 // Verified by hand in Orca (docs/ARCHITECTURE.md §5).
@@ -8,6 +9,10 @@ import * as React from "react";
 import type { AddNewProjectBlockRefTarget } from "../../application/usecases/add-new-project-block-ref-target";
 import type { ChangeProjectStatus } from "../../application/usecases/change-project-status";
 import type { EditProject } from "../../application/usecases/edit-project";
+import type {
+  CanMarkProjectReviewed,
+  MarkProjectReviewed,
+} from "../../application/usecases/mark-project-reviewed";
 import type { ReadBlockRefCandidates } from "../../application/usecases/read-block-ref-candidates";
 import type { ReadProjectForPanel } from "../../application/usecases/read-project-for-panel";
 import type { TaskCustomProperty } from "../../application/usecases/read-task";
@@ -33,13 +38,15 @@ import {
 } from "../components/view-notice";
 import { useLiveProject } from "../hooks/use-live-project";
 import { useNow } from "../hooks/use-now";
-import type { Notify } from "../notify";
+import { type Notify, notifyMarkProjectReviewedFailure } from "../notify";
 import { notifyProjectActionFailure } from "../project-menu/builtin-items";
 import { projectStatusIcons } from "../project-menu/project-status-icons";
 import {
   type BlockRefsDeps,
   CustomPropertiesField,
 } from "../task-panel/custom-properties-field";
+import { ReviewField } from "../task-panel/review-field";
+import type { OpenProjectReviewPopup } from "../task-panel/review-popup";
 import {
   DateField,
   Field,
@@ -52,6 +59,10 @@ export interface ProjectPanelFormDeps {
   /** Shared with the project menu's project statuses (#144). */
   changeProjectStatus: ChangeProjectStatus;
   editProject: EditProject;
+  /** The project's review plan (#274): the review popup, and marking. */
+  openProjectReviewPopup: OpenProjectReviewPopup;
+  markProjectReviewed: MarkProjectReviewed;
+  canMarkProjectReviewed: CanMarkProjectReviewed;
   /** Writes one custom property of the project tag (#235). */
   setProjectCustomProperty: SetProjectCustomProperty;
   /** Adds a new page to a block reference custom property. */
@@ -175,6 +186,9 @@ function Fields(props: {
   idPrefix: string;
   edit: (changes: ProjectChanges) => Promise<boolean>;
   changeStatus: (status: ProjectStatus) => void;
+  canMarkReviewed: boolean;
+  onOpenReview: () => void;
+  onMarkReviewed: () => void;
   setCustomProperty: (
     name: string,
     value: CustomPropertyValue,
@@ -237,6 +251,16 @@ function Fields(props: {
           value={project.urgency}
           name={urgencyName}
           onChange={(urgency) => void edit({ urgency })}
+        />
+      </Field>
+      <Field label={t("Review")} labelId={id("review")}>
+        <ReviewField
+          labelId={id("review")}
+          review={project.review}
+          today={today}
+          canMark={props.canMarkReviewed}
+          onOpen={props.onOpenReview}
+          onMark={props.onMarkReviewed}
         />
       </Field>
       <CustomPropertiesField
@@ -332,6 +356,15 @@ export function ProjectPanelForm(props: {
       onOpenedInNotes,
     ],
   );
+  const markReviewed = () => {
+    deps
+      .markProjectReviewed(projectId)
+      .then(() => notify("success", t("Marked reviewed")))
+      .catch((error: unknown) => {
+        notifyMarkProjectReviewedFailure(notify, error);
+        reload();
+      });
+  };
   const changeStatus = (status: ProjectStatus) => {
     deps.changeProjectStatus(projectId, status).catch((error: unknown) => {
       notifyProjectActionFailure(notify, error, (reason) =>
@@ -361,6 +394,9 @@ export function ProjectPanelForm(props: {
         idPrefix={idPrefix}
         edit={edit}
         changeStatus={changeStatus}
+        canMarkReviewed={deps.canMarkProjectReviewed(state.project)}
+        onOpenReview={() => deps.openProjectReviewPopup(state.project)}
+        onMarkReviewed={markReviewed}
         setCustomProperty={setCustomProperty}
         blockRefs={blockRefs}
         saveOnLeave={saveOnLeave}

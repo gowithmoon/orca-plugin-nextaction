@@ -3,6 +3,7 @@
 import { AiRequestFailedError } from "../application/ports/ai-chat";
 import {
   NoNotePanelError,
+  NotAProjectError,
   TaskFeaturesPausedError,
 } from "../application/ports/task-repository";
 import type { ChangeStatus } from "../application/usecases/change-status";
@@ -276,6 +277,49 @@ export function notifySetReviewFailure(notify: Notify, error: unknown): void {
       ),
     (reason) => t("Could not save the change: ${reason}", { reason }),
   );
+}
+
+/**
+ * Tells the user why marking a project reviewed failed (#274): the block is
+ * no longer a project, it cannot be marked (the notes changed since the menu
+ * was shown), its review plan cannot be read, or as `notifyActionFailure`
+ * does. Shared by the project menu and the project panel.
+ */
+export function notifyMarkProjectReviewedFailure(
+  notify: Notify,
+  error: unknown,
+): void {
+  if (error instanceof NotMarkableError) {
+    notify(
+      "warn",
+      error.reason === "done"
+        ? t("Not marked reviewed: the project is done.")
+        : t(
+            "Not marked reviewed: the project has no review interval or review-on day.",
+          ),
+    );
+    return;
+  }
+  if (error instanceof NotAProjectError) {
+    notify("warn", t("Nothing changed: the block is no longer a project."));
+    return;
+  }
+  notifyMarkReviewedFailure(notify, error);
+}
+
+/**
+ * Tells the user why setting a project's review plan failed (#274): the
+ * block is no longer a project, or as `notifySetReviewFailure` does.
+ */
+export function notifySetProjectReviewFailure(
+  notify: Notify,
+  error: unknown,
+): void {
+  if (error instanceof NotAProjectError) {
+    notify("warn", t("Nothing changed: the block is no longer a project."));
+    return;
+  }
+  notifySetReviewFailure(notify, error);
 }
 
 /**

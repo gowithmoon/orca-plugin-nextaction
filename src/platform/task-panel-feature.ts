@@ -236,9 +236,9 @@ export function createTaskPanelFeature(deps: {
 
 /**
  * A popup's own React root, which exists only while loaded: rendering outside
- * a load does nothing.
+ * a load does nothing. Shared with the project panel's review popup (#274).
  */
-function rootWhileLoaded(name: string) {
+export function rootWhileLoaded(name: string) {
   let render: (node: React.ReactNode) => void = () => {};
   return {
     render: (node: React.ReactNode) => render(node),

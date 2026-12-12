@@ -505,6 +505,15 @@ const zhCN: Record<string, string> = {
   "Not marked reviewed: the task is done.": "没有标记：任务已完成。",
   "Not marked reviewed: the task has no review interval or review-on day.":
     "没有标记：这个任务没有设回顾周期，也没有指定回顾日。",
+  "Not marked reviewed: the project is done.": "没有标记：项目已完成。",
+  "Not marked reviewed: the project has no review interval or review-on day.":
+    "没有标记：这个项目没有设回顾周期，也没有指定回顾日。",
+  "This project's review plan cannot be read (${reason}). It is kept as it is and cannot be changed here.":
+    "这个项目的回顾计划读取失败（${reason}），保持原样，这里不能修改。",
+  "A one-off day; cleared once the project is marked reviewed.":
+    "只用一次，标记已回顾后清除。",
+  "The interval never comes round on this placement: the project is not due for review by it.":
+    "按这个周期，指定的日子永远不会到来：项目不会因为回顾周期而需要回顾。",
   "Could not mark reviewed: its review plan cannot be read (${reason}) and is kept as it is.":
     "无法标记已回顾：回顾计划读取失败（${reason}），没有改动。",
   "Could not mark reviewed: ${reason}": "无法标记已回顾：${reason}",
