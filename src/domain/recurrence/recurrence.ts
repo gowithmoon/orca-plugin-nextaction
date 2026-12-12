@@ -30,6 +30,13 @@ export const recurrenceUnits = [
 ] as const;
 export type RecurrenceUnit = (typeof recurrenceUnits)[number];
 
+/**
+ * The largest interval a period can have (GLOSSARY: 重复规则, #264): it
+ * keeps every next occurrence within the calendar's range, and counting
+ * weekdays one by one quick.
+ */
+export const maxRecurrenceInterval = 999;
+
 /** A day of the week, Monday (1) to Sunday (7), as ISO 8601 numbers them. */
 export const daysOfWeek = [1, 2, 3, 4, 5, 6, 7] as const;
 export type DayOfWeek = (typeof daysOfWeek)[number];
@@ -96,7 +103,7 @@ export type RecurrencePlacement =
  */
 export type RecurrencePeriod =
   | {
-      /** A whole number from 1 up. */
+      /** A whole number from 1 to `maxRecurrenceInterval`. */
       readonly interval: number;
       readonly unit: "day" | "weekday";
     }
@@ -242,6 +249,7 @@ export function overlapsNextOccurrence(
   if (dates.start === null || dates.due === null) return false;
   const from = countsFrom(rule, dates, eventDay);
   const next = nextOccurrence(rule.period, from);
+  if (next === null) return false;
   // As planAdvance moves it: the start keeps its days before the due date.
   const movedStart = addDays(next, daysBetween(dates.due, dates.start));
   return compareDays(movedStart, from) < 0;
@@ -298,15 +306,30 @@ export function countEnd(
 }
 
 /**
+ * `rule` as it is written over the rule the notes hold now, `stored`: a count
+ * goes on from the remaining `stored` has when the total is the same, as
+ * `countEnd` decides (GLOSSARY: 重复规则, #266). The rule being saved was
+ * drafted from the rule read when its popup opened; occurrences used up
+ * since are kept used up.
+ */
+export function overStoredRule(
+  rule: RecurrenceRule,
+  stored: RecurrenceRead,
+): RecurrenceRule {
+  if (rule.end?.kind !== "count") return rule;
+  const current = stored.kind === "rule" ? stored.rule.end : undefined;
+  return { ...rule, end: countEnd(rule.end.total, current) };
+}
+
+/**
  * Whether the end condition stops the recurrence before `next` (GLOSSARY:
  * 重复规则): `next` is after the end day, or this occurrence was the one
- * remaining.
+ * remaining. No next occurrence (`null`, #265) is after any end day.
  */
-function endsBefore(end: RecurrenceEnd | undefined, next: CalendarDate) {
+function endsBefore(end: RecurrenceEnd | undefined, next: CalendarDate | null) {
   if (end === undefined) return false;
-  return end.kind === "until"
-    ? compareDays(next, end.day) > 0
-    : end.remaining <= 1;
+  if (end.kind === "count") return end.remaining <= 1;
+  return next === null || compareDays(next, end.day) > 0;
 }
 
 /**
@@ -333,9 +356,32 @@ function afterOccurrence(rule: RecurrenceRule): RecurrenceRule | undefined {
 }
 
 /**
+ * The rule lays out no next occurrence from the day it counts from, and no
+ * end condition is reached (GLOSSARY: 重复规则, #265): the task cannot
+ * advance. `countedFrom` is that day: the task's due or start date (on a
+ * fixed schedule), which changing the dates moves, or the day of the event
+ * (after completion, or without dates), which another day may not share.
+ */
+export class NoNextOccurrenceError extends Error {
+  override name = "NoNextOccurrenceError";
+  constructor(
+    readonly countedFrom: {
+      readonly date: "due" | "start" | "event";
+      readonly day: CalendarDate;
+    },
+  ) {
+    super(
+      "the recurrence rule has no next occurrence from the day it counts from",
+    );
+  }
+}
+
+/**
  * Advancing a recurring task once it is completed (GLOSSARY: 安排下一次):
  * the task itself only; its descendant tasks are planned by
- * `planDescendantAdvances` (descendants-advance.ts).
+ * `planDescendantAdvances` (descendants-advance.ts). Throws
+ * `NoNextOccurrenceError` when there is no next occurrence and the end
+ * condition is not reached.
  */
 export function planAdvance(
   rule: RecurrenceRule,
@@ -343,10 +389,8 @@ export function planAdvance(
   history: CompletionHistory,
   completion: CompletionEntry,
 ): AdvancePlan {
-  const next = nextOccurrence(
-    rule.period,
-    countsFrom(rule, task, completion.day),
-  );
+  const from = countsFrom(rule, task, completion.day);
+  const next = nextOccurrence(rule.period, from);
   if (endsBefore(rule.end, next)) {
     return {
       changes: { status: "done" },
@@ -354,6 +398,12 @@ export function planAdvance(
       next: null,
       recurrence: null,
     };
+  }
+  if (next === null) {
+    throw new NoNextOccurrenceError({
+      date: countingDate(rule, task),
+      day: from,
+    });
   }
   const recurrence = afterOccurrence(rule);
   const changes: TaskChanges =
@@ -439,12 +489,12 @@ export function planResume(
 
 /**
  * The next occurrence (GLOSSARY: 下次日期): the first day the period lays
- * out strictly after `from`.
+ * out strictly after `from`; `null` when it lays out none, ever (#265).
  */
 export function nextOccurrence(
   period: RecurrencePeriod,
   from: CalendarDate,
-): CalendarDate {
+): CalendarDate | null {
   switch (period.unit) {
     case "day":
       return addDays(from, period.interval);
@@ -492,21 +542,23 @@ export function nextOccurrence(
  * `inPeriod(1)`, … lay out: period 0 is the week, month or year `from` falls
  * in, each next one `interval` units later. Days a period does not have
  * (February 30, a fifth Friday in a month with four) are left out by
- * `inPeriod`, so that period is skipped (GLOSSARY: 重复规则).
+ * `inPeriod`, so that period is skipped (GLOSSARY: 重复规则). `null` when
+ * none ever comes (every 4 years on February 29 from a common year, #265).
  */
 function firstAfter(
   from: CalendarDate,
   inPeriod: (step: number) => readonly CalendarDate[],
-): CalendarDate {
-  // A day that exists once comes back within 400 years (the Gregorian
-  // cycle); the bound only guards against a loop without end.
+): CalendarDate | null {
+  // The calendar repeats every 400 years (the Gregorian cycle), and no
+  // period is shorter than a week: a day not laid out within this many
+  // periods never is.
   for (let step = 0; step <= 400 * 53; step += 1) {
     const [first] = inPeriod(step)
       .filter((date) => compareDays(date, from) > 0)
       .sort(compareDays);
     if (first) return first;
   }
-  throw new Error("no next occurrence within 400 years");
+  return null;
 }
 
 /**
@@ -519,7 +571,7 @@ export function nextInMonths(
   from: CalendarDate,
   interval: number,
   daysIn: (year: number, month: number) => readonly CalendarDate[],
-): CalendarDate {
+): CalendarDate | null {
   return firstAfter(from, (step) => {
     const { year, month } = monthsAfter(from.year, from.month, step * interval);
     return daysIn(year, month);
@@ -637,13 +689,20 @@ export function isNotAdvanced<
 }
 
 /** Why a task cannot be skipped (GLOSSARY: 跳过). */
-export type NotSkippableReason = "not-recurring" | "paused" | "done" | "last";
+export type NotSkippableReason =
+  | "not-recurring"
+  | "paused"
+  | "done"
+  | "last"
+  /** The rule lays out no next occurrence from the task's dates (#265). */
+  | "no-next";
 
 /**
  * Whether a task can be skipped on the logical day `today` (GLOSSARY: 跳过),
  * with the rule that applies when it can: it holds a rule, not paused, it is
- * not done, and this is not its last occurrence (a skipped last occurrence
- * would leave it neither done nor recurring). A rule this plugin cannot read
+ * not done, this is not its last occurrence (a skipped last occurrence
+ * would leave it neither done nor recurring), and it has a next occurrence
+ * to skip to (#265). A rule this plugin cannot read
  * is refused as not recurring here; the caller reports it as unreadable.
  */
 export function skippable(
@@ -658,9 +717,9 @@ export function skippable(
   const rule = activeRule(task.recurrence);
   if (!rule) return { kind: "refused", reason: "paused" };
   if (task.status === "done") return { kind: "refused", reason: "done" };
-  if (isLastOccurrence(rule, task, today)) {
-    return { kind: "refused", reason: "last" };
-  }
+  const next = nextOccurrence(rule.period, countsFrom(rule, task, today));
+  if (endsBefore(rule.end, next)) return { kind: "refused", reason: "last" };
+  if (next === null) return { kind: "refused", reason: "no-next" };
   return { kind: "skippable", rule };
 }
 

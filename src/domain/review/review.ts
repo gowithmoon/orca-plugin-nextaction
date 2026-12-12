@@ -21,13 +21,19 @@ export const reviewUnits = ["day", "week", "month"] as const;
 export type ReviewUnit = (typeof reviewUnits)[number];
 
 /**
+ * The largest `every` a review interval can have (GLOSSARY: 回顾周期,
+ * #264), as a recurrence rule's interval.
+ */
+export const maxReviewEvery = 999;
+
+/**
  * How often a task is to be reviewed: every `every` units, on the review
  * placement chosen for the unit (GLOSSARY: 回顾周期, #105). Days have no
  * placement.
  */
 export type ReviewInterval =
   | {
-      /** A whole number from 1 up. */
+      /** A whole number from 1 to `maxReviewEvery`. */
       readonly every: number;
       readonly unit: "day";
     }

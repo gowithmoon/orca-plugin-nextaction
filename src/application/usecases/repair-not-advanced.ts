@@ -7,6 +7,7 @@ import type { Clock } from "../ports/clock";
 import type { DayBoundarySetting } from "../ports/day-boundary-setting";
 import type { TaskRepository } from "../ports/task-repository";
 import { advanceWrites, eventNow } from "./advance-writes";
+import { oneAtATime } from "./one-at-a-time";
 
 /**
  * What advancing did: the task's dates are on `next`; or, `next` being
@@ -46,7 +47,7 @@ export function createRepairNotAdvanced(deps: {
   clock: Clock;
   dayBoundary: DayBoundarySetting;
 }): RepairNotAdvanced {
-  return async (id) => {
+  const run: RepairNotAdvanced = async (id) => {
     const task = await deps.repository.getTask(id);
     if (!task || !isNotAdvanced(task)) {
       throw new NothingToAdvanceError(`task ${id} is not a task not advanced`);
@@ -59,4 +60,6 @@ export function createRepairNotAdvanced(deps: {
     if (plan.next === null) return { next: null };
     return { next: plan.next, repairedOn: repair.day };
   };
+  // One at a time per task (#267).
+  return (id) => oneAtATime(deps.repository, id, () => run(id));
 }

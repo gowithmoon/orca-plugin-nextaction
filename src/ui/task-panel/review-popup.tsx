@@ -14,6 +14,7 @@ import type {
 import type { SetReviewPlan } from "../../application/usecases/set-review-plan";
 import type { DayOfWeek } from "../../domain/recurrence/recurrence";
 import {
+  maxReviewEvery,
   nextReviewDay,
   planSetReview,
   type ReviewInterval,
@@ -248,12 +249,15 @@ function ReviewPlacementField(props: {
   );
 }
 
-/** A whole number from 1 up typed into the interval field, or `undefined`. */
-function typedEvery(text: string): number | undefined {
+/**
+ * A whole number from 1 up (to `max` when given) typed into the interval
+ * field, or `undefined`.
+ */
+function typedEvery(text: string, max = Infinity): number | undefined {
   const trimmed = text.trim();
   if (!/^\d+$/.test(trimmed)) return undefined;
   const every = Number(trimmed);
-  return every >= 1 ? every : undefined;
+  return every >= 1 && every <= max ? every : undefined;
 }
 
 const sameDay = (a: CalendarDate | null, b: CalendarDate | null) =>
@@ -303,8 +307,9 @@ function ReviewPopup(props: {
   // An unreadable plan cannot be overwritten (the use case refuses); the
   // popup says so instead of offering a save that would fail.
   const unreadable = task.review.kind === "unreadable";
-  const typed = typedEvery(every);
-  // `undefined` while the interval is incomplete (no whole number from 1 up).
+  const typed = typedEvery(every, maxReviewEvery);
+  // `undefined` while the interval is incomplete (no whole number from 1 to
+  // `maxReviewEvery`, #264).
   const setting: ReviewSetting | undefined =
     unit === "none"
       ? { interval: null, reviewOn }
@@ -312,10 +317,11 @@ function ReviewPopup(props: {
         ? undefined
         : { interval: intervalOf(typed, unit, placement), reviewOn };
   // The next review day the draft would give, by the rule saving applies.
-  const next =
+  const planned =
     setting && task.review.kind !== "unreadable"
-      ? nextReviewDay(planSetReview(task.review, setting, today))
+      ? planSetReview(task.review, setting, today)
       : null;
+  const next = planned && nextReviewDay(planned);
   const unchanged =
     setting !== undefined &&
     sameInterval(setting.interval, plan?.interval ?? null) &&
@@ -409,6 +415,7 @@ function ReviewPopup(props: {
                   aria-labelledby={id("interval")}
                   type="number"
                   min={1}
+                  max={maxReviewEvery}
                   step={1}
                   inputMode="numeric"
                   value={every}
@@ -433,6 +440,15 @@ function ReviewPopup(props: {
             />
           </div>
         </div>
+        {unit !== "none" &&
+          typed === undefined &&
+          typedEvery(every) !== undefined && (
+            <div className="nextaction-recurrence-popup-warning">
+              {t("The interval is at most ${max}.", {
+                max: String(maxReviewEvery),
+              })}
+            </div>
+          )}
         <ReviewPlacementField
           labelId={id("placement")}
           unit={unit}
@@ -479,6 +495,14 @@ function ReviewPopup(props: {
             aria-live="polite"
           >
             {t("Next review: ${date}", { date: formatDate(next, today) })}
+          </div>
+        )}
+        {!next && planned?.interval && planned.lastReviewed && (
+          // The placement never comes round from the last reviewed day (#265).
+          <div className="nextaction-recurrence-popup-warning">
+            {t(
+              "The interval never comes round on this placement: the task is not due for review by it.",
+            )}
           </div>
         )}
       </div>

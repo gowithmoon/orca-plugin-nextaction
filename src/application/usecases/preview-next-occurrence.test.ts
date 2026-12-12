@@ -109,3 +109,27 @@ describe("preview next occurrence", () => {
     ).toMatchObject({ next: { year: 2026, month: 10, day: 19 }, last: true });
   });
 });
+
+describe("previewing a rule with no next occurrence (#265)", () => {
+  it("has no next occurrence and is not the last one", () => {
+    const preview = createPreviewNextOccurrence(deps());
+    expect(
+      preview(
+        {
+          period: {
+            interval: 12,
+            unit: "month",
+            placement: { kind: "daysOfMonth", days: [31] },
+          },
+          basis: "schedule",
+        },
+        { start: null, due: { year: 2026, month: 4, day: 30 } },
+      ),
+    ).toEqual({
+      from: { date: "due", day: { year: 2026, month: 4, day: 30 } },
+      next: null,
+      last: false,
+      overlaps: false,
+    });
+  });
+});

@@ -155,6 +155,7 @@ describe("readReview and planReviewWrite", () => {
       { interval: { every: 1.5, unit: "week" } },
     ],
     ["an interval without a number", { interval: { unit: "week" } }],
+    ["an interval over 999 (#264)", { interval: { every: 1000, unit: "day" } }],
     ["an unknown unit", { interval: { every: 1, unit: "year" } }],
     ["a last reviewed day that is not a day", { lastReviewed: "2026-02-30" }],
     ["a last reviewed day not as YYYY-MM-DD", { lastReviewed: "2026/10/01" }],

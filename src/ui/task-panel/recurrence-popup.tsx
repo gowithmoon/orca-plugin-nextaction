@@ -17,6 +17,7 @@ import type {
 import type { SetRecurrence } from "../../application/usecases/set-recurrence";
 import {
   countEnd,
+  maxRecurrenceInterval,
   type RecurrenceBasis,
   type RecurrenceEnd,
   type RecurrenceRule,
@@ -94,20 +95,38 @@ function previewText(
   rule: RecurrenceRule,
   today: CalendarDate,
 ): string {
-  const values = {
-    from: formatDate(preview.from.day, today),
-    date: formatDate(preview.next, today),
-  };
+  const { next } = preview;
   if (preview.last) {
-    // A count running out has no day to tell; an end day does.
-    if (rule.end?.kind !== "until") {
+    // A count running out has no day to tell; an end day does, unless the
+    // rule lays out none (#265).
+    if (rule.end?.kind !== "until" || next === null) {
       return t("Last occurrence: once done, the rule is removed.");
     }
     return t(
       "Last occurrence (${date} is past the end day): once done, the rule is removed.",
-      values,
+      { date: formatDate(next, today) },
     );
   }
+  if (next === null) {
+    // Paused, it completes as a plain task (GLOSSARY: 暂停重复).
+    if (rule.paused) {
+      return t(
+        "No next occurrence. While paused, completing it does not repeat.",
+      );
+    }
+    // From the day it is done, another day may have one (#265).
+    return preview.from.date === "event"
+      ? t(
+          "Done today, it would have no next occurrence: it cannot be completed or skipped today. Change the rule, or do it on another day.",
+        )
+      : t(
+          "No next occurrence after the task's dates: it cannot be completed or skipped until the rule or the dates are changed.",
+        );
+  }
+  const values = {
+    from: formatDate(preview.from.day, today),
+    date: formatDate(next, today),
+  };
   switch (preview.from.date) {
     case "due":
       return t(
@@ -127,12 +146,15 @@ function previewText(
 /** Opens the popup for `task`, replacing one already open. */
 export type OpenRecurrencePopup = (task: Task) => void;
 
-/** A whole number from 1 up typed into the interval field, or `undefined`. */
-function typedInterval(text: string): number | undefined {
+/**
+ * A whole number from 1 up (to `max` when given) typed into a field, or
+ * `undefined`.
+ */
+function typedWhole(text: string, max = Infinity): number | undefined {
   const trimmed = text.trim();
   if (!/^\d+$/.test(trimmed)) return undefined;
-  const interval = Number(trimmed);
-  return interval >= 1 ? interval : undefined;
+  const value = Number(trimmed);
+  return value >= 1 && value <= max ? value : undefined;
 }
 
 function RecurrencePopup(props: {
@@ -197,7 +219,7 @@ function RecurrencePopup(props: {
     ),
   );
 
-  const typed = typedInterval(interval);
+  const typed = typedWhole(interval, maxRecurrenceInterval);
   const today = deps.today();
   // The end condition as chosen; `undefined` while it is incomplete (no day
   // picked, or no whole number from 1 up typed).
@@ -208,7 +230,7 @@ function RecurrencePopup(props: {
       case "until":
         return endDay ? { kind: "until", day: endDay } : undefined;
       case "count": {
-        const total = typedInterval(endTotal);
+        const total = typedWhole(endTotal);
         return total === undefined ? undefined : countEnd(total, current?.end);
       }
     }
@@ -336,6 +358,7 @@ function RecurrencePopup(props: {
               aria-labelledby={id("interval")}
               type="number"
               min={1}
+              max={maxRecurrenceInterval}
               step={1}
               inputMode="numeric"
               value={interval}
@@ -358,6 +381,13 @@ function RecurrencePopup(props: {
             />
           </div>
         </div>
+        {typed === undefined && typedWhole(interval) !== undefined && (
+          <div className="nextaction-recurrence-popup-warning">
+            {t("The interval is at most ${max}.", {
+              max: String(maxRecurrenceInterval),
+            })}
+          </div>
+        )}
         <RecurrencePlacementField
           labelId={id("placement")}
           unit={unit}

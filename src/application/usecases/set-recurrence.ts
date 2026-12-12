@@ -5,6 +5,7 @@
 // advances the task in the same undo.
 import {
   isResume,
+  overStoredRule,
   planResume,
   type RecurrenceRule,
 } from "../../domain/recurrence/recurrence";
@@ -19,6 +20,7 @@ import {
   standingScheduleCleared,
 } from "./advance-writes";
 import { CompletionHistoryUnreadableError } from "./completion-history-unreadable-error";
+import { oneAtATime } from "./one-at-a-time";
 import {
   checkStandingSchedule,
   replacingStandingSchedule,
@@ -43,7 +45,8 @@ export type SetRecurrenceResult =
 
 /**
  * Writes `rule` as task `id`'s recurrence rule in one undo; `null` removes
- * it. `standingSchedule` (GLOSSARY: 常设排期), when given, is written in the
+ * it. A count with the total the task's rule has now goes on from its
+ * remaining occurrences, whatever `rule` holds (#266). `standingSchedule` (GLOSSARY: 常设排期), when given, is written in the
  * same undo, `null` clearing it; absent, it is left as it is, except that
  * removing the rule (by `null`, or on the last occurrence) removes it too
  * (ADR 0029; one this plugin cannot read is kept). One the rule
@@ -61,7 +64,7 @@ export function createSetRecurrence(deps: {
   clock: Clock;
   dayBoundary: DayBoundarySetting;
 }): SetRecurrence {
-  return async (id, rule, standingSchedule) => {
+  const run: SetRecurrence = async (id, rule, standingSchedule) => {
     if (standingSchedule) {
       // Checked against the rule being written, before anything is.
       checkStandingSchedule(
@@ -71,6 +74,8 @@ export function createSetRecurrence(deps: {
       );
     }
     const task = await deps.repository.getTask(id);
+    // A count of occurrences goes on from what the notes hold now (#266).
+    const written = rule && task ? overStoredRule(rule, task.recurrence) : rule;
     const standing =
       standingSchedule === undefined
         ? {}
@@ -80,11 +85,11 @@ export function createSetRecurrence(deps: {
     // Anything but a resume only writes the rule (a block that is no longer
     // a task fails there, writing nothing). Removing it removes the standing
     // schedule with it, in the same undo (ADR 0029).
-    if (!task || !isResume(task, rule)) {
+    if (!task || !isResume(task, written)) {
       const removed =
-        rule === null && task ? standingScheduleCleared(task) : {};
+        written === null && task ? standingScheduleCleared(task) : {};
       await deps.repository.updateTask(id, {
-        recurrence: rule,
+        recurrence: written,
         ...removed,
         ...standing,
       });
@@ -95,7 +100,7 @@ export function createSetRecurrence(deps: {
       throw new CompletionHistoryUnreadableError(id, read.reason);
     }
     const resume = eventNow(deps);
-    const plan = planResume(rule, task, read.history, resume);
+    const plan = planResume(written, task, read.history, resume);
     // The rule (with one of the remaining occurrences used up when it counts
     // them, removed on the last occurrence, #89, the standing schedule with
     // it), the task's status and dates, and its done descendant tasks (#90)
@@ -106,7 +111,7 @@ export function createSetRecurrence(deps: {
       {
         ...plan,
         // Absent when the rule is unchanged: the resumed rule is written.
-        recurrence: plan.recurrence === undefined ? rule : plan.recurrence,
+        recurrence: plan.recurrence === undefined ? written : plan.recurrence,
       },
       resume.at,
     );
@@ -120,4 +125,7 @@ export function createSetRecurrence(deps: {
     if (plan.next === null) return { kind: "ended" };
     return { kind: "advanced", next: plan.next, resumedOn: resume.day };
   };
+  // One at a time per task (#267).
+  return (id, rule, standingSchedule) =>
+    oneAtATime(deps.repository, id, () => run(id, rule, standingSchedule));
 }

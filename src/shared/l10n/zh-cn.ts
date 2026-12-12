@@ -414,6 +414,21 @@ const zhCN: Record<string, string> = {
   "Not skipped: the task is done.": "无法跳过：任务已经完成。",
   "Not skipped: this is the last time. To stop repeating, remove the rule.":
     "无法跳过：这是最后一次。不想再重复请移除重复规则。",
+  "The interval is at most ${max}.": "间隔最大为 ${max}。",
+  "The interval never comes round on this placement: the task is not due for review by it.":
+    "按这个周期，指定的日子永远不会到来：任务不会因为回顾周期而需要回顾。",
+  "Its recurrence rule has no next occurrence after the task's dates. Change the rule or the dates.":
+    "按这个重复规则，从任务现在的日期往后不会再有下一次。请修改重复规则或任务的日期。",
+  "Its recurrence rule has no next occurrence counted from the day it is done. Change the rule, or do it on another day.":
+    "按这个重复规则，从完成的这一天往后不会再有下一次。请修改重复规则，或换一天再做。",
+  "Not skipped: its recurrence rule has no next occurrence to skip to.":
+    "无法跳过：按这个重复规则不会再有下一次。",
+  "No next occurrence after the task's dates: it cannot be completed or skipped until the rule or the dates are changed.":
+    "从任务现在的日期往后不会再有下一次：修改规则或任务的日期之前，不能完成或跳过。",
+  "Done today, it would have no next occurrence: it cannot be completed or skipped today. Change the rule, or do it on another day.":
+    "今天完成的话不会再有下一次：今天不能完成或跳过。请修改规则，或换一天再做。",
+  "No next occurrence. While paused, completing it does not repeat.":
+    "不会再有下一次。暂停期间完成不会重复。",
   "Could not skip: its recurrence rule cannot be read (${reason}) and is kept as it is.":
     "无法跳过：重复规则读取失败（${reason}），规则没有改动。",
   "Could not skip: its completion history cannot be read and is kept as it is.":

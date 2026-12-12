@@ -17,6 +17,7 @@ import type { DayBoundarySetting } from "../ports/day-boundary-setting";
 import type { TaskRepository } from "../ports/task-repository";
 import { advanceWrites, eventNow } from "./advance-writes";
 import { CompletionHistoryUnreadableError } from "./completion-history-unreadable-error";
+import { oneAtATime } from "./one-at-a-time";
 import { RecurrenceUnreadableError } from "./recurrence-unreadable-error";
 
 /** What changing the status did. */
@@ -54,7 +55,7 @@ export function createChangeStatus(deps: {
   clock: Clock;
   dayBoundary: DayBoundarySetting;
 }): ChangeStatus {
-  return async (id, status) => {
+  const run: ChangeStatus = async (id, status) => {
     // An empty or unknown status reads as inbox (taskFromNotes) but holds no
     // status: choosing inbox writes it, which repairs the task (#35 story 39).
     const task = await deps.repository.getTask(id);
@@ -113,4 +114,6 @@ export function createChangeStatus(deps: {
     ]);
     return { kind: "changed" };
   };
+  // One at a time per task (#267).
+  return (id, status) => oneAtATime(deps.repository, id, () => run(id, status));
 }

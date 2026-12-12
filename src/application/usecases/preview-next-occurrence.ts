@@ -26,9 +26,11 @@ export interface NextOccurrencePreview {
   };
   /**
    * The next occurrence the period lays out from `from`; on the last
-   * occurrence, the one that falls outside the end condition.
+   * occurrence, the one that falls outside the end condition. `null` when
+   * the period lays out none, ever (#265): completing it is refused unless
+   * this is the last occurrence.
    */
-  readonly next: CalendarDate;
+  readonly next: CalendarDate | null;
   /**
    * Completing it today would be its last occurrence (#89): the task would
    * stay done, the rule removed.

@@ -5,6 +5,7 @@ import {
   createInMemoryTaskRepository,
   type InMemoryTaskRepository,
 } from "../../../tests/in-memory-task-repository";
+import { NoNextOccurrenceError } from "../../domain/recurrence/recurrence";
 import { taskStatuses } from "../../domain/task/task";
 import { createChangeStatus } from "./change-status";
 import { CompletionHistoryUnreadableError } from "./completion-history-unreadable-error";
@@ -739,5 +740,63 @@ describe("completing a recurring task with a standing schedule (GLOSSARY: 常设
       standingSchedule: unreadable,
     });
     expect(repository.writeCount()).toBe(1);
+  });
+});
+
+describe("completing a recurring task with no next occurrence (#265)", () => {
+  it("is refused, writing nothing", async () => {
+    const repository = createInMemoryTaskRepository();
+    // Every 4 years on February 29, due in 2029: only common years follow.
+    repository.addTask({
+      id: 90,
+      status: "todo",
+      due: { year: 2029, month: 2, day: 28 },
+      recurrence: {
+        kind: "rule",
+        rule: {
+          period: {
+            interval: 4,
+            unit: "year",
+            placement: { kind: "daysOfYear", days: [{ month: 2, day: 29 }] },
+          },
+          basis: "schedule",
+        },
+      },
+    });
+    const changeStatus = createChangeStatus(deps(repository));
+
+    await expect(changeStatus(90, "done")).rejects.toThrow(
+      NoNextOccurrenceError,
+    );
+    expect(repository.writeCount()).toBe(0);
+  });
+});
+
+describe("completing the same task twice at once (#267)", () => {
+  it("completes it twice in turn: as many advances as completions recorded", async () => {
+    const repository = createInMemoryTaskRepository();
+    repository.addTask({
+      id: 91,
+      status: "todo",
+      due: { year: 2026, month: 10, day: 5 },
+      recurrence: {
+        kind: "rule",
+        rule: { period: { interval: 1, unit: "week" }, basis: "schedule" },
+      },
+    });
+    const changeStatus = createChangeStatus(deps(repository));
+
+    // Two clicks before the panel shows the first one done.
+    await Promise.all([changeStatus(91, "done"), changeStatus(91, "done")]);
+
+    const read = await repository.readCompletionHistory(91);
+    if (read.kind !== "readable") throw new Error("unreadable");
+    expect(read.history).toHaveLength(2);
+    // October 5, advanced twice.
+    expect((await repository.getTask(91))?.due).toEqual({
+      year: 2026,
+      month: 10,
+      day: 19,
+    });
   });
 });

@@ -1,7 +1,7 @@
 // The review plan (GLOSSARY: 回顾周期, 指定回顾日, 标记已回顾) as stored in the
 // plugin block property `nextaction.review`: `{ v: 1, interval?: { every,
 // unit, placement? }, lastReviewed?: "YYYY-MM-DD", reviewOn?: "YYYY-MM-DD" }`.
-// `every` is a whole number from 1 up, `unit` one of `day` / `week` /
+// `every` is a whole number from 1 to 999, `unit` one of `day` / `week` /
 // `month`; the days are logical days. The optional `placement` (回顾落点,
 // #105; added within v1, ADR 0008) is, for a week, `{ kind: "daysOfWeek",
 // days: [1–7, …] }` (at least one, Monday 1); for a month `{ kind:
@@ -17,6 +17,7 @@ import {
   type WeekPlacement,
 } from "../../../domain/recurrence/recurrence";
 import {
+  maxReviewEvery,
   type ReviewInterval,
   type ReviewMonthPlacement,
   type ReviewPlan,
@@ -57,8 +58,13 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 function parseInterval(value: unknown): ReviewInterval | string {
   if (!isObject(value)) return "the review interval is not an object";
   const { every, unit } = value;
-  if (typeof every !== "number" || !Number.isInteger(every) || every < 1) {
-    return "the review interval is not a whole number from 1 up";
+  if (
+    typeof every !== "number" ||
+    !Number.isInteger(every) ||
+    every < 1 ||
+    every > maxReviewEvery
+  ) {
+    return `the review interval is not a whole number from 1 to ${maxReviewEvery}`;
   }
   if (!reviewUnits.includes(unit as ReviewUnit)) {
     return "the review interval's unit is not one this plugin knows";

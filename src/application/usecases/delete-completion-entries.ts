@@ -10,6 +10,7 @@ import {
 import type { TaskId } from "../../domain/task/task";
 import type { TaskRepository } from "../ports/task-repository";
 import { CompletionHistoryUnreadableError } from "./completion-history-unreadable-error";
+import { oneAtATime } from "./one-at-a-time";
 
 /** Which entry to delete: its time and what it records. */
 export interface CompletionEntryKey {
@@ -29,7 +30,7 @@ export type DeleteCompletionEntry = (
 export function createDeleteCompletionEntry(deps: {
   repository: TaskRepository;
 }): DeleteCompletionEntry {
-  return async (id, key) => {
+  const run: DeleteCompletionEntry = async (id, key) => {
     const read = await deps.repository.readCompletionHistory(id);
     // Only discarding overwrites what cannot be read (docs/ARCHITECTURE.md §4).
     if (read.kind === "unreadable") {
@@ -44,6 +45,8 @@ export function createDeleteCompletionEntry(deps: {
     if (kept.length === read.history.length) return;
     await deps.repository.updateTask(id, { completionHistory: kept });
   };
+  // One at a time per task (#267).
+  return (id, key) => oneAtATime(deps.repository, id, () => run(id, key));
 }
 
 /**
@@ -55,11 +58,13 @@ export type ClearCompletionHistory = (id: TaskId) => Promise<void>;
 export function createClearCompletionHistory(deps: {
   repository: TaskRepository;
 }): ClearCompletionHistory {
-  return async (id) => {
+  const run: ClearCompletionHistory = async (id) => {
     const read = await deps.repository.readCompletionHistory(id);
     if (read.kind === "unreadable") {
       throw new CompletionHistoryUnreadableError(id, read.reason);
     }
     await deps.repository.updateTask(id, { completionHistory: [] });
   };
+  // One at a time per task (#267).
+  return (id) => oneAtATime(deps.repository, id, () => run(id));
 }

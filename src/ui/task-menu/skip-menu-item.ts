@@ -1,6 +1,6 @@
 // The task menu's "Skip this occurrence" (#91): shown only for a recurring
 // task that can be skipped (its rule not paused, not done, not on its last
-// occurrence), right after the status group. Verified by hand in Orca
+// occurrence, with a next occurrence to skip to), right after the status group. Verified by hand in Orca
 // (docs/ARCHITECTURE.md §5).
 import {
   type CanSkipOccurrence,
@@ -27,6 +27,10 @@ function refusedText(reason: NotSkippableReason): string {
     case "last":
       return t(
         "Not skipped: this is the last time. To stop repeating, remove the rule.",
+      );
+    case "no-next":
+      return t(
+        "Not skipped: its recurrence rule has no next occurrence to skip to.",
       );
   }
 }
