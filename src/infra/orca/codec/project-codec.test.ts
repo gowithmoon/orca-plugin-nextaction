@@ -14,7 +14,7 @@ const taskTagId = 88;
 const zhTag: ProjectTagContext = { tagBlockId: projectTagId, invalidated: [] };
 
 function block(
-  data: { name: string; value?: unknown }[] | null,
+  data: { name: string; type?: number; value?: unknown }[] | null,
   extra: Partial<{
     id: number;
     parent: number | null;
@@ -63,6 +63,7 @@ describe("decodeProject", () => {
           { name: "截止日期", value: "2026-12-30T16:00:00.000Z" },
           { name: "重要性", value: 6 },
           { name: "紧急度", value: 2 },
+          { name: "顺序执行", type: 4, value: true },
         ]),
       ),
     ).toEqual({
@@ -74,6 +75,7 @@ describe("decodeProject", () => {
       due: { year: 2026, month: 12, day: 31 },
       importance: 6,
       urgency: 2,
+      sequential: true,
       created: new Date("2026-10-15T01:00:00.000Z"),
       review: { kind: "none" },
     });
@@ -111,10 +113,33 @@ describe("decodeProject", () => {
       block([
         { name: "Project status", value: "Paused" },
         { name: "Goal", value: "Moved in" },
+        { name: "Sequential", type: 4, value: true },
       ]),
     );
     expect(project.status).toBe("paused");
     expect(project.goal).toBe("Moved in");
+    expect(project.sequential).toBe(true);
+  });
+
+  it.each([
+    ["false", false],
+    ["empty", null],
+    ["missing", undefined],
+    ["not a boolean", "true"],
+  ])("reads a sequential value that is %s as off (ADR 0030)", (_, value) => {
+    const data =
+      value === undefined
+        ? []
+        : [{ name: "顺序执行", value: value as unknown }];
+    expect(decoded(block(data)).sequential).toBe(false);
+  });
+
+  it("reads an invalidated sequential as off", () => {
+    const project = decoded(block([{ name: "顺序执行", value: true }]), {
+      tagBlockId: projectTagId,
+      invalidated: ["sequential"],
+    });
+    expect(project.sequential).toBe(false);
   });
 
   it("reads a freshly tagged project as planning, rated 4, with no goal (project-tag)", () => {
@@ -132,6 +157,7 @@ describe("decodeProject", () => {
       due: null,
       importance: 4,
       urgency: 4,
+      sequential: false,
     });
   });
 
@@ -258,6 +284,27 @@ describe("encodeProjectChanges", () => {
         { language: "en", invalidated: [] },
       ),
     ).toEqual([{ name: "Due", type: 5, value: new Date(2026, 11, 31) }]);
+  });
+
+  it("writes sequential as a boolean, always with its type (ADR 0030)", () => {
+    expect(encodeProjectChanges({ sequential: true }, zh)).toEqual([
+      { name: "顺序执行", type: 4, value: true },
+    ]);
+    expect(
+      encodeProjectChanges(
+        { sequential: false },
+        { language: "en", invalidated: [] },
+      ),
+    ).toEqual([{ name: "Sequential", type: 4, value: false }]);
+  });
+
+  it("refuses to write an invalidated sequential, encoding nothing", () => {
+    expect(() =>
+      encodeProjectChanges(
+        { sequential: true },
+        { language: "zh", invalidated: ["sequential"] },
+      ),
+    ).toThrow("invalidated");
   });
 
   it("clears the goal and the dates with null", () => {

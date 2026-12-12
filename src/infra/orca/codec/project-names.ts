@@ -13,6 +13,8 @@ export const projectPropertyKeys = [
   "due",
   "importance",
   "urgency",
+  // Added after the others (ADR 0008): appended, the earlier ones kept.
+  "sequential",
 ] as const;
 export type ProjectPropertyKey = (typeof projectPropertyKeys)[number];
 
@@ -25,6 +27,8 @@ const projectPropertyNames: NameTable<ProjectPropertyKey> = {
   due: { zh: "截止日期", en: "Due" },
   importance: { zh: "重要性", en: "Importance" },
   urgency: { zh: "紧急度", en: "Urgency" },
+  // The task tag's name for its own sequential (ADR 0030).
+  sequential: { zh: "顺序执行", en: "Sequential" },
 };
 
 const projectStatusNames: NameTable<ProjectStatus> = {

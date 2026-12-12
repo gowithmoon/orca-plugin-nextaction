@@ -129,16 +129,24 @@ export interface TaskGraphOptions {
  * - `subtasks` (子任务阻塞): direct subtasks neither done nor someday. Not
  *   passed down, so its source is always the task itself.
  * - `sequential` (顺序阻塞): under a sequential parent, earlier sibling
- *   subtasks neither done nor someday. `source` is the sibling held back:
- *   the task itself, or an ancestor task for blocking passed down (ADR
- *   0015); `waitingFor` are its earlier siblings.
+ *   subtasks neither done nor someday; in a sequential project (ADR 0030),
+ *   earlier root tasks taking part, neither done nor someday, and `project`
+ *   says which. `source` is the task held back: the task itself, or an
+ *   ancestor task for blocking passed down (ADR 0015); `waitingFor` are the
+ *   earlier ones. A project root task below a sequential parent may hold
+ *   one of each.
  * - `cycle` (循环依赖): the task is on a dependency cycle (#60). `source` is
  *   the task itself; `waitingFor` are the tasks on the cycle it waits for
  *   directly, in note order.
  */
 export type BlockingReason =
   | (BlockingReasonBase & {
-      readonly kind: "subtasks" | "sequential" | "cycle";
+      readonly kind: "subtasks" | "cycle";
+    })
+  | (BlockingReasonBase & {
+      readonly kind: "sequential";
+      /** The project whose order it is; absent for a sequential parent's. */
+      readonly project?: ProjectId;
     })
   | (BlockingReasonBase & {
       readonly kind: "dependencies";
@@ -290,6 +298,29 @@ export function analyzeTaskGraph(
   };
 
   /**
+   * In a sequential project's order (ADR 0030), the earlier root tasks that
+   * hold `item` back: neither done nor someday, with the project; `null`
+   * when it takes part in none, or nothing earlier holds it back.
+   */
+  const earlierOpenInProject = (
+    item: SnapshotTask,
+  ): { project: ProjectId; waitingFor: TaskId[] } | null => {
+    // Only a root task after the first has a project's relation.
+    const project = relations
+      .waitsFor(item.task.id)
+      .find((relation) => relation.project !== undefined)?.project;
+    if (project === undefined) return null;
+    const waitingFor = relations
+      .projectSequence(project)
+      .filter(
+        (earlier) =>
+          earlier.position < item.position && !releasesParent(earlier.task),
+      )
+      .map((earlier) => earlier.task.id);
+    return waitingFor.length > 0 ? { project, waitingFor } : null;
+  };
+
+  /**
    * The dependencies of `item` not yet met (GLOSSARY: 依赖), in the order
    * the notes hold them. A dependency is met when its target is done; a
    * target that is not a task in the snapshot is a stale dependency and
@@ -404,6 +435,15 @@ export function analyzeTaskGraph(
           kind: "sequential",
           source: link.task.id,
           waitingFor,
+        });
+      }
+      const inProject = earlierOpenInProject(link);
+      if (inProject) {
+        blockedBy.push({
+          kind: "sequential",
+          source: link.task.id,
+          waitingFor: inProject.waitingFor,
+          project: inProject.project,
         });
       }
     }

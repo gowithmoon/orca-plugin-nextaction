@@ -311,4 +311,34 @@ describe("move task", () => {
     ).rejects.toThrow("no panel");
     expect(repository.moves()).toEqual([]);
   });
+
+  it("refuses a move into a sequential project's order after a root task depending on it (ADR 0030), writing nothing", async () => {
+    const repository = createInMemoryTaskRepository();
+    repository.addProject({ id: 10, text: "Move house", sequential: true });
+    repository.addTask(
+      { id: 1, text: "Pack", dependencies: [3] },
+      { parentId: 10 },
+    );
+    repository.addTask({ id: 2, text: "Move" }, { parentId: 10 });
+    repository.addBlock(20, { text: "Journal" });
+    repository.addTask({ id: 3, text: "Buy boxes" }, { parentId: 20 });
+    const moveTask = createMoveTask({ repository });
+
+    for (const move of [
+      { id: 3, projectEnd: 10 },
+      { id: 3, target: 2, placement: "after" as const },
+    ]) {
+      const refused = moveTask(move);
+      await expect(refused).rejects.toBeInstanceOf(DependencyCycleError);
+      await expect(refused).rejects.toMatchObject({
+        cycle: { kind: "move", cycleWith: { id: 1, text: "Pack" } },
+      });
+    }
+    expect(repository.moves()).toEqual([]);
+    // Before the root task depending on it, it is no cycle.
+    await moveTask({ id: 3, target: 1, placement: "before" });
+    expect(repository.moves()).toEqual([
+      { id: 3, target: 1, placement: "before" },
+    ]);
+  });
 });

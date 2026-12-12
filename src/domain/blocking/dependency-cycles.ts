@@ -5,12 +5,15 @@
 // - X depends on Y: X and every descendant task of X wait for Y.
 // - A parent task waits for each of its direct subtasks.
 // - Under a sequential parent, a later subtask and every descendant task of
-//   it wait for each earlier sibling subtask.
+//   it wait for each earlier sibling subtask; in a sequential project, a
+//   later root task taking part and everything below it wait for each
+//   earlier one (ADR 0030).
 // - A stale dependency (its target is not a task) is not in the graph.
 //
 // A task on a cycle of this graph can never be a next action. The same
 // graph answers "would this change make a cycle", so what the task panel
 // refuses and what reading shows agree. Pure.
+import type { ProjectId } from "../project/project";
 import type { TaskId } from "../task/task";
 import type { SnapshotTask, TaskGraphSnapshot } from "./task-graph";
 import { isSelfOrBelow, movedSnapshot, type TaskMove } from "./task-move";
@@ -285,8 +288,8 @@ export function targetsThatCycle(
 
 /**
  * A wait that turning sequential on would put on a dependency cycle: task
- * `waiting` (a later subtask, or something below one) would wait for the
- * earlier subtask `waitingFor`, which already waits for it.
+ * `waiting` (a later subtask or project root task, or something below one)
+ * would wait for the earlier one `waitingFor`, which already waits for it.
  */
 export interface SequentialCycle {
   readonly waiting: TaskId;
@@ -312,10 +315,45 @@ export function sequentialCycle(
         : item,
     ),
   });
+  return firstCycleInOrder(after, after.childrenOf(id));
+}
+
+/**
+ * Whether turning sequential on for project `id` would make a dependency
+ * cycle (ADR 0030): as `sequentialCycle`, over the root tasks taking part
+ * in its order. `null` when none would, and when it is sequential already
+ * or not a project (the project tag paused included).
+ */
+export function projectSequentialCycle(
+  snapshot: TaskGraphSnapshot,
+  id: ProjectId,
+): SequentialCycle | null {
+  const entry = snapshot.projects?.find((item) => item.project.id === id);
+  if (!entry || entry.project.sequential) return null;
+  const after = taskRelationsOf({
+    ...snapshot,
+    projects: snapshot.projects?.map((item) =>
+      item === entry
+        ? { ...item, project: { ...item.project, sequential: true } }
+        : item,
+    ),
+  });
+  return firstCycleInOrder(after, after.projectSequence(id));
+}
+
+/**
+ * The first wait in note order that `order` (tasks one after another, as
+ * the relations `after` hold them) puts on a dependency cycle: a task at or
+ * below a later one on the same cycle as an earlier one. `null` for none.
+ */
+function firstCycleInOrder(
+  after: TaskRelations<SnapshotTask>,
+  order: readonly SnapshotTask[],
+): SequentialCycle | null {
   const component = components(after, waitsForGraph(after));
-  /** The first subtask so far on each component, by component number. */
+  /** The first one so far on each component, by component number. */
   const earliest = new Map<number | undefined, TaskId>();
-  for (const later of after.childrenOf(id)) {
+  for (const later of order) {
     for (const waiting of subtree(after, later.task.id)) {
       const waitingFor = earliest.get(component.get(waiting));
       if (waitingFor !== undefined) return { waiting, waitingFor };

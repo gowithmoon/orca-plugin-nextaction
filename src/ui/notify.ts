@@ -104,7 +104,7 @@ export function notifyFailure(
 }
 
 /** Why a write was refused for making a dependency cycle (#60). */
-function refusedCycleText(cycle: RefusedCycle): string {
+export function refusedCycleText(cycle: RefusedCycle): string {
   switch (cycle.kind) {
     case "dependencies":
       return t(

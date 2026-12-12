@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { ProjectId } from "../project/project";
 import type { TaskId } from "../task/task";
-import type { SnapshotTask } from "./task-graph";
+import type { SnapshotProject, SnapshotTask } from "./task-graph";
 import {
   buildTaskRelations,
   type RelatedTask,
@@ -201,6 +202,159 @@ describe("task relations: from a snapshot", () => {
     expect(relations.waitersOf(3)).toEqual([
       { kind: "subtask", waiting: 1, waitingFor: 3 },
       { kind: "dependency", waiting: 4, waitingFor: 3 },
+    ]);
+  });
+});
+
+describe("task relations: a sequential project's root tasks (ADR 0030)", () => {
+  /** A snapshot task with what the project order reads filled in. */
+  function rooted(
+    id: TaskId,
+    setup: {
+      parent?: TaskId;
+      sequential?: boolean;
+      dependencies?: TaskId[];
+      /** Its nearest project block. */
+      block?: ProjectId;
+      /** Its own 所属项目 setting. */
+      set?: ProjectId;
+      position?: number;
+    } = {},
+  ): SnapshotTask {
+    return {
+      ...task(id, setup),
+      ...(setup.block !== undefined && { projectBlock: setup.block }),
+      ...(setup.set !== undefined && {
+        projectSetting: { refId: 900 + id, target: setup.set },
+      }),
+    } as SnapshotTask;
+  }
+  function project(
+    id: ProjectId,
+    setup: { sequential?: boolean; position?: number; parent?: TaskId } = {},
+  ): SnapshotProject {
+    return {
+      project: {
+        id,
+        text: `project ${id}`,
+        status: "active",
+        sequential: setup.sequential ?? true,
+      },
+      position: setup.position ?? 0,
+      ...(setup.parent !== undefined && { parentId: setup.parent }),
+    } as SnapshotProject;
+  }
+
+  it("each root task under the project block waits for the one just before it, in note order", () => {
+    const relations = taskRelationsOf({
+      tasks: [
+        rooted(3, { block: 10 }),
+        rooted(1, { block: 10 }),
+        rooted(2, { block: 10 }),
+      ],
+      projects: [project(10)],
+    });
+
+    expect(relations.waitsFor(1)).toEqual([]);
+    expect(relations.waitsFor(3)).toEqual([
+      { kind: "sequential", waiting: 3, waitingFor: 2, project: 10 },
+    ]);
+    expect(relations.waitersOf(1)).toEqual([
+      { kind: "sequential", waiting: 2, waitingFor: 1, project: 10 },
+    ]);
+    expect(ids(relations.projectSequence(10))).toEqual([1, 2, 3]);
+  });
+
+  it("a project not sequential orders nothing", () => {
+    const relations = taskRelationsOf({
+      tasks: [rooted(1, { block: 10 }), rooted(2, { block: 10 })],
+      projects: [project(10, { sequential: false })],
+    });
+
+    expect(relations.waitsFor(2)).toEqual([]);
+    expect(relations.projectSequence(10)).toEqual([]);
+  });
+
+  it("while the project tag is paused nothing is ordered", () => {
+    // Paused: no project, and no task holds a project block.
+    const relations = taskRelationsOf({
+      tasks: [rooted(1), rooted(2)],
+      projectsPaused: true,
+    });
+
+    expect(relations.waitsFor(2)).toEqual([]);
+  });
+
+  it("only root tasks take part: subtasks follow their parent task", () => {
+    const relations = taskRelationsOf({
+      tasks: [
+        rooted(1, { block: 10 }),
+        rooted(2, { block: 10, parent: 1 }),
+        rooted(3, { block: 10 }),
+      ],
+      projects: [project(10)],
+    });
+
+    expect(ids(relations.projectSequence(10))).toEqual([1, 3]);
+    expect(relations.waitsFor(3)).toEqual([
+      { kind: "sequential", waiting: 3, waitingFor: 1, project: 10 },
+    ]);
+  });
+
+  it("a root task written elsewhere, belonging by its setting, takes no part", () => {
+    const relations = taskRelationsOf({
+      tasks: [
+        rooted(1, { block: 10 }),
+        rooted(2, { set: 10 }),
+        rooted(3, { block: 10 }),
+      ],
+      projects: [project(10)],
+    });
+
+    expect(ids(relations.projectSequence(10))).toEqual([1, 3]);
+    expect(relations.waitsFor(2)).toEqual([]);
+    expect(relations.waitersOf(2)).toEqual([]);
+  });
+
+  it("a root task set to another project, though under this block, takes part in neither", () => {
+    const relations = taskRelationsOf({
+      tasks: [
+        rooted(1, { block: 10 }),
+        rooted(2, { block: 10, set: 11 }),
+        rooted(3, { block: 10 }),
+      ],
+      projects: [project(10), project(11, { position: 50 })],
+    });
+
+    expect(ids(relations.projectSequence(10))).toEqual([1, 3]);
+    expect(relations.projectSequence(11)).toEqual([]);
+  });
+
+  it("a root task whose nearest project block is another project's takes no part", () => {
+    // Project 11's block sits below project 10's: 2 is project 11's.
+    const relations = taskRelationsOf({
+      tasks: [rooted(1, { block: 10 }), rooted(2, { block: 11 })],
+      projects: [project(10), project(11, { position: 1.5 })],
+    });
+
+    expect(ids(relations.projectSequence(10))).toEqual([1]);
+  });
+
+  it("a root task below a sequential parent task, under the project block, waits in both orders", () => {
+    // Project 10's block sits below task 1 (ADR 0025): 2 and 3 are its root
+    // tasks and also subtasks of 1.
+    const relations = taskRelationsOf({
+      tasks: [
+        rooted(1, { sequential: true }),
+        rooted(2, { parent: 1, block: 10 }),
+        rooted(3, { parent: 1, block: 10 }),
+      ],
+      projects: [project(10, { parent: 1, position: 1.5 })],
+    });
+
+    expect(relations.waitsFor(3)).toEqual([
+      { kind: "sequential", waiting: 3, waitingFor: 2 },
+      { kind: "sequential", waiting: 3, waitingFor: 2, project: 10 },
     ]);
   });
 });

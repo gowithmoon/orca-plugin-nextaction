@@ -9,6 +9,7 @@ import {
   type ProjectStatus,
 } from "../../../domain/project/project";
 import { defaultRating, isRating } from "../../../domain/task/task";
+import { PropType } from "../prop-type";
 import { textValue } from "./custom-property-codec";
 import type { NoteLanguage } from "./names";
 import {
@@ -80,7 +81,7 @@ export function encodeProjectChanges(
   },
 ): RefDataItem[] {
   const keys = (
-    ["goal", "start", "due", "importance", "urgency"] as const
+    ["goal", "start", "due", "importance", "urgency", "sequential"] as const
   ).filter((key) => changes[key] !== undefined);
   const refused = keys.filter((key) => tag.invalidated.includes(key));
   if (refused.length > 0) {
@@ -94,6 +95,10 @@ export function encodeProjectChanges(
       case "start":
       case "due":
         return dateItem(name, changes[key] ?? null);
+      case "sequential":
+        // Always with `type: 4`: without it Orca tags nothing and says
+        // nothing (next-action-hierarchy-boolean-deps).
+        return { name, type: PropType.Boolean, value: changes.sequential };
       default:
         return { name, value: changes[key] };
     }
@@ -143,6 +148,8 @@ export function decodeProject(
       due: dateValue(values.get("due")),
       importance: ratingValue(values.get("importance")),
       urgency: ratingValue(values.get("urgency")),
+      // Only `true` is on (next-action-hierarchy-boolean-deps).
+      sequential: values.get("sequential") === true,
       created: createdValue(block.id, block.created),
       // A plugin block property, apart from the task's (#274).
       review: reviewOf(block, "project"),

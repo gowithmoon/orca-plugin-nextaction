@@ -232,6 +232,7 @@ function freshProject(id: ProjectId, created: Date): Project {
     due: null,
     importance: 4,
     urgency: 4,
+    sequential: false,
     created,
     review: { kind: "none" },
   };

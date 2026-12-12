@@ -1,5 +1,6 @@
 // The project panel's form (GLOSSARY: 项目属性面板, #232): shows and edits
-// one project's built-in properties, its review plan (#274, the task panel's
+// one project's built-in properties (sequential among them, ADR 0030), its
+// review plan (#274, the task panel's
 // review row and popup), then the project tag's custom properties (#235),
 // each change one write and one undo.
 // The fields are the task panel's (task-panel-fields.tsx); the project
@@ -17,6 +18,7 @@ import type { ReadBlockRefCandidates } from "../../application/usecases/read-blo
 import type { ReadProjectForPanel } from "../../application/usecases/read-project-for-panel";
 import type { TaskCustomProperty } from "../../application/usecases/read-task";
 import type { SetProjectCustomProperty } from "../../application/usecases/set-project-custom-property";
+import type { SetProjectSequential } from "../../application/usecases/set-project-sequential";
 import {
   type Project,
   type ProjectChanges,
@@ -53,6 +55,7 @@ import {
   Field,
   NoteField,
   RatingField,
+  SequentialField,
 } from "../task-panel/task-panel-fields";
 
 export interface ProjectPanelFormDeps {
@@ -60,6 +63,11 @@ export interface ProjectPanelFormDeps {
   /** Shared with the project menu's project statuses (#144). */
   changeProjectStatus: ChangeProjectStatus;
   editProject: EditProject;
+  /**
+   * Switches sequential on or off (ADR 0030), refused when it would make a
+   * dependency cycle.
+   */
+  setProjectSequential: SetProjectSequential;
   /** The project's review plan (#274): the review popup, and marking. */
   openProjectReviewPopup: OpenProjectReviewPopup;
   markProjectReviewed: MarkProjectReviewed;
@@ -187,6 +195,7 @@ function Fields(props: {
   idPrefix: string;
   edit: (changes: ProjectChanges) => Promise<boolean>;
   changeStatus: (status: ProjectStatus) => void;
+  setSequential: (sequential: boolean) => void;
   canMarkReviewed: boolean;
   onOpenReview: () => void;
   onMarkReviewed: () => void;
@@ -252,6 +261,20 @@ function Fields(props: {
           value={project.urgency}
           name={urgencyName}
           onChange={(urgency) => void edit({ urgency })}
+        />
+      </Field>
+      {/* Always shown, with root tasks or none yet (ADR 0030). */}
+      <Field
+        label={t("Sequential")}
+        labelId={id("sequential")}
+        hint={t(
+          "Root tasks under the project block one at a time, in note order",
+        )}
+      >
+        <SequentialField
+          labelId={id("sequential")}
+          on={project.sequential}
+          onChange={props.setSequential}
         />
       </Field>
       <Field label={t("Review")} labelId={id("review")}>
@@ -363,6 +386,9 @@ export function ProjectPanelForm(props: {
     projectId,
     reload,
   );
+  const setSequential = (sequential: boolean) => {
+    void run(() => deps.setProjectSequential(projectId, sequential));
+  };
   const changeStatus = (status: ProjectStatus) => {
     deps.changeProjectStatus(projectId, status).catch((error: unknown) => {
       notifyProjectActionFailure(notify, error, (reason) =>
@@ -392,6 +418,7 @@ export function ProjectPanelForm(props: {
         idPrefix={idPrefix}
         edit={edit}
         changeStatus={changeStatus}
+        setSequential={setSequential}
         canMarkReviewed={deps.canMarkProjectReviewed(state.project)}
         onOpenReview={() => deps.openProjectReviewPopup(state.project)}
         onMarkReviewed={markReviewed}

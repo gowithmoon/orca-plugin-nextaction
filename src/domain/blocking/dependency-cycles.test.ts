@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Project, ProjectId } from "../project/project";
 import type {
   CalendarDate,
   DependencyMode,
@@ -9,10 +10,16 @@ import type {
 import {
   dependencyTargetsThatCycle,
   moveCycle,
+  projectSequentialCycle,
   sequentialCycle,
   targetsThatCycle,
 } from "./dependency-cycles";
-import { analyzeTaskGraph, type SnapshotTask } from "./task-graph";
+import {
+  analyzeTaskGraph,
+  type SnapshotProject,
+  type SnapshotTask,
+  type TaskGraphSnapshot,
+} from "./task-graph";
 
 const today: CalendarDate = { year: 2026, month: 10, day: 9 };
 
@@ -26,6 +33,10 @@ function task(
     dependencyMode?: DependencyMode;
     /** Its place in the notes; defaults to its ID. */
     position?: number;
+    /** Its nearest project block. */
+    block?: ProjectId;
+    /** Its own 所属项目 setting. */
+    set?: ProjectId;
   } = {},
 ): SnapshotTask {
   const full: Task = {
@@ -57,6 +68,23 @@ function task(
     task: full,
     parentId: setup.parent ?? null,
     position: setup.position ?? id,
+    ...(setup.block !== undefined && { projectBlock: setup.block }),
+    ...(setup.set !== undefined && {
+      projectSetting: { refId: 900 + id, target: setup.set },
+    }),
+  };
+}
+
+/** Project `id`, its block before every task, sequential unless told. */
+function project(id: ProjectId, sequential = true): SnapshotProject {
+  return {
+    project: {
+      id,
+      text: `project ${id}`,
+      status: "active",
+      sequential,
+    } as Project,
+    position: 0,
   };
 }
 
@@ -547,5 +575,93 @@ describe("what would make a cycle agrees with what reading finds", {
       }
     }
     expect(checked).toBeGreaterThan(100);
+  });
+});
+
+describe("dependency cycles in a sequential project's order (ADR 0030)", () => {
+  const inProject = (
+    tasks: readonly SnapshotTask[],
+    sequential = true,
+  ): TaskGraphSnapshot => ({ tasks, projects: [project(10, sequential)] });
+
+  it("an earlier root task depending on a later one is a cycle", () => {
+    const snapshot = inProject([
+      task(1, { block: 10, dependencies: [2] }),
+      task(2, { block: 10 }),
+    ]);
+    const graph = analyzeTaskGraph(snapshot, { today, previewDays: 0 });
+
+    expect(
+      graph.entry(2)?.blockedBy.find((reason) => reason.kind === "cycle"),
+    ).toEqual({ kind: "cycle", source: 2, waitingFor: [1] });
+  });
+
+  it("an earlier root task cannot depend on a later one or below it; a later one can depend on an earlier", () => {
+    const snapshot = inProject([
+      task(1, { block: 10 }),
+      task(2, { block: 10 }),
+      task(3, { block: 10, parent: 2 }),
+    ]);
+
+    expect(targetsThatCycle(snapshot, 1, [2, 3])).toEqual([2, 3]);
+    expect(targetsThatCycle(snapshot, 2, [1])).toEqual([]);
+  });
+
+  it("moving a task to the project block's end, after a root task depending on it, makes a cycle", () => {
+    const snapshot = inProject([
+      task(1, { block: 10, dependencies: [5] }),
+      task(5),
+    ]);
+
+    expect(moveCycle(snapshot, { id: 5, projectEnd: 10 })).toEqual({
+      cycleWith: 1,
+    });
+    expect(
+      moveCycle(inProject(snapshot.tasks, false), { id: 5, projectEnd: 10 }),
+    ).toBeNull();
+  });
+
+  it("turning the project's order on, when an earlier root task waits for a later one, names the two", () => {
+    const snapshot = inProject(
+      [
+        task(1, { block: 10, dependencies: [4] }),
+        task(3, { block: 10 }),
+        task(4, { block: 10, parent: 3 }),
+      ],
+      false,
+    );
+
+    expect(projectSequentialCycle(snapshot, 10)).toEqual({
+      waiting: 4,
+      waitingFor: 1,
+    });
+  });
+
+  it("turning it on makes no cycle when later root tasks depend on earlier ones, or one written elsewhere waits", () => {
+    const snapshot = inProject(
+      [
+        // Written elsewhere, before them in the notes: were it first in the
+        // order, 1 would wait for it, and it depends on 1.
+        task(3, { set: 10, dependencies: [1], position: -1 }),
+        task(1, { block: 10 }),
+        task(2, { block: 10, dependencies: [1] }),
+      ],
+      false,
+    );
+
+    expect(projectSequentialCycle(snapshot, 10)).toBeNull();
+  });
+
+  it("a project already sequential, or not a project, makes no new cycle", () => {
+    const tasks = [
+      task(1, { block: 10, dependencies: [2] }),
+      task(2, { block: 10 }),
+    ];
+
+    expect(projectSequentialCycle(inProject(tasks), 10)).toBeNull();
+    expect(projectSequentialCycle(inProject(tasks, false), 9)).toBeNull();
+    expect(
+      projectSequentialCycle({ tasks, projectsPaused: true }, 10),
+    ).toBeNull();
   });
 });

@@ -13,6 +13,7 @@ import { createReadProject } from "../application/usecases/read-project";
 import { createReadProjectForPanel } from "../application/usecases/read-project-for-panel";
 import { createSetProjectCustomProperty } from "../application/usecases/set-project-custom-property";
 import { createSetProjectReviewPlan } from "../application/usecases/set-project-review-plan";
+import { createSetProjectSequential } from "../application/usecases/set-project-sequential";
 import type { CalendarDate } from "../domain/task/task";
 import { systemClock } from "../infra/system-clock";
 import type { ChangeSignalSource } from "../shared/change-signal";
@@ -77,6 +78,7 @@ export function createProjectPanelFeature(deps: {
     readProjectForPanel: createReadProjectForPanel({ repository }),
     changeProjectStatus: createChangeProjectStatus({ repository }),
     editProject: createEditProject({ repository }),
+    setProjectSequential: createSetProjectSequential({ repository }),
     openProjectReviewPopup,
     markProjectReviewed,
     canMarkProjectReviewed,

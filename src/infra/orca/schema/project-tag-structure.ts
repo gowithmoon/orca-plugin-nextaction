@@ -62,6 +62,13 @@ const structure: readonly {
   },
   { key: "importance", type: PropType.Number, typeArgs: ratingTypeArgs },
   { key: "urgency", type: PropType.Number, typeArgs: ratingTypeArgs },
+  // As the task tag's (ADR 0030): unchecked by default; without the default
+  // a tagged block holds no value (next-action-hierarchy-boolean-deps).
+  {
+    key: "sequential",
+    type: PropType.Boolean,
+    typeArgs: () => ({ defaultEnabled: true, default: false }),
+  },
 ];
 
 function projectTagDefinitions(language: NoteLanguage): PropertyDefinition[] {
