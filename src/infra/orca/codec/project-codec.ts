@@ -18,6 +18,7 @@ import {
   projectPropertyName,
   projectStatusName,
 } from "./project-names";
+import { reviewOf } from "./review-codec";
 import {
   createdValue,
   dateValue,
@@ -108,7 +109,8 @@ function ratingValue(value: unknown) {
 /**
  * Reads a project. As a task: a journal block or an orphan is none (ADR
  * 0013), a mirror points at its source. An empty or unknown project status
- * reads as planning (GLOSSARY: 项目状态), with nothing written back.
+ * reads as planning (GLOSSARY: 项目状态), with nothing written back. Its
+ * review plan comes from `nextaction.projectReview` (#274).
  */
 export function decodeProject(
   block: RawBlock,
@@ -142,6 +144,8 @@ export function decodeProject(
       importance: ratingValue(values.get("importance")),
       urgency: ratingValue(values.get("urgency")),
       created: createdValue(block.id, block.created),
+      // A plugin block property, apart from the task's (#274).
+      review: reviewOf(block, "project"),
     },
   };
 }

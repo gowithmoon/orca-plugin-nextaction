@@ -31,6 +31,7 @@ import type {
   ProjectId,
   ProjectStatus,
 } from "../../../domain/project/project";
+import type { ReviewPlan } from "../../../domain/review/review";
 import {
   type CustomPropertyDefinition,
   type CustomPropertyValue,
@@ -68,10 +69,7 @@ import {
 } from "../codec/dependency-write";
 import { planMyDayWrite } from "../codec/my-day-codec";
 import { type PropertyKey, propertyName } from "../codec/names";
-import {
-  type PluginPropertyWrite,
-  pluginPropertyPrefix,
-} from "../codec/plugin-block-property-codec";
+import type { PluginPropertyWrite } from "../codec/plugin-block-property-codec";
 import {
   encodeProjectSetting,
   projectSettingWithout,
@@ -89,7 +87,11 @@ import {
   planRemindersDiscard,
   planRemindersWrite,
 } from "../codec/reminders-codec";
-import { planReviewDiscard, planReviewWrite } from "../codec/review-codec";
+import {
+  planReviewDiscard,
+  planReviewWrite,
+  projectReviewPropertyName,
+} from "../codec/review-codec";
 import {
   planStandingScheduleDiscard,
   planStandingScheduleWrite,
@@ -105,7 +107,7 @@ import {
   type TaskTagContext,
   taskText,
 } from "../codec/task-codec";
-import { planConversion } from "../codec/task-conversion";
+import { planConversion, taskPluginProperties } from "../codec/task-conversion";
 import {
   encodeDependencies,
   encodeProject,
@@ -1572,9 +1574,8 @@ export function createOrcaTaskRepository(
     async dropTask(id: TaskId): Promise<void> {
       const state = readyTag();
       const block = await taskBlockToWrite(id, tagContext(state));
-      const pluginProperties = block.properties
-        .map((p) => p.name)
-        .filter((name) => name.startsWith(pluginPropertyPrefix));
+      // The project's review plan stays with the project (#274).
+      const pluginProperties = taskPluginProperties(block);
       const dependencyClears = await planDependencyClears(state, block);
       // removeTag leaves plugin block properties behind (block-properties-json
       // J4), so both happen in one undo; so does clearing every dependency
@@ -2078,6 +2079,42 @@ export function createOrcaTaskRepository(
       });
     },
 
+    async updateProjectReview(id: ProjectId, plan: ReviewPlan): Promise<void> {
+      const block = await projectBlockToWrite(id);
+      // Planned first: an unreadable review plan fails before any write.
+      const property = plannedWrite(
+        block,
+        planReviewWrite(block, plan, "project"),
+      );
+      // As a task's review plan: one setProperties in one group, one undo;
+      // the task's on a block that is both is another property.
+      await writeTo(block, async () => {
+        await invokeEditorCommand(
+          "core.editor.setProperties",
+          [block.id],
+          [property],
+        );
+      });
+    },
+
+    async discardUnreadableProjectReview(id: ProjectId): Promise<void> {
+      const block = await projectBlockToWrite(id);
+      const plan = planReviewDiscard(block, "project");
+      // Readable, or none: nothing to discard, nothing written.
+      if (plan.kind === "nothing") return;
+      console.warn(
+        `[nextaction] block ${block.id}: an unreadable plugin block property is discarded at the user's request`,
+        block.properties.find((p) => p.name === plan.property.name)?.value,
+      );
+      await writeTo(block, async () => {
+        await invokeEditorCommand(
+          "core.editor.setProperties",
+          [block.id],
+          [plan.property],
+        );
+      });
+    },
+
     async dropProject(id: ProjectId, taskIds: readonly TaskId[]) {
       const state = readyTag();
       const projectState = projectTagState();
@@ -2138,9 +2175,9 @@ export function createOrcaTaskRepository(
               block.id,
               state.tagName,
             );
-            const pluginProperties = block.properties
-              .map((p) => p.name)
-              .filter((name) => name.startsWith(pluginPropertyPrefix));
+            // A dropped task that is a project of its own keeps that
+            // project's review plan (#274).
+            const pluginProperties = taskPluginProperties(block);
             if (pluginProperties.length > 0) {
               await invokeEditorCommand(
                 "core.editor.deleteProperties",
@@ -2154,6 +2191,19 @@ export function createOrcaTaskRepository(
             read.block.id,
             projectState.tagName,
           );
+          // As the task's plugin block properties go with the task tag, the
+          // project's review plan goes with the project tag (#274).
+          if (
+            read.block.properties.some(
+              (p) => p.name === projectReviewPropertyName,
+            )
+          ) {
+            await invokeEditorCommand(
+              "core.editor.deleteProperties",
+              [read.block.id],
+              [projectReviewPropertyName],
+            );
+          }
         });
       } finally {
         for (const writtenId of written) onWritten(writtenId);

@@ -36,6 +36,21 @@ describe("read a project for the project panel", () => {
     });
   });
 
+  it("reads the project's review plan (#274)", async () => {
+    const { repository, readProjectForPanel } = setup();
+    const review = {
+      kind: "plan",
+      plan: {
+        interval: { every: 2, unit: "week" },
+        lastReviewed: { year: 2026, month: 10, day: 1 },
+        reviewOn: null,
+      },
+    } as const;
+    repository.addProject({ id: 10, review });
+
+    expect((await readProjectForPanel(10))?.project.review).toEqual(review);
+  });
+
   it("a block that is not a project reads as none", async () => {
     const { repository, readProjectForPanel } = setup();
     repository.addBlock(7);

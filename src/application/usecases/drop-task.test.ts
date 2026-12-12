@@ -7,6 +7,15 @@ const completion = {
   day: { year: 2026, month: 10, day: 1 },
 };
 
+const projectReview = {
+  kind: "plan",
+  plan: {
+    interval: { every: 1, unit: "month" },
+    lastReviewed: { year: 2026, month: 10, day: 1 },
+    reviewOn: null,
+  },
+} as const;
+
 describe("drop task", () => {
   it("makes the block a plain block and discards its completion history", async () => {
     const repository = createInMemoryTaskRepository();
@@ -119,5 +128,21 @@ describe("drop task", () => {
 
     await expect(dropTask(34)).rejects.toThrow();
     expect(repository.writeCount()).toBe(0);
+  });
+
+  // GLOSSARY: 放弃; the project's review plan is the project's (#274).
+  it("keeps the project's review plan on a block that is also a project", async () => {
+    const repository = createInMemoryTaskRepository();
+    repository.addTask({
+      id: 10,
+      status: "todo",
+      review: { kind: "plan", plan: projectReview.plan },
+    });
+    repository.addProject({ id: 10, review: projectReview });
+
+    await createDropTask({ repository })(10);
+
+    expect(await repository.getTask(10)).toBeNull();
+    expect((await repository.getProject(10))?.review).toEqual(projectReview);
   });
 });

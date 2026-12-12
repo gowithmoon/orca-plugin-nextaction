@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { createInMemoryTaskRepository } from "../../../tests/in-memory-task-repository";
-import { createDiscardUnreadable } from "./discard-unreadable";
+import {
+  createDiscardUnreadable,
+  createDiscardUnreadableProjectReview,
+} from "./discard-unreadable";
 
 const unreadable = { kind: "unreadable", reason: "unknown version 2" } as const;
 
@@ -104,6 +107,29 @@ describe("discard data this plugin cannot read", () => {
     await expect(
       createDiscardUnreadable({ repository })(1, "review"),
     ).rejects.toThrow();
+    expect(repository.writeCount()).toBe(0);
+  });
+});
+
+describe("discard a project's review plan this plugin cannot read (#274)", () => {
+  it("writes an empty review plan over it, in one write, leaving the task's", async () => {
+    const repository = createInMemoryTaskRepository();
+    repository.addTask({ id: 10, status: "todo", review: unreadable });
+    repository.addProject({ id: 10, review: unreadable });
+    await createDiscardUnreadableProjectReview({ repository })(10);
+    expect((await repository.getProject(10))?.review).toEqual({
+      kind: "plan",
+      plan: { interval: null, lastReviewed: null, reviewOn: null },
+    });
+    expect((await repository.getTask(10))?.review).toEqual(unreadable);
+    expect(repository.writeCount()).toBe(1);
+  });
+
+  it("writes nothing over a review plan it can read", async () => {
+    const repository = createInMemoryTaskRepository();
+    repository.addProject({ id: 10 });
+    await createDiscardUnreadableProjectReview({ repository })(10);
+    expect((await repository.getProject(10))?.review).toEqual({ kind: "none" });
     expect(repository.writeCount()).toBe(0);
   });
 });
