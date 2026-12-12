@@ -160,6 +160,30 @@ describe("due for review (GLOSSARY: 需要回顾)", () => {
   );
 });
 
+describe("a project's review plan (GLOSSARY: 需要回顾, 标记已回顾, #274)", () => {
+  const today = day(2026, 10, 14);
+  const review = {
+    kind: "plan" as const,
+    plan: { interval: null, lastReviewed: null, reviewOn: today },
+  };
+
+  it.each(["planning", "active", "paused", "someday"] as const)(
+    "a project %s is due as usual and can be marked",
+    (status) => {
+      expect(isDueForReview({ status, review }, today)).toBe(true);
+      expect(planMarkReviewed({ status, review }, today).kind).toBe("markable");
+    },
+  );
+
+  it("a done project is never due and cannot be marked", () => {
+    expect(isDueForReview({ status: "done", review }, today)).toBe(false);
+    expect(planMarkReviewed({ status: "done", review }, today)).toEqual({
+      kind: "refused",
+      reason: "done",
+    });
+  });
+});
+
 describe("setting a review plan (GLOSSARY: 回顾周期, 指定回顾日)", () => {
   const today = day(2026, 10, 14);
   const weekly = { every: 1, unit: "week" } as const;
