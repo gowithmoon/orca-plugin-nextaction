@@ -12,8 +12,10 @@ const zhCN: Record<string, string> = {
     "任务标签名不能为空，已改回“${name}”。",
   '"${requested}" is already used by another page or block, so the task tag was not renamed. The name was set back to "${name}".':
     "“${requested}”已被其他块使用，任务标签没有改名，名称已改回“${name}”。",
-  'Could not rename the task tag "${name}": ${reason}':
-    "无法重命名任务标签“${name}”：${reason}",
+  'Could not rename the task tag "${name}" to "${requested}": ${reason}. It keeps the name "${name}", and the setting was set back.':
+    "无法把任务标签“${name}”改名为“${requested}”：${reason}。标签仍叫“${name}”，设置已改回。",
+  '"${name}" is the name of the project tag. Task features are paused. Choose another task tag name in the plugin settings.':
+    "“${name}”是项目标签的名字。任务功能暂不可用，请在插件设置中换一个任务标签名。",
   'Could not set up the task tag "${name}": ${reason}':
     "无法设置任务标签“${name}”：${reason}",
   "A feature could not follow the change of the task tag: ${reason}":
@@ -27,8 +29,10 @@ const zhCN: Record<string, string> = {
     "项目标签名不能为空，已改回“${name}”。",
   '"${requested}" is already used by another page or block, so the project tag was not renamed. The name was set back to "${name}".':
     "“${requested}”已被其他块使用，项目标签没有改名，名称已改回“${name}”。",
-  'Could not rename the project tag "${name}": ${reason}':
-    "无法重命名项目标签“${name}”：${reason}",
+  'Could not rename the project tag "${name}" to "${requested}": ${reason}. It keeps the name "${name}", and the setting was set back.':
+    "无法把项目标签“${name}”改名为“${requested}”：${reason}。标签仍叫“${name}”，设置已改回。",
+  '"${name}" is the name of the task tag. Projects are paused: every task reads as belonging to no project. Choose another project tag name in the plugin settings.':
+    "“${name}”是任务标签的名字。项目功能暂不可用，所有任务都视为不属于项目。请在插件设置中换一个项目标签名。",
   'Could not set up the project tag "${name}": ${reason}':
     "无法设置项目标签“${name}”：${reason}",
   "A feature could not follow the change of the project tag: ${reason}":

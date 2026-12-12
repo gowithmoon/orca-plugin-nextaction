@@ -11,7 +11,7 @@ export interface StartupInput {
   /** The tag name from the settings, already resolved (never empty). */
   tagName: string;
   /** The block whose alias is `tagName`, if any. */
-  tagBlock: Pick<Block, "id" | "properties"> | undefined;
+  tagBlock: Pick<Block, "id" | "aliases" | "properties"> | undefined;
   /** This repo's cache; `undefined` when there is none (or it is unreadable). */
   cache: TagCache | undefined;
   /**
@@ -20,6 +20,13 @@ export interface StartupInput {
    * are reused (tag-operations spike), so it is checked, not trusted.
    */
   cachedBlock?: Pick<Block, "id" | "aliases" | "properties"> | undefined;
+  /**
+   * The other plugin tag's block, if known: the one it is using (no
+   * `tagName`), or the one in its cache, which counts only while it still has
+   * the cached name, since block IDs are reused. Never taken over or renamed:
+   * one block never carries both tags (ADR 0025).
+   */
+  otherTag?: { tagBlockId: number; tagName?: string } | undefined;
   /** Language of the current interface; used only for names of new things. */
   uiLanguage: NoteLanguage;
 }
@@ -32,6 +39,12 @@ export type StartupAction<K extends string> =
    * (ADR 0008).
    */
   | { kind: "refuse"; conflicts: K[]; language: NoteLanguage }
+  /**
+   * The block of that name is the other plugin tag's, and there is no cached
+   * tag of this one to keep: leave it alone; the tag's features are paused
+   * until another name is chosen.
+   */
+  | { kind: "otherTag" }
   | {
       kind: "use";
       tagBlockId: number;
@@ -209,11 +222,18 @@ export function planStartup<K extends string>(
   schema: TagSchema<K>,
   input: StartupInput,
 ): StartupPlan<K> {
-  const { tagBlock, cache, cachedBlock } = input;
-  // The cached block is still the tag under the cached name.
+  const { tagBlock, cache, cachedBlock, otherTag } = input;
+  const isOtherTag = (block: Pick<Block, "id" | "aliases">) =>
+    otherTag !== undefined &&
+    block.id === otherTag.tagBlockId &&
+    (otherTag.tagName === undefined ||
+      block.aliases.includes(otherTag.tagName));
+  // The cached block is still the tag under the cached name, and not the
+  // other tag's.
   const cachedTag =
     cache &&
     cachedBlock?.id === cache.tagBlockId &&
+    !isOtherTag(cachedBlock) &&
     cachedBlock.aliases.includes(cache.tagName)
       ? cachedBlock
       : undefined;
@@ -238,6 +258,9 @@ export function planStartup<K extends string>(
           writes: plan.writes,
         };
       }
+    }
+    if (isOtherTag(tagBlock)) {
+      return { action: { kind: "otherTag" }, writes: [] };
     }
     return planExisting(
       schema,
@@ -273,4 +296,19 @@ export function planStartup<K extends string>(
     action: { kind: "create", tagName: input.tagName },
     writes: schema.definitions(input.uiLanguage, input.tagName),
   };
+}
+
+/**
+ * The name the tag has after its rename from `from` to `to` failed (#256),
+ * from the blocks those names now belong to: `to` when the rename went
+ * through after all, `from` when the tag kept its name, `undefined` when
+ * neither is the tag's.
+ */
+export function nameAfterFailedRename(
+  rename: { from: string; to: string; tagBlockId: number },
+  owners: { from: number | undefined; to: number | undefined },
+): string | undefined {
+  if (owners.to === rename.tagBlockId) return rename.to;
+  if (owners.from === rename.tagBlockId) return rename.from;
+  return undefined;
 }

@@ -12,6 +12,7 @@ import type { ProjectPropertyKey } from "../codec/project-names";
  * - `paused`: the tag's features are paused; nothing may read or write its
  *   blocks. `starting` until startup finishes; `refused` when a tag of that
  *   name exists, was never taken over here and has conflicting properties;
+ *   `otherTag` when the block of that name is the other plugin tag's (#253);
  *   `failed` when setting up the tag failed. While starting or failed,
  *   `tagBlockId` is the block last known as the tag (in use before, or in
  *   this repo's cache), if any; only for telling it apart, never for reading
@@ -32,7 +33,8 @@ export type TagState<K extends string> =
       tagName: string;
       language: NoteLanguage;
       conflicts: readonly K[];
-    };
+    }
+  | { kind: "paused"; reason: "otherTag"; tagName: string };
 
 /** The task tag's state; what the task repository reads. */
 export type TaskTagState = TagState<PropertyKey>;

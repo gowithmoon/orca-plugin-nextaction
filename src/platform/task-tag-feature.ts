@@ -14,6 +14,10 @@ import { noteLanguageFor } from "../infra/orca/codec/names";
 import { createOrcaTaskRepository } from "../infra/orca/repository/orca-task-repository";
 import { projectTagNamesFor } from "../infra/orca/schema/project-tag-names";
 import { projectTagSchema } from "../infra/orca/schema/project-tag-structure";
+import type {
+  ProjectTagState,
+  TaskTagState,
+} from "../infra/orca/schema/tag-state";
 import { taskTagNamesFor } from "../infra/orca/schema/task-tag-names";
 import { taskTagSchemaFor } from "../infra/orca/schema/task-tag-structure";
 import { systemClock } from "../infra/system-clock";
@@ -26,7 +30,11 @@ import {
 import { createConvertToTaskCommand } from "../ui/commands/convert-to-task-command";
 import { quickCaptureCss } from "../ui/styles/quick-capture-style";
 import type { FeatureModule } from "./bootstrap";
-import { createTagLifecycle, type TagMessages } from "./tag-lifecycle";
+import {
+  createTagLifecycle,
+  createTagQueue,
+  type TagMessages,
+} from "./tag-lifecycle";
 
 /** What the user is told about the task tag; worded as before #141. */
 const taskTagMessages: TagMessages = {
@@ -36,8 +44,11 @@ const taskTagMessages: TagMessages = {
     }),
   setupFailed: (name, reason) =>
     t('Could not set up the task tag "${name}": ${reason}', { name, reason }),
-  renameFailed: (name, reason) =>
-    t('Could not rename the task tag "${name}": ${reason}', { name, reason }),
+  renameKept: (requested, name, reason) =>
+    t(
+      'Could not rename the task tag "${name}" to "${requested}": ${reason}. It keeps the name "${name}", and the setting was set back.',
+      { requested, name, reason },
+    ),
   empty: (name) =>
     t('The task tag name cannot be empty. It was set back to "${name}".', {
       name,
@@ -46,6 +57,11 @@ const taskTagMessages: TagMessages = {
     t(
       '"${requested}" is already used by another page or block, so the task tag was not renamed. The name was set back to "${name}".',
       { requested, name },
+    ),
+  otherTag: (name) =>
+    t(
+      '"${name}" is the name of the project tag. Task features are paused. Choose another task tag name in the plugin settings.',
+      { name },
     ),
   refused: (name, properties) =>
     t(
@@ -70,11 +86,11 @@ const projectTagMessages: TagMessages = {
       name,
       reason,
     }),
-  renameFailed: (name, reason) =>
-    t('Could not rename the project tag "${name}": ${reason}', {
-      name,
-      reason,
-    }),
+  renameKept: (requested, name, reason) =>
+    t(
+      'Could not rename the project tag "${name}" to "${requested}": ${reason}. It keeps the name "${name}", and the setting was set back.',
+      { requested, name, reason },
+    ),
   empty: (name) =>
     t('The project tag name cannot be empty. It was set back to "${name}".', {
       name,
@@ -83,6 +99,11 @@ const projectTagMessages: TagMessages = {
     t(
       '"${requested}" is already used by another page or block, so the project tag was not renamed. The name was set back to "${name}".',
       { requested, name },
+    ),
+  otherTag: (name) =>
+    t(
+      '"${name}" is the name of the task tag. Projects are paused: every task reads as belonging to no project. Choose another project tag name in the plugin settings.',
+      { name },
     ),
   refused: (name, properties) =>
     t(
@@ -132,6 +153,8 @@ export function createTaskTagFeature(
    */
   openCreateSubtask: OpenCreateSubtask;
 } {
+  // Settles of both tags run one at a time (#253).
+  const tagQueue = createTagQueue();
   // Independent of the task tag (#140): one paused leaves the other working.
   const projectTag = createTagLifecycle({
     schema: projectTagSchema,
@@ -139,6 +162,9 @@ export function createTaskTagFeature(
     cacheKey: "projectTag",
     messages: projectTagMessages,
     logName: "project tag",
+    // Created below; only read once loading.
+    otherTag: { state: (): TaskTagState => tag.state(), cacheKey: "taskTag" },
+    queue: tagQueue,
   });
   const tag = createTagLifecycle({
     // 所属项目 is scoped to the project tag's name in use, none while it is
@@ -153,6 +179,11 @@ export function createTaskTagFeature(
     cacheKey: "taskTag",
     messages: taskTagMessages,
     logName: "task tag",
+    otherTag: {
+      state: (): ProjectTagState => projectTag.state(),
+      cacheKey: "projectTag",
+    },
+    queue: tagQueue,
   });
   const names: TaskTagNamesSource = {
     current: () => taskTagNamesFor(tag.state()),

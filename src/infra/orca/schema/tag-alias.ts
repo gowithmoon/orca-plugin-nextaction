@@ -36,7 +36,8 @@ export async function renameTagAlias(
  * Checks the name now in the settings against the tag in use and, when it is
  * a valid new name, renames the tag and records it in the cache. Returns the
  * plan so the caller can update its state, or set the settings back and tell
- * the user. Throws an `OrcaError` when Orca fails.
+ * the user. Throws an `OrcaError` when Orca fails, and instead of renaming
+ * once `stopped()` (#255).
  */
 export async function applyRename(
   pluginName: string,
@@ -44,6 +45,7 @@ export async function applyRename(
   cacheKey: string,
   current: TagCache,
   requested: unknown,
+  stopped: () => boolean,
 ): Promise<RenamePlan> {
   try {
     const name = typeof requested === "string" ? requested.trim() : "";
@@ -53,7 +55,10 @@ export async function applyRename(
         : await findAliasOwner(name);
     const plan = planRename({ current, requested, newNameOwner });
     if (plan.kind === "rename") {
+      if (stopped()) throw new OrcaError("the plugin is being released");
       await renameTagAlias(current.tagBlockId, plan.from, plan.to);
+      // Recorded even when unloading by now: the cache is what finds the
+      // renamed tag again (ADR 0002).
       await writeTagCache(pluginName, cacheKey, current, {
         tagBlockId: current.tagBlockId,
         tagName: plan.to,
