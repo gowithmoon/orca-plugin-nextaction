@@ -131,6 +131,14 @@ export function refusedCycleText(cycle: RefusedCycle): string {
           cycleWith: shownText(cycle.cycleWith).text,
         },
       );
+    case "project":
+      return t(
+        "Project not changed: ${task} and ${cycleWith} would wait for each other, making a dependency cycle.",
+        {
+          task: shownText(cycle.task).text,
+          cycleWith: shownText(cycle.cycleWith).text,
+        },
+      );
   }
 }
 

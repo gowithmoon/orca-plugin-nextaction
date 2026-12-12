@@ -278,6 +278,8 @@ const zhCN: Record<string, string> = {
   "Show earlier": "显示更早的",
   "Not moved: there, ${moved} and ${cycleWith} would wait for each other, making a dependency cycle.":
     "未移动：移到那里后，${moved} 和 ${cycleWith} 会互相等待，造成循环依赖。",
+  "Project not changed: ${task} and ${cycleWith} would wait for each other, making a dependency cycle.":
+    "所属项目未修改：${task} 和 ${cycleWith} 会互相等待，造成循环依赖。",
   "Not moved: a task cannot go below itself.": "未移动：不能移到自己下面。",
   "Not moved: only pages can go between pages.":
     "未移动：只有页面能放在页面之间。",

@@ -11,6 +11,7 @@ import {
   dependencyTargetsThatCycle,
   moveCycle,
   projectSequentialCycle,
+  projectSettingCycle,
   sequentialCycle,
   targetsThatCycle,
 } from "./dependency-cycles";
@@ -663,5 +664,61 @@ describe("dependency cycles in a sequential project's order (ADR 0030)", () => {
     expect(
       projectSequentialCycle({ tasks, projectsPaused: true }, 10),
     ).toBeNull();
+  });
+});
+
+describe("would changing a task's own 所属项目 make a cycle (ADR 0030)", () => {
+  /** Sequential project 10, with project 11 beside it. */
+  const projects = (sequential = true) => [
+    project(10, sequential),
+    project(11),
+  ];
+
+  it("clearing the setting of a root task under the block makes it take part, so a cycle with the one depending on it", () => {
+    const snapshot: TaskGraphSnapshot = {
+      tasks: [
+        task(1, { block: 10, dependencies: [2] }),
+        // Under 10's block, set to 11: it takes no part in 10's order.
+        task(2, { block: 10, set: 11 }),
+      ],
+      projects: projects(),
+    };
+
+    expect(projectSettingCycle(snapshot, 2, null)).toEqual({ cycleWith: 1 });
+    // Set to the project whose block it is under, it takes part as well.
+    expect(projectSettingCycle(snapshot, 2, 10)).toEqual({ cycleWith: 1 });
+    // Left set to the other project, or the project not sequential: none.
+    expect(projectSettingCycle(snapshot, 2, 11)).toBeNull();
+    expect(
+      projectSettingCycle({ ...snapshot, projects: projects(false) }, 2, null),
+    ).toBeNull();
+  });
+
+  it("clearing a parent task's setting lets a task below it under the block take part", () => {
+    const snapshot: TaskGraphSnapshot = {
+      tasks: [
+        task(1, { block: 10, dependencies: [3], position: 1 }),
+        // Written elsewhere, set to 11; a block of project 10 sits below it,
+        // with task 3 under that block.
+        task(2, { set: 11, position: 2 }),
+        task(3, { parent: 2, block: 10, position: 3 }),
+      ],
+      projects: projects(),
+    };
+
+    expect(projectSettingCycle(snapshot, 2, null)).toEqual({ cycleWith: 1 });
+  });
+
+  it("a change that takes a task out of the order makes no cycle", () => {
+    const snapshot: TaskGraphSnapshot = {
+      tasks: [
+        task(1, { block: 10 }),
+        task(2, { block: 10, dependencies: [1] }),
+      ],
+      projects: projects(),
+    };
+
+    expect(projectSettingCycle(snapshot, 2, 11)).toBeNull();
+    expect(projectSettingCycle(snapshot, 1, 11)).toBeNull();
   });
 });

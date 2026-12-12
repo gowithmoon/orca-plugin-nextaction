@@ -120,6 +120,99 @@ describe("plan placing a task in a project's box", () => {
   });
 });
 
+describe("dropping a task would make a cycle in a sequential project's order (#278, ADR 0030)", () => {
+  it("neither way is feasible on the box when its setting gone, the task takes part after the root task depending on it", async () => {
+    const { repository, readMoveToArea, moveToArea } = setup();
+    repository.addProject({ id: 10, text: "Move house", sequential: true });
+    repository.addProject({ id: 11, text: "Year-end trip" });
+    repository.addTask(
+      { id: 1, text: "Pack", dependencies: [2] },
+      { parentId: 10 },
+    );
+    // Under the block of 10 but set to 11: it takes no part in 10's order.
+    repository.addTask(
+      { id: 2, text: "Clean" },
+      { parentId: 10, project: [11] },
+    );
+    const cycle = {
+      feasible: false,
+      reason: { kind: "cycle", task: { id: 1, text: "Pack" } },
+    };
+
+    expect(await readMoveToArea(2, { kind: "project", project: 10 })).toEqual({
+      kind: "choose",
+      moveUnderProject: cycle,
+      setProjectOnly: cycle,
+    });
+    for (const choice of ["moveUnderProject", "setProjectOnly"] as const) {
+      await expect(
+        moveToArea(2, { kind: "project", project: 10 }, choice),
+      ).rejects.toMatchObject({
+        name: "MoveToAreaInfeasibleError",
+        reason: { kind: "cycle", task: { id: 1 } },
+      });
+    }
+    expect(repository.writeCount()).toBe(0);
+  });
+
+  it("the no-project area refuses when clearing the setting lets the tasks under a project block below the task take part", async () => {
+    const { repository, readMoveToArea, moveToArea, read } = setup();
+    repository.addProject({ id: 11, text: "Year-end trip" });
+    repository.addTask({ id: 1, text: "Plan the year" }, { project: [11] });
+    // A sequential project's block below task 1 (ADR 0025): task 1's setting
+    // decides for the tasks under it, so they take no part in its order.
+    repository.addProject(
+      { id: 10, text: "Move house", sequential: true },
+      { parentId: 1 },
+    );
+    repository.addTask(
+      { id: 2, text: "Pack", dependencies: [3] },
+      { parentId: 10 },
+    );
+    repository.addTask({ id: 3, text: "Clean" }, { parentId: 10 });
+
+    expect(await readMoveToArea(1, { kind: "noProject" })).toEqual({
+      kind: "leave",
+      clearsOwnSetting: true,
+      toJournal: false,
+      cycleWith: { id: 2, text: "Pack" },
+    });
+    await expect(moveToArea(1, { kind: "noProject" })).rejects.toMatchObject({
+      name: "MoveToAreaInfeasibleError",
+      reason: { kind: "cycle", task: { id: 2, text: "Pack" } },
+    });
+    expect((await read(1))?.projectSetting?.target).toBe(11);
+    expect(repository.writeCount()).toBe(0);
+  });
+
+  it("the no-project area refuses when moving to the journal lets the tasks under a project block below the task take part", async () => {
+    const { repository, readMoveToArea, moveToArea } = setup();
+    repository.addProject({ id: 11, text: "Year-end trip" });
+    repository.addTask({ id: 1, text: "Plan the year" }, { parentId: 11 });
+    repository.addProject(
+      { id: 10, text: "Move house", sequential: true },
+      { parentId: 1 },
+    );
+    repository.addTask(
+      { id: 2, text: "Pack", dependencies: [3] },
+      { parentId: 10 },
+    );
+    repository.addTask({ id: 3, text: "Clean" }, { parentId: 10 });
+
+    expect(await readMoveToArea(1, { kind: "noProject" })).toMatchObject({
+      kind: "leave",
+      toJournal: true,
+      cycleWith: { id: 2, text: "Pack" },
+    });
+    await expect(moveToArea(1, { kind: "noProject" })).rejects.toMatchObject({
+      name: "MoveToAreaInfeasibleError",
+      reason: { kind: "cycle" },
+    });
+    expect(repository.journalOf(1)).toBeUndefined();
+    expect(repository.writeCount()).toBe(0);
+  });
+});
+
 describe("plan placing a task in the no-project area", () => {
   it("a task belonging by its own setting only gets the setting cleared", async () => {
     const { repository, readMoveToArea } = setup();

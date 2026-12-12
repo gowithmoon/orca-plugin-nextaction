@@ -251,6 +251,45 @@ export function movedSnapshot(
 }
 
 /**
+ * The snapshot after task `id`'s block, with every block below it, goes to
+ * the end of a journal (#222's no-project area): it has no parent task and
+ * no project block any more, and those below it that had its old project
+ * block have none either; a project block within the subtree stays theirs.
+ * The subtree keeps its order, after every other task. `null` when `id` is
+ * not a task.
+ */
+export function movedToJournalSnapshot(
+  snapshot: TaskGraphSnapshot,
+  id: TaskId,
+): TaskGraphSnapshot | null {
+  const ordered = [...snapshot.tasks].sort((a, b) => a.position - b.position);
+  const moved = ordered.find((item) => item.task.id === id);
+  if (!moved) return null;
+  const relations = taskRelationsOf(snapshot);
+  const inSubtree = (item: SnapshotTask) =>
+    isSelfOrBelow(relations, item.task.id, id);
+  const oldBlock = moved.projectBlock;
+  const withoutBlock = (item: SnapshotTask): SnapshotTask => {
+    if (item !== moved && item.projectBlock !== oldBlock) return item;
+    const { projectBlock: _old, ...rest } = item;
+    return rest;
+  };
+  const order = [
+    ...ordered.filter((item) => !inSubtree(item)),
+    ...ordered.filter(inSubtree).map((item) => {
+      if (item !== moved) return withoutBlock(item);
+      // Its block now has a parent block: the journal.
+      const { root: _root, ...rest } = withoutBlock(item);
+      return { ...rest, parentId: null };
+    }),
+  ];
+  return {
+    ...snapshot,
+    tasks: order.map((item, position) => ({ ...item, position })),
+  };
+}
+
+/**
  * The move leaves every task where it is: each keeps its parent task, its
  * nearest project block (#157) and its place among the others. Plain blocks are not in the snapshot, so a move
  * that only changes where the task sits among plain blocks counts as none.
@@ -268,4 +307,27 @@ export function leavesTasksInPlace(
       .map((item) => `${item.task.id}:${item.parentId}:${item.projectBlock}`)
       .join(",");
   return arrangement(after.tasks) === arrangement(snapshot.tasks);
+}
+
+/**
+ * The snapshot with task `id`'s own 所属项目 setting (GLOSSARY: 所属项目) as
+ * it would be written: `project`, or none for `null`. Only the target counts
+ * for ownership, so the reference ID of a new setting is a placeholder. The
+ * same snapshot when `id` is not a task.
+ */
+export function withOwnProjectSetting(
+  snapshot: TaskGraphSnapshot,
+  id: TaskId,
+  project: ProjectId | null,
+): TaskGraphSnapshot {
+  return {
+    ...snapshot,
+    tasks: snapshot.tasks.map((item) => {
+      if (item.task.id !== id) return item;
+      const { projectSetting: _old, ...rest } = item;
+      return project === null
+        ? rest
+        : { ...rest, projectSetting: { refId: -1, target: project } };
+    }),
+  };
 }

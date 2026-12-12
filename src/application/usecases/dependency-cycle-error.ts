@@ -1,6 +1,6 @@
 // The write would make a dependency cycle (GLOSSARY: 循环依赖, #60), so it
 // was refused: thrown by setting dependencies, by switching sequential on and
-// by moving a task (#70).
+// by moving a task (#70) and by changing a task's own 所属项目 (#278).
 import type { TaskId } from "../../domain/task/task";
 
 /** A task the refusal names, with its text for the notice. */
@@ -31,6 +31,16 @@ export type RefusedCycle =
   | {
       readonly kind: "move";
       readonly moved: CycleTask;
+      readonly cycleWith: CycleTask;
+    }
+  /**
+   * Changing `task`'s own 所属项目 would put it (or a task below it) on a
+   * dependency cycle with `cycleWith`, through a sequential project's order
+   * (#278, ADR 0030).
+   */
+  | {
+      readonly kind: "project";
+      readonly task: CycleTask;
       readonly cycleWith: CycleTask;
     };
 
