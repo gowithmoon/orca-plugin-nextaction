@@ -8,8 +8,8 @@ import type {
   TaskGraphSnapshot,
 } from "../../domain/blocking/task-graph";
 import {
-  buildTaskRelations,
   type TaskRelations,
+  taskRelationsOf,
 } from "../../domain/blocking/task-relations";
 import {
   ownershipDecision,
@@ -75,7 +75,7 @@ export function createReadProjectOfTask(deps: {
 }): ReadProjectOfTask {
   return async (id) => {
     const snapshot = await deps.repository.readTaskGraph();
-    return projectOfTaskIn(snapshot, buildTaskRelations(snapshot.tasks), id);
+    return projectOfTaskIn(snapshot, taskRelationsOf(snapshot), id);
   };
 }
 

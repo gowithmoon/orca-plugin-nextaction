@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { TaskId } from "../task/task";
-import { buildTaskRelations, type RelatedTask } from "./task-relations";
+import type { SnapshotTask } from "./task-graph";
+import {
+  buildTaskRelations,
+  type RelatedTask,
+  taskRelationsOf,
+} from "./task-relations";
 
 function task(
   id: TaskId,
@@ -173,5 +178,29 @@ describe("task relations: ancestors and lookup", () => {
     expect(ids(relations.tasks)).toEqual([2, 1]);
     expect(relations.get(1)?.position).toBe(7);
     expect(relations.get(9)).toBeUndefined();
+  });
+});
+
+describe("task relations: from a snapshot", () => {
+  /** A snapshot task with only what the relations read filled in. */
+  const snapshotTask = (item: RelatedTask) => item as SnapshotTask;
+
+  it("relates the snapshot's tasks: subtasks, sequential order and dependencies", () => {
+    const relations = taskRelationsOf({
+      tasks: [
+        task(1, { sequential: true }),
+        task(2, { parent: 1 }),
+        task(3, { parent: 1 }),
+        task(4, { dependencies: [3] }),
+      ].map(snapshotTask),
+    });
+
+    expect(relations.waitsFor(3)).toEqual([
+      { kind: "sequential", waiting: 3, waitingFor: 2 },
+    ]);
+    expect(relations.waitersOf(3)).toEqual([
+      { kind: "subtask", waiting: 1, waitingFor: 3 },
+      { kind: "dependency", waiting: 4, waitingFor: 3 },
+    ]);
   });
 });

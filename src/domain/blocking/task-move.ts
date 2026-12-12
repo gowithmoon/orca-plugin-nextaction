@@ -3,7 +3,7 @@
 import type { ProjectId } from "../project/project";
 import type { TaskId } from "../task/task";
 import type { SnapshotTask, TaskGraphSnapshot } from "./task-graph";
-import { buildTaskRelations, type TaskRelations } from "./task-relations";
+import { type TaskRelations, taskRelationsOf } from "./task-relations";
 
 /**
  * Where the moved block goes, relative to the target's block: its last child
@@ -66,7 +66,7 @@ export function movesOntoSelfOrBelow(
   snapshot: TaskGraphSnapshot,
   move: TaskMove,
 ): boolean {
-  const relations = buildTaskRelations(snapshot.tasks);
+  const relations = taskRelationsOf(snapshot);
   if (!movesToProjectEnd(move)) {
     return isSelfOrBelow(relations, move.target, move.id);
   }
@@ -219,7 +219,7 @@ export function movedSnapshot(
   const moved = ordered.find((item) => item.task.id === move.id);
   if (!moved) return null;
   if (movesOntoSelfOrBelow(snapshot, move)) return null;
-  const relations = buildTaskRelations(snapshot.tasks);
+  const relations = taskRelationsOf(snapshot);
   const inSubtree = (item: SnapshotTask) =>
     isSelfOrBelow(relations, item.task.id, move.id);
   const subtree = ordered.filter(inSubtree);

@@ -9,7 +9,7 @@ import type { ProjectId } from "../project/project";
 import type { TaskId } from "../task/task";
 import type { SnapshotTask, TaskGraphSnapshot } from "./task-graph";
 import { movedSnapshot, type TaskMove } from "./task-move";
-import { buildTaskRelations } from "./task-relations";
+import { taskRelationsOf } from "./task-relations";
 
 /**
  * What a crossing move does to the moved task, seen from project `project`:
@@ -50,7 +50,7 @@ function owningProjectOf(
   snapshot: TaskGraphSnapshot,
   id: TaskId,
 ): ProjectId | null {
-  const relations = buildTaskRelations(snapshot.tasks);
+  const relations = taskRelationsOf(snapshot);
   const projects = new Set(
     (snapshot.projects ?? []).map((entry) => entry.project.id),
   );

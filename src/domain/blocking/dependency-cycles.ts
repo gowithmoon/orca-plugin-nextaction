@@ -14,7 +14,7 @@
 import type { TaskId } from "../task/task";
 import type { SnapshotTask, TaskGraphSnapshot } from "./task-graph";
 import { isSelfOrBelow, movedSnapshot, type TaskMove } from "./task-move";
-import { buildTaskRelations, type TaskRelations } from "./task-relations";
+import { type TaskRelations, taskRelationsOf } from "./task-relations";
 
 /**
  * Every task `item` waits for directly in the waits-for graph, once each:
@@ -126,7 +126,7 @@ function components(
 export function findDependencyCycles(
   snapshot: TaskGraphSnapshot,
 ): ReadonlyMap<TaskId, readonly TaskId[]> {
-  return dependencyCyclesIn(buildTaskRelations(snapshot.tasks));
+  return dependencyCyclesIn(taskRelationsOf(snapshot));
 }
 
 /** As `findDependencyCycles`, from task relations already built. */
@@ -187,7 +187,7 @@ export function dependencyTargetsThatCycle(
   snapshot: TaskGraphSnapshot,
   id: TaskId,
 ): ReadonlyMap<TaskId, DependencyCycleReason> {
-  const structure = buildTaskRelations(snapshot.tasks);
+  const structure = taskRelationsOf(snapshot);
   const marked = new Map<TaskId, DependencyCycleReason>();
   if (!structure.get(id)) return marked;
   /**
@@ -231,7 +231,7 @@ export function dependentsThatCycle(
   snapshot: TaskGraphSnapshot,
   id: TaskId,
 ): ReadonlyMap<TaskId, DependencyCycleReason> {
-  const structure = buildTaskRelations(snapshot.tasks);
+  const structure = taskRelationsOf(snapshot);
   const marked = new Map<TaskId, DependencyCycleReason>();
   if (!structure.get(id)) return marked;
   for (const ancestor of structure.ancestorsOf(id)) {
@@ -272,7 +272,7 @@ export function targetsThatCycle(
 ): TaskId[] {
   // A stale target left among them is never marked: it is not in the graph.
   const held = new Set(
-    buildTaskRelations(snapshot.tasks)
+    taskRelationsOf(snapshot)
       .waitsFor(id)
       .filter((relation) => relation.kind === "dependency")
       .map((relation) => relation.waitingFor),
@@ -304,13 +304,14 @@ export function sequentialCycle(
 ): SequentialCycle | null {
   const parent = snapshot.tasks.find((item) => item.task.id === id);
   if (!parent || parent.task.sequential) return null;
-  const after = buildTaskRelations(
-    snapshot.tasks.map((item) =>
+  const after = taskRelationsOf({
+    ...snapshot,
+    tasks: snapshot.tasks.map((item) =>
       item === parent
         ? { ...item, task: { ...item.task, sequential: true } }
         : item,
     ),
-  );
+  });
   const component = components(after, waitsForGraph(after));
   /** The first subtask so far on each component, by component number. */
   const earliest = new Map<number | undefined, TaskId>();
@@ -348,7 +349,7 @@ export function moveCycle(
   const after = movedSnapshot(snapshot, move);
   if (!after) return null;
   const before = findDependencyCycles(snapshot);
-  const afterStructure = buildTaskRelations(after.tasks);
+  const afterStructure = taskRelationsOf(after);
   const graph = waitsForGraph(afterStructure);
   const component = components(afterStructure, graph);
   const onCycleAfter = findDependencyCycles(after);

@@ -1,9 +1,10 @@
 // The task relations (GLOSSARY: 它阻塞的任务, 父任务, 依赖, 顺序执行, #208): who
-// waits for whom directly, built once from the tasks of a snapshot. Only the
-// direct relations are held; the blocking rules that pass waiting down to
+// waits for whom directly, built once from a snapshot. Only the direct
+// relations are held; the blocking rules that pass waiting down to
 // descendant tasks (ADR 0015) live where they are judged (task-graph.ts,
 // dependency-cycles.ts), put together from these queries. Pure.
 import type { Task, TaskId } from "../task/task";
+import type { SnapshotTask, TaskGraphSnapshot } from "./task-graph";
 
 /** What the relations read of a task and where it sits (ADR 0003). */
 export interface RelatedTask {
@@ -67,6 +68,24 @@ export interface TaskRelations<T extends RelatedTask = RelatedTask> {
   waitersOf(id: TaskId): readonly TaskRelation[];
 }
 
+/**
+ * The task relations of `snapshot` (#275): the one entry every judgement of
+ * blocking, dependency cycles and 它阻塞的任务 builds them through, a changed
+ * snapshot (one that supposes a parent sequential, a task moved) included,
+ * so those judgements never disagree. It takes the whole snapshot, not just
+ * its tasks, because the relations will read its projects too (ADR 0030).
+ */
+export function taskRelationsOf(
+  snapshot: TaskGraphSnapshot,
+): TaskRelations<SnapshotTask> {
+  return buildTaskRelations(snapshot.tasks);
+}
+
+/**
+ * The relations among `tasks` alone, no snapshot around them. Outside this
+ * module only for tasks that are not a snapshot's (shift-later.ts takes its
+ * own); a snapshot's go through `taskRelationsOf`.
+ */
 export function buildTaskRelations<T extends RelatedTask>(
   tasks: readonly T[],
 ): TaskRelations<T> {

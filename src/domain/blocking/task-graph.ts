@@ -22,7 +22,7 @@ import type {
 } from "../task/task";
 import { addDays, compareDays } from "../time/calendar-days";
 import { dependencyCyclesIn } from "./dependency-cycles";
-import { buildTaskRelations, type TaskRelations } from "./task-relations";
+import { type TaskRelations, taskRelationsOf } from "./task-relations";
 
 /** A task with where it sits among the others (ADR 0003). */
 export interface SnapshotTask {
@@ -265,7 +265,7 @@ export function analyzeTaskGraph(
 ): TaskGraph {
   /** The last effective start that still lets a task in. */
   const startsBy = addDays(options.today, options.previewDays);
-  const relations = buildTaskRelations(snapshot.tasks);
+  const relations = taskRelationsOf(snapshot);
   /** The task and its ancestor tasks, nearest first. */
   const selfAndAncestors = (item: SnapshotTask): SnapshotTask[] => [
     item,

@@ -7,7 +7,7 @@ import type {
   TaskGraphSnapshot,
 } from "../../domain/blocking/task-graph";
 import { movedSnapshot } from "../../domain/blocking/task-move";
-import { buildTaskRelations } from "../../domain/blocking/task-relations";
+import { taskRelationsOf } from "../../domain/blocking/task-relations";
 import {
   ownershipDecision,
   settingCounts,
@@ -94,7 +94,7 @@ export function planMoveToArea(
     self.projectSetting?.target !== project;
   // Its ancestor tasks, nearest first: the first ownership from the top
   // decides the branch, the task's own setting then not counting.
-  const ancestors = buildTaskRelations(snapshot.tasks).ancestorsOf(id);
+  const ancestors = taskRelationsOf(snapshot).ancestorsOf(id);
   const owner = self
     ? (ownershipDecision([self, ...ancestors], isProject)?.project ?? null)
     : null;
@@ -174,9 +174,10 @@ function moveUnderProject(
     check.kind === "inPlace" ? snapshot : movedSnapshot(snapshot, move);
   const isProject = (block: ProjectId) =>
     (snapshot.projects ?? []).some((entry) => entry.project.id === block);
-  const relations = buildTaskRelations(after?.tasks ?? []);
-  const moved = relations.get(id);
-  if (!moved) return { feasible: false, reason: { kind: "ontoSelf" } };
+  const relations = after ? taskRelationsOf(after) : null;
+  const moved = relations?.get(id);
+  if (!relations || !moved)
+    return { feasible: false, reason: { kind: "ontoSelf" } };
   const { projectSetting: _cleared, ...withoutSetting } = moved;
   const ancestors = relations.ancestorsOf(id);
   const self = clearsOwnSetting ? withoutSetting : moved;
