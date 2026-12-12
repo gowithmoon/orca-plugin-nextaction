@@ -51,6 +51,26 @@ describe("set a task's reminders", () => {
     });
   });
 
+  it("does not let a newly added reminder count as passed (#261)", async () => {
+    // Advanced while the clock read noon; the clock now reads 10:00.
+    const repository = createInMemoryTaskRepository();
+    repository.addTask({
+      id: 1,
+      status: "todo",
+      reminders: {
+        kind: "list",
+        reminders: [],
+        passedUpTo: at("2026-10-12T12:00:00"),
+      },
+    });
+    await createSetReminders(deps(repository))(1, [at("2026-10-12T11:00:00")]);
+    expect((await repository.getTask(1))?.reminders).toEqual({
+      kind: "list",
+      reminders: [at("2026-10-12T11:00:00")],
+      passedUpTo: at("2026-10-12T10:00:00"),
+    });
+  });
+
   it("refuses a newly added moment not later than now, writing nothing", async () => {
     const repository = createInMemoryTaskRepository();
     repository.addTask({ id: 1, status: "todo" });

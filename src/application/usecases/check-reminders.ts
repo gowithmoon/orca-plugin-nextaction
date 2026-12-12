@@ -25,7 +25,9 @@ const clockCorrectionMs = 60 * 60 * 1000;
  * and at least once across loads: the checkpoint is written after the
  * notices, as it is discardable (ADR 0022) and failing to write it must not
  * hold a notice back; it is also kept in memory, so a write that fails does
- * not bring the same notices again (#259). The notifier does not throw, so a
+ * not bring the same notices again (#259); once there is one in memory, it
+ * is the one taken, so a write that failed cannot bring back the checkpoint
+ * it replaced (#262). The notifier does not throw, so a
  * notice that cannot be shown holds back neither the others nor the
  * checkpoint. Once `stopped` after reading, it notifies and records nothing,
  * leaving the notices to the next load (#258); nothing is awaited between
@@ -49,7 +51,7 @@ export function createCheckReminders(deps: {
     const now = deps.clock.now();
     // No checkpoint (lost, or never kept): nothing before now is caught up.
     const since = checkpointFor(
-      later(await deps.checkpoint.read(), checkedUpTo),
+      checkedUpTo ?? (await deps.checkpoint.read()),
       now,
     );
     // One read: done tasks are read too, and skipped by the domain.
@@ -79,11 +81,4 @@ function checkpointFor(checkpoint: Date | null, now: Date): Date {
   return checkpoint.getTime() - now.getTime() > clockCorrectionMs
     ? now
     : checkpoint;
-}
-
-/** The later of two moments, either `null` for none. */
-function later(a: Date | null, b: Date | null): Date | null {
-  if (a === null) return b;
-  if (b === null) return a;
-  return a.getTime() >= b.getTime() ? a : b;
 }

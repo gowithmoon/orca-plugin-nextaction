@@ -150,6 +150,33 @@ describe("setting a task's reminders", () => {
       ),
     ).toEqual({ kind: "write", reminders: [] });
   });
+
+  it("keeps the moment passed up to when it is not later than now", () => {
+    const passedUpTo = at("2026-10-12T09:00:00");
+    expect(
+      planSetReminders([], [at("2026-10-13T09:00:00")], now, passedUpTo),
+    ).toEqual({
+      kind: "write",
+      reminders: [at("2026-10-13T09:00:00")],
+      passedUpTo,
+    });
+  });
+
+  it("brings a moment passed up to later than now back to now, so a newly added reminder is not passed (#261)", () => {
+    // Advanced while the clock read noon; put right to 10:00 since.
+    expect(
+      planSetReminders(
+        [],
+        [at("2026-10-12T11:00:00")],
+        now,
+        at("2026-10-12T12:00:00"),
+      ),
+    ).toEqual({
+      kind: "write",
+      reminders: [at("2026-10-12T11:00:00")],
+      passedUpTo: now,
+    });
+  });
 });
 
 describe("upcoming reminders and the bell", () => {

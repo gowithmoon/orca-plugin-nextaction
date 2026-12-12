@@ -62,7 +62,12 @@ export type Reminders = readonly Date[];
 
 /** What setting a task's reminders comes to. */
 export type SetRemindersPlan =
-  | { readonly kind: "write"; readonly reminders: Reminders }
+  | {
+      readonly kind: "write";
+      readonly reminders: Reminders;
+      /** The moment passed up to, when the task has one, not later than now. */
+      readonly passedUpTo?: Date;
+    }
   /** Newly added moments not later than now; nothing is to be written. */
   | { readonly kind: "refused"; readonly past: Reminders };
 
@@ -70,18 +75,28 @@ export type SetRemindersPlan =
  * The reminders to write when the user sets `next` over `current` at `now`.
  * A moment newly added (not among `current`) must be later than now; one the
  * task already had may stay though it has passed. Empty clears them all.
+ * `passedUpTo`, the task's moment passed up to, stays, brought back to now
+ * when later (taken by a clock since put right): a newly added reminder is
+ * never passed, and those moved are passed only while in the past (#261).
  */
 export function planSetReminders(
   current: Reminders,
   next: Reminders,
   now: Date,
+  passedUpTo?: Date,
 ): SetRemindersPlan {
   const had = new Set(current.map((moment) => moment.getTime()));
   const past = next.filter(
     (moment) => !had.has(moment.getTime()) && moment.getTime() <= now.getTime(),
   );
   if (past.length > 0) return { kind: "refused", past };
-  return { kind: "write", reminders: normalizeReminders(next) };
+  const reminders = normalizeReminders(next);
+  if (passedUpTo === undefined) return { kind: "write", reminders };
+  return {
+    kind: "write",
+    reminders,
+    passedUpTo: passedUpTo.getTime() > now.getTime() ? now : passedUpTo,
+  };
 }
 
 /**

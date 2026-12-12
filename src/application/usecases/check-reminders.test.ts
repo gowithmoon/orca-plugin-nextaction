@@ -214,6 +214,37 @@ describe("check reminders (GLOSSARY: 提醒, 错过的提醒)", () => {
     expect(notifier.notices).toEqual([{ taskId: 1, text: "Call the bank" }]);
   });
 
+  it("keeps starting from now after a clock put right, though the write failed (#262)", async () => {
+    // Back from noon to 10:50; the checkpoint still reads noon on the retry
+    // at 11:00, within an hour of it.
+    const repository = createInMemoryTaskRepository();
+    repository.addTask({
+      id: 1,
+      text: "Call the bank",
+      status: "todo",
+      reminders: list(at("2026-10-12T11:30:00")),
+    });
+    const clock = createFixedClock(at("2026-10-12T10:50:00"));
+    const checkpoint = failingCheckpoint(at("2026-10-12T12:00:00"), 1);
+    const notifier = createRecordingReminderNotifier();
+    const checkReminders = createCheckReminders({
+      repository,
+      clock,
+      checkpoint,
+      notifier,
+      stopped: running,
+    });
+
+    await expect(checkReminders()).rejects.toThrow("setData failed");
+    clock.set(at("2026-10-12T11:00:00"));
+    await checkReminders();
+    expect(checkpoint.current()).toEqual(at("2026-10-12T11:00:00"));
+    clock.set(at("2026-10-12T11:30:00"));
+    await checkReminders();
+
+    expect(notifier.notices).toEqual([{ taskId: 1, text: "Call the bank" }]);
+  });
+
   it("starts again from now when the clock goes back more than an hour (#262)", async () => {
     // The clock was set a day ahead and put right: the checkpoint is not
     // left a day ahead, holding back every reminder until then.
