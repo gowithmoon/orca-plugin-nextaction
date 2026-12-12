@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { projectTagSchema } from "./project-tag-structure";
-import { planStartup } from "./startup-plan";
+import { nameAfterFailedRename, planStartup } from "./startup-plan";
 import type { TagSchema } from "./tag-schema";
 import { taskTagSchema, taskTagSchemaFor } from "./task-tag-structure";
 
@@ -1320,5 +1320,125 @@ describe("startup plan for a tag other than the task tag", () => {
       action: { kind: "use", tagBlockId: 211, invalidated: [], language: "zh" },
       writes: [],
     });
+  });
+});
+
+describe("startup plan next to the other plugin tag (#253)", () => {
+  // Block 211 is the task tag, called "任务"; the project tag is starting.
+  const taskTagBlock = tagBlock(readBack(zhDefinitions), 211, ["任务"]);
+
+  it("does not take over the other tag's block found by the name", () => {
+    // No cache: the project tag was refused or failed before, and the user
+    // then typed the task tag's name. The shared properties do not conflict.
+    expect(
+      planStartup(projectTagSchema, {
+        tagName: "任务",
+        tagBlock: taskTagBlock,
+        cache: undefined,
+        otherTag: { tagBlockId: 211 },
+        uiLanguage: "zh",
+      }),
+    ).toEqual({ action: { kind: "otherTag" }, writes: [] });
+  });
+
+  it("keeps its own cached tag when the new name is the other tag's", () => {
+    expect(
+      planStartup(projectTagSchema, {
+        tagName: "任务",
+        tagBlock: taskTagBlock,
+        cache: { tagBlockId: 305, tagName: "项目" },
+        cachedBlock: tagBlock([], 305, ["项目"]),
+        otherTag: { tagBlockId: 211 },
+        uiLanguage: "zh",
+      }).action,
+    ).toMatchObject({
+      kind: "revert",
+      tagBlockId: 305,
+      tagName: "项目",
+      requested: "任务",
+    });
+  });
+
+  it("does not rename the other tag's block its own cache points at", () => {
+    expect(
+      planStartup(projectTagSchema, {
+        tagName: "PRJ",
+        tagBlock: undefined,
+        cache: { tagBlockId: 211, tagName: "任务" },
+        cachedBlock: taskTagBlock,
+        otherTag: { tagBlockId: 211 },
+        uiLanguage: "zh",
+      }).action,
+    ).toEqual({ kind: "create", tagName: "PRJ" });
+  });
+
+  it("does not go on using the other tag's block it already took over", () => {
+    expect(
+      planStartup(projectTagSchema, {
+        tagName: "任务",
+        tagBlock: taskTagBlock,
+        cache: { tagBlockId: 211, tagName: "任务" },
+        otherTag: { tagBlockId: 211 },
+        uiLanguage: "zh",
+      }).action,
+    ).toEqual({ kind: "otherTag" });
+  });
+
+  it("goes by the other tag's cache only while its block still has that name", () => {
+    // Before the task tag has started, only its cache tells its block.
+    expect(
+      planStartup(projectTagSchema, {
+        tagName: "任务",
+        tagBlock: taskTagBlock,
+        cache: undefined,
+        otherTag: { tagBlockId: 211, tagName: "任务" },
+        uiLanguage: "zh",
+      }).action,
+    ).toEqual({ kind: "otherTag" });
+    // The task tag was deleted and its ID reused for an unrelated page.
+    expect(
+      planStartup(projectTagSchema, {
+        tagName: "某页面",
+        tagBlock: tagBlock([], 211, ["某页面"]),
+        cache: undefined,
+        otherTag: { tagBlockId: 211, tagName: "任务" },
+        uiLanguage: "zh",
+      }).action.kind,
+    ).toBe("use");
+  });
+
+  it("takes over a block of that name that is not the other tag's", () => {
+    expect(
+      planStartup(projectTagSchema, {
+        tagName: "任务",
+        tagBlock: taskTagBlock,
+        cache: undefined,
+        otherTag: { tagBlockId: 400 },
+        uiLanguage: "zh",
+      }).action.kind,
+    ).toBe("use");
+  });
+});
+
+describe("the name a tag has after its rename failed (#256)", () => {
+  const rename = { from: "任务", to: "GTD", tagBlockId: 211 };
+
+  it("is the old name when the tag still has it", () => {
+    expect(nameAfterFailedRename(rename, { from: 211, to: undefined })).toBe(
+      "任务",
+    );
+  });
+
+  it("is the new name when the rename went through after all", () => {
+    expect(nameAfterFailedRename(rename, { from: undefined, to: 211 })).toBe(
+      "GTD",
+    );
+  });
+
+  it.each([
+    ["the tag is gone", { from: undefined, to: undefined }],
+    ["both names belong to other blocks", { from: 305, to: 306 }],
+  ])("is unknown when %s", (_, owners) => {
+    expect(nameAfterFailedRename(rename, owners)).toBeUndefined();
   });
 });
