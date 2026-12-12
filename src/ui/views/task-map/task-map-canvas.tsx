@@ -58,7 +58,7 @@ import { useCanvasInput } from "./canvas-input";
 import { type DependencyBadge, dependencyBadges } from "./dependency-badge";
 import { DependencyBadgeButton } from "./dependency-popover";
 import { EndpointMarker } from "./endpoint-marker";
-import { SequentialToggle } from "./sequential-toggle";
+import { ProjectSequentialToggle, SequentialToggle } from "./sequential-toggle";
 import {
   mapAreaDropAttributes,
   mapDropAttributes,
@@ -324,7 +324,10 @@ function MapNode(props: {
   deps: CardDeps;
   look: Look;
   roving: Roving;
-  /** Its parent task is sequential (#216: where a drop on it goes). */
+  /**
+   * Its parent task is sequential, or it is on its project's chain (#216,
+   * #279: where a drop on it goes).
+   */
   inSequence?: boolean;
 }) {
   const { node, layout, badges, markers, deps, look, roving } = props;
@@ -453,6 +456,8 @@ function AreaHead(props: { area: TaskMapArea; look: Look }) {
         </span>
         {name === "" ? t("(No text)") : name}
       </span>
+      {/* Switches the project's sequential (#279, ADR 0030). */}
+      <ProjectSequentialToggle project={area.project} />
     </div>
   );
 }
@@ -1063,6 +1068,10 @@ export function TaskMapCanvas(props: {
                         deps={deps}
                         look={look}
                         roving={roving}
+                        inSequence={
+                          area.kind === "project" &&
+                          area.sequence.includes(node.task.id)
+                        }
                       />
                     ))}
                 </section>

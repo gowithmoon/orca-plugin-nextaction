@@ -39,6 +39,7 @@ import { createReadTaskMap } from "../application/usecases/read-task-map";
 import { createScheduleInMyDay } from "../application/usecases/schedule-in-my-day";
 import { createSetDependencies } from "../application/usecases/set-dependencies";
 import { createSetDependencyMode } from "../application/usecases/set-dependency-mode";
+import { createSetProjectSequential } from "../application/usecases/set-project-sequential";
 import { createSetSequential } from "../application/usecases/set-sequential";
 import { createShiftLater } from "../application/usecases/shift-later";
 import { createUnscheduleInMyDay } from "../application/usecases/unschedule-in-my-day";
@@ -405,6 +406,7 @@ export function createPanelFeature(deps: {
       },
       edits: {
         setSequential: createSetSequential({ repository }),
+        setProjectSequential: createSetProjectSequential({ repository }),
         setDependencyMode: createSetDependencyMode({ repository }),
         editTask: createEditTask({ repository }),
         setDependencies: createSetDependencies({ repository }),
