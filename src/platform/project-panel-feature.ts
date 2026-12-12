@@ -25,7 +25,7 @@ import {
 } from "../ui/project-panel/project-panel-popup";
 import { createProjectReviewPopup } from "../ui/task-panel/review-popup";
 import type { FeatureModule } from "./bootstrap";
-import { rootWhileLoaded } from "./task-panel-feature";
+import { rootWhileLoaded } from "./popup-root";
 
 /**
  * The project panel (GLOSSARY: 项目属性面板, #232): the popup's own React

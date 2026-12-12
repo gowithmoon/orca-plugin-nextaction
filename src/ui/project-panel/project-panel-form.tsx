@@ -37,8 +37,9 @@ import {
   ViewNotice,
 } from "../components/view-notice";
 import { useLiveProject } from "../hooks/use-live-project";
+import { useMarkProjectReviewedInPanel } from "../hooks/use-mark-project-reviewed";
 import { useNow } from "../hooks/use-now";
-import { type Notify, notifyMarkProjectReviewedFailure } from "../notify";
+import type { Notify } from "../notify";
 import { notifyProjectActionFailure } from "../project-menu/builtin-items";
 import { projectStatusIcons } from "../project-menu/project-status-icons";
 import {
@@ -356,15 +357,12 @@ export function ProjectPanelForm(props: {
       onOpenedInNotes,
     ],
   );
-  const markReviewed = () => {
-    deps
-      .markProjectReviewed(projectId)
-      .then(() => notify("success", t("Marked reviewed")))
-      .catch((error: unknown) => {
-        notifyMarkProjectReviewedFailure(notify, error);
-        reload();
-      });
-  };
+  const markReviewed = useMarkProjectReviewedInPanel(
+    deps.markProjectReviewed,
+    notify,
+    projectId,
+    reload,
+  );
   const changeStatus = (status: ProjectStatus) => {
     deps.changeProjectStatus(projectId, status).catch((error: unknown) => {
       notifyProjectActionFailure(notify, error, (reason) =>

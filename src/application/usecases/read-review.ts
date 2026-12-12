@@ -22,7 +22,11 @@ import type { CalendarDate, Task, TaskId } from "../../domain/task/task";
 import { compareDays, daysBetween } from "../../domain/time/calendar-days";
 import { logicalDay } from "../../domain/time/logical-day";
 import type { LastFullReviewStore } from "../ports/last-full-review";
-import { projectNodeContext, projectNodesInNoteOrder } from "./project-nodes";
+import {
+  hasProjectProblem,
+  projectNodeContext,
+  projectNodesInNoteOrder,
+} from "./project-nodes";
 import type { ProjectNode } from "./read-all-tasks";
 import { groupProjects, type ProjectGroup } from "./read-project-list";
 import {
@@ -385,11 +389,7 @@ export function createReadReview(
       const belongs = (node: ProjectNode) =>
         node.project.status === "done"
           ? node.unfinished > 0
-          : !hasReviewPlan(node.project.review) ||
-            node.dueForReview ||
-            node.overdue ||
-            node.noNextAction ||
-            node.noProgressDays !== null;
+          : !hasReviewPlan(node.project.review) || hasProjectProblem(node);
       // Only projects in the snapshot: a block that is no longer a project
       // is not listed, kept or not.
       const nodes = projectNodesInNoteOrder(context, snapshot)

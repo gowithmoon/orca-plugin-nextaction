@@ -13,6 +13,7 @@ import {
 } from "../ai/prompts";
 import type { AiChat } from "../ports/ai-chat";
 import type { DayBoundarySetting } from "../ports/day-boundary-setting";
+import { hasProjectProblem } from "./project-nodes";
 import type { ReadReview, ReadReviewResult } from "./read-review";
 
 /**
@@ -71,6 +72,7 @@ function summaryMaterial(
       read.projects.kind === "projects"
         ? read.projects.groups
             .flatMap((group) => group.projects)
+            .filter(hasProjectProblem)
             .map((node) => ({
               text: node.project.text,
               noNextAction: node.noNextAction,
@@ -78,13 +80,6 @@ function summaryMaterial(
               overdue: node.overdue,
               dueForReview: node.dueForReview,
             }))
-            .filter(
-              (node) =>
-                node.noNextAction ||
-                node.noProgress ||
-                node.overdue ||
-                node.dueForReview,
-            )
         : [],
     dueForReview: read.steps.dueForReview.total,
   };

@@ -449,7 +449,11 @@ export function createPanelFeature(deps: {
       }),
       markReviewed: createMarkReviewed(myDayDeps),
       canMarkReviewed: createCanMarkReviewed(),
-      markProjectReviewed: createMarkProjectReviewed(myDayDeps),
+      markProjectReviewed: createMarkProjectReviewed({
+        repository,
+        clock: systemClock,
+        dayBoundary: deps.dayBoundary,
+      }),
       canMarkProjectReviewed: createCanMarkProjectReviewed(),
       openReviewPopup: deps.openReviewPopup,
       addToMyDay: createAddToMyDay(myDayDeps),

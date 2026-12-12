@@ -38,6 +38,7 @@ import { formatDate } from "../components/format";
 import {
   createTaskWindow,
   PluginWindow,
+  type TaskWindowProps,
   WindowFooter,
   WindowHeader,
   WindowSpacer,
@@ -353,19 +354,19 @@ const sameDay = (a: CalendarDate | null, b: CalendarDate | null) =>
     a.day === b.day);
 
 function ReviewPopup<S extends Reviewable>(props: {
-  /** The task or the project. */
-  task: S;
+  /** The task or the project whose review plan it edits. */
+  subject: S;
   deps: ReviewWindowDeps<S>;
   onClose: () => void;
   /** Shows the popup afresh for it as read again. */
-  onReopen: (task: S) => void;
+  onReopen: (subject: S) => void;
 }) {
-  const { task, deps, onClose, onReopen } = props;
+  const { subject, deps, onClose, onReopen } = props;
   const { texts } = deps;
   const { Button, Input, Segmented } = orca.components;
   const idPrefix = React.useId();
   const id = (field: string) => `${idPrefix}-${field}`;
-  const plan = task.review.kind === "plan" ? task.review.plan : null;
+  const plan = subject.review.kind === "plan" ? subject.review.plan : null;
   const [unit, setUnit] = React.useState<UnitChoice>(
     plan?.interval?.unit ?? "none",
   );
@@ -381,7 +382,10 @@ function ReviewPopup<S extends Reviewable>(props: {
   // when the block is no longer a task (or project).
   const { discardAndRead } = deps;
   const discard = useDiscard(
-    React.useCallback(() => discardAndRead(task.id), [discardAndRead, task.id]),
+    React.useCallback(
+      () => discardAndRead(subject.id),
+      [discardAndRead, subject.id],
+    ),
     deps.notify,
     React.useCallback(
       (read: S | null) => (read ? onReopen(read) : onClose()),
@@ -392,7 +396,7 @@ function ReviewPopup<S extends Reviewable>(props: {
   const today = deps.today();
   // An unreadable plan cannot be overwritten (the use case refuses); the
   // popup says so instead of offering a save that would fail.
-  const unreadable = task.review.kind === "unreadable";
+  const unreadable = subject.review.kind === "unreadable";
   const typed = typedEvery(every, maxReviewEvery);
   // `undefined` while the interval is incomplete (no whole number from 1 to
   // `maxReviewEvery`, #264).
@@ -404,15 +408,15 @@ function ReviewPopup<S extends Reviewable>(props: {
         : { interval: intervalOf(typed, unit, placement), reviewOn };
   // The next review day the draft would give, by the rule saving applies.
   const planned =
-    setting && task.review.kind !== "unreadable"
-      ? planSetReview(task.review, setting, today)
+    setting && subject.review.kind !== "unreadable"
+      ? planSetReview(subject.review, setting, today)
       : null;
   const next = planned && nextReviewDay(planned);
   const unchanged =
     setting !== undefined &&
     sameInterval(setting.interval, plan?.interval ?? null) &&
     sameDay(setting.reviewOn, plan?.reviewOn ?? null);
-  const markable = !unreadable && deps.canMarkReviewed(task);
+  const markable = !unreadable && deps.canMarkReviewed(subject);
 
   const run = async (
     write: () => Promise<void>,
@@ -430,7 +434,7 @@ function ReviewPopup<S extends Reviewable>(props: {
     }
   };
   const write = (next: ReviewSetting) =>
-    run(() => deps.setReviewPlan(task.id, next), deps.notifySetFailure);
+    run(() => deps.setReviewPlan(subject.id, next), deps.notifySetFailure);
   const save = () => {
     if (setting === undefined || unreadable) return;
     // Nothing changed: nothing to undo either.
@@ -439,7 +443,7 @@ function ReviewPopup<S extends Reviewable>(props: {
   };
   const mark = () =>
     void run(async () => {
-      await deps.markReviewed(task.id);
+      await deps.markReviewed(subject.id);
       deps.notify("success", t("Marked reviewed"));
     }, deps.notifyMarkFailure);
 
@@ -462,13 +466,13 @@ function ReviewPopup<S extends Reviewable>(props: {
       <WindowHeader
         title={t("Review")}
         titleId={id("title")}
-        task={task}
+        task={subject}
         onClose={onClose}
       />
       <div className="nextaction-recurrence-popup-body">
-        {task.review.kind === "unreadable" && (
+        {subject.review.kind === "unreadable" && (
           <div className="nextaction-recurrence-popup-warning">
-            {texts.unreadable(readFailureText(task.review.reason))}
+            {texts.unreadable(readFailureText(subject.review.reason))}
           </div>
         )}
         {unreadable && (
@@ -576,7 +580,7 @@ function ReviewPopup<S extends Reviewable>(props: {
         )}
       </div>
       <WindowFooter>
-        {task.review.kind === "plan" && (
+        {subject.review.kind === "plan" && (
           <Button
             variant="plain"
             disabled={busy}
@@ -607,6 +611,17 @@ function ReviewPopup<S extends Reviewable>(props: {
   );
 }
 
+/**
+ * `ReviewPopup` as `createTaskWindow` opens it: its `task` is the subject, a
+ * task or a project.
+ */
+function ReviewWindow<S extends Reviewable>({
+  task,
+  ...props
+}: TaskWindowProps<ReviewWindowDeps<S>, S>) {
+  return <ReviewPopup subject={task} {...props} />;
+}
+
 /** The popup in `render`'s root; at most one at a time. */
 export function createReviewPopup(options: {
   deps: ReviewPopupDeps;
@@ -627,7 +642,7 @@ export function createReviewPopup(options: {
     today: deps.today,
     notify: deps.notify,
   };
-  return createTaskWindow<ReviewWindowDeps<Task>, Task>(ReviewPopup, {
+  return createTaskWindow<ReviewWindowDeps<Task>, Task>(ReviewWindow, {
     deps: windowDeps,
     render: options.render,
   });
@@ -658,7 +673,7 @@ export function createProjectReviewPopup(options: {
     today: deps.today,
     notify: deps.notify,
   };
-  return createTaskWindow<ReviewWindowDeps<Project>, Project>(ReviewPopup, {
+  return createTaskWindow<ReviewWindowDeps<Project>, Project>(ReviewWindow, {
     deps: windowDeps,
     render: options.render,
   });

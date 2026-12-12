@@ -143,22 +143,23 @@ export function planSetReview(
 export type NotMarkableReason = "no-plan" | "done";
 
 /**
- * Marking `task` (a task or a project) reviewed on the logical day `today`
- * (GLOSSARY: 标记已回顾): today becomes the last reviewed day and the
- * review-on day is cleared. One not yet due can be marked early. A review plan this plugin cannot
- * read is refused as no plan here; the caller reports it as unreadable.
+ * Marking `subject` (a task or a project) reviewed on the logical day
+ * `today` (GLOSSARY: 标记已回顾): today becomes the last reviewed day and the
+ * review-on day is cleared. One not yet due can be marked early. A review
+ * plan this plugin cannot read is refused as no plan here; the caller
+ * reports it as unreadable.
  */
 export function planMarkReviewed(
-  task: Reviewed,
+  subject: Reviewed,
   today: CalendarDate,
 ):
   | { readonly kind: "markable"; readonly plan: ReviewPlan }
   | { readonly kind: "refused"; readonly reason: NotMarkableReason } {
-  const reason = notMarkableReason(task);
-  if (reason !== null || task.review.kind !== "plan") {
+  const reason = notMarkableReason(subject);
+  if (reason !== null || subject.review.kind !== "plan") {
     return { kind: "refused", reason: reason ?? "no-plan" };
   }
-  const { interval } = task.review.plan;
+  const { interval } = subject.review.plan;
   return {
     kind: "markable",
     plan: { interval, lastReviewed: today, reviewOn: null },
@@ -166,13 +167,13 @@ export function planMarkReviewed(
 }
 
 /**
- * Why `task` cannot be marked reviewed, or `null` when it can
- * (`planMarkReviewed`). A review plan this plugin cannot read counts as no
- * plan.
+ * Why `subject` (a task or a project) cannot be marked reviewed, or `null`
+ * when it can (`planMarkReviewed`). A review plan this plugin cannot read
+ * counts as no plan.
  */
-export function notMarkableReason(task: Reviewed): NotMarkableReason | null {
-  if (!hasReviewPlan(task.review)) return "no-plan";
-  if (task.status === "done") return "done";
+export function notMarkableReason(subject: Reviewed): NotMarkableReason | null {
+  if (!hasReviewPlan(subject.review)) return "no-plan";
+  if (subject.status === "done") return "done";
   return null;
 }
 
@@ -202,12 +203,15 @@ export interface Reviewed {
  * Whether the task or project is due for review on the logical day `today`
  * (GLOSSARY: 需要回顾).
  */
-export function isDueForReview(task: Reviewed, today: CalendarDate): boolean {
+export function isDueForReview(
+  subject: Reviewed,
+  today: CalendarDate,
+): boolean {
   // Done tasks and projects never are; every other status is, waiting and
   // someday included, paused projects too, and so are tasks in a parked
   // subtree (GLOSSARY: 搁置子树).
-  if (task.status === "done" || task.review.kind !== "plan") return false;
-  const day = reviewDueDay(task.review.plan);
+  if (subject.status === "done" || subject.review.kind !== "plan") return false;
+  const day = reviewDueDay(subject.review.plan);
   return day !== null && compareDays(day, today) <= 0;
 }
 

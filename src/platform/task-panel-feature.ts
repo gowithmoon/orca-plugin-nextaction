@@ -47,7 +47,8 @@ import {
   createTaskPanelPopup,
   type OpenTaskPanelPopup,
 } from "../ui/task-panel/task-panel-popup";
-import type { FeatureContext, FeatureModule } from "./bootstrap";
+import type { FeatureModule } from "./bootstrap";
+import { rootWhileLoaded } from "./popup-root";
 
 /**
  * The task panel (#40, #42): the popup's own React root, unmounted on unload;
@@ -231,22 +232,5 @@ export function createTaskPanelFeature(deps: {
       current?.(taskId, onClose, onSelect) ?? (() => {}),
     formDeps,
     openReviewPopup,
-  };
-}
-
-/**
- * A popup's own React root, which exists only while loaded: rendering outside
- * a load does nothing. Shared with the project panel's review popup (#274).
- */
-export function rootWhileLoaded(name: string) {
-  let render: (node: React.ReactNode) => void = () => {};
-  return {
-    render: (node: React.ReactNode) => render(node),
-    load({ pluginName, registry }: FeatureContext) {
-      render = registry.reactRoot(name, null).render;
-      registry.add(`${pluginName}.${name}Open`, () => {
-        render = () => {};
-      });
-    },
   };
 }

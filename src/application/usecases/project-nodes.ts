@@ -144,3 +144,23 @@ export function projectNode(
     notStarted,
   };
 }
+
+/**
+ * Whether something about the project needs looking at: it is due for
+ * review, overdue, lacking a next action or without recent progress. The
+ * review's projects step lists a project not done with a review plan only
+ * then, and the AI summary names only such projects (#276).
+ */
+export function hasProjectProblem(
+  node: Pick<
+    ProjectNode,
+    "dueForReview" | "overdue" | "noNextAction" | "noProgressDays"
+  >,
+): boolean {
+  return (
+    node.dueForReview ||
+    node.overdue ||
+    node.noNextAction ||
+    node.noProgressDays !== null
+  );
+}
