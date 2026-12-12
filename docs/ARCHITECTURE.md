@@ -137,7 +137,7 @@ tests/
 - 多选属性（上下文）的值不在任务标签的 `choices` 里时，能存进笔记，但界面上不显示，Orca 也不会自动补上。写入时，在同一个 `invokeGroup` 中先把缺少的值补进 `choices`，再写值；一次撤销撤回两步（`multi-choices-created`）。
 - 用户在 Orca 界面加的属性（自定义属性，ADR 0023）：`pos` 为 `null`，按名字排在后面；选项可能是字符串数组而不是 `{ n, c }`，读选项名一律经过 `choiceName`；文本属性的值可能是 number，读作字符串；日期类有 `date`、`datetime`、`time` 三种子类型。删掉定义时 Orca 一并删掉各任务上的值（`custom-properties`）。
 - 块 ID 和引用 ID 都会被回收再用，不能在删除操作之后继续持有。
-- 放弃任务时，在同一个 `invokeGroup` 中移除任务标签，并删除全部 `nextaction.*` 块属性。
+- 放弃任务时，在同一个 `invokeGroup` 中移除任务标签，并删除 `nextaction.projectReview`（项目的回顾计划）以外的全部 `nextaction.*` 块属性；转为任务时清理遗留属性也不删它。放弃项目时，在同一个 `invokeGroup` 中移除项目标签并删除 `nextaction.projectReview`（#274）。
 - 一个 `invokeGroup` 里写多个块（各自 `setRefData`、`setProperties`），一次撤销全部还原，写入顺序不影响结果（`multi-block-undo`）。重复任务安排下一次时，父任务和被重置的后代任务就这样一次写入。
 - `invokeGroup` 的回调抛错时，Orca 撤回组里已执行的写入，组以同一个错误失败；回调自己吞掉错误时，已执行的写入留在笔记里（`group-failure`）。所以回调里不要吞掉写入的错误，`orca-calls.ts` 的 `invokeGroup` 会把它重新抛出去。
 - 撤销一次安排下一次时，插件块属性比标签属性早还原，大约早 100 ms（`undo-restore-order`）。插件没有注册完成任务的命令，也就没有快捷键，人手赶不上这个窗口，所以不做处理；以后注册这样的命令时要重新评估。
