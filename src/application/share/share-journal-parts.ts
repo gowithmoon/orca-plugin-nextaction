@@ -7,9 +7,13 @@ export function shareJournalParts(
   snapshot: EditedShareSnapshot,
   t: typeof translate,
 ): readonly JournalSharePart[] {
-  const { note, sections, emptyMessage } = shareTextContent(snapshot, t);
+  const { note, summary, sections, emptyMessage } = shareTextContent(
+    snapshot,
+    t,
+  );
   const parts: JournalSharePart[] = [];
   if (note) parts.push({ kind: "paragraph", text: note });
+  if (summary) parts.push({ kind: "paragraph", text: summary });
   for (const { heading, items } of sections) {
     parts.push({
       kind: "section",

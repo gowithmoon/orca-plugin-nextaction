@@ -31,6 +31,7 @@ import { createReadMyDay } from "../application/usecases/read-my-day";
 import { createReadMyDayCandidates } from "../application/usecases/read-my-day-candidates";
 import { createReadMyDayShare } from "../application/usecases/read-my-day-share";
 import { createReadNextActions } from "../application/usecases/read-next-actions";
+import { createReadNextActionsShare } from "../application/usecases/read-next-actions-share";
 import { createReadProjectBoard } from "../application/usecases/read-project-board";
 import { createReadProjectGantt } from "../application/usecases/read-project-gantt";
 import { createReadProjectList } from "../application/usecases/read-project-list";
@@ -244,14 +245,30 @@ export function createPanelFeature(deps: {
   const readCandidates = createReadCandidates({ repository });
   // Every view's cards drag into the notes (#123, #127).
   const linkTaskInNote = createLinkTaskInNote({ repository });
+  let renderShareWindow: (node: React.ReactNode) => void = () => {};
+  const shareCardTheme = createMemoryStore<ShareCardTheme>(
+    orca.state.themeMode,
+  );
+  const shareDeps = {
+    shareCardTheme,
+    writeShareToJournal: createWriteShareToJournal({
+      repository,
+      clock: systemClock,
+      formatDate: (day) => formatDate(day, day),
+    }),
+    openShareWindow: (node: React.ReactNode) => renderShareWindow(node),
+  };
+  const readNextActions = createReadNextActions({
+    repository,
+    clock: systemClock,
+    dayBoundary: deps.dayBoundary,
+    startPreviewDays: deps.startPreviewDays,
+  });
   views.register(
     createNextActionView({
-      readNextActions: createReadNextActions({
-        repository,
-        clock: systemClock,
-        dayBoundary: deps.dayBoundary,
-        startPreviewDays: deps.startPreviewDays,
-      }),
+      ...shareDeps,
+      readNextActions,
+      readNextActionsShare: createReadNextActionsShare(readNextActions),
       linkTaskInNote,
       today: deps.today,
       changes,
@@ -273,10 +290,6 @@ export function createPanelFeature(deps: {
   };
   // The schedule popup's root (#84) exists only while loaded.
   let renderSchedulePopup: (node: React.ReactNode) => void = () => {};
-  let renderShareWindow: (node: React.ReactNode) => void = () => {};
-  const shareCardTheme = createMemoryStore<ShareCardTheme>(
-    orca.state.themeMode,
-  );
   const readMyDay = createReadMyDay({
     ...myDayDeps,
     startPreviewDays: deps.startPreviewDays,
@@ -285,13 +298,7 @@ export function createPanelFeature(deps: {
     createMyDayView({
       readMyDay,
       readMyDayShare: createReadMyDayShare(readMyDay, systemClock, t("My Day")),
-      shareCardTheme,
-      writeShareToJournal: createWriteShareToJournal({
-        repository,
-        clock: systemClock,
-        formatDate: (day) => formatDate(day, day),
-      }),
-      openShareWindow: (node) => renderShareWindow(node),
+      ...shareDeps,
       readMyDayCandidates: createReadMyDayCandidates(myDayDeps),
       addToMyDay: createAddToMyDay(myDayDeps),
       linkTaskInNote,

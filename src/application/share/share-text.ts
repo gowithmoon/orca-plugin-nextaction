@@ -1,5 +1,6 @@
 import type { TaskId } from "../../domain/task/task";
 import type { t as translate } from "../../shared/l10n/l10n";
+import { nextActionsShareTextContent } from "./next-actions-share-text";
 import type { EditedShareSnapshot } from "./share-edits";
 import type { MyDayShareItem } from "./share-snapshot";
 
@@ -35,6 +36,8 @@ function shareTextItem(item: MyDayShareItem, t: Translate) {
 }
 
 export function shareTextContent(snapshot: EditedShareSnapshot, t: Translate) {
+  if (snapshot.kind === "next-actions")
+    return nextActionsShareTextContent(snapshot, t);
   const sections = snapshot.sections
     .filter((section) => section.items.length > 0)
     .map(({ heading, items }) => ({
@@ -43,6 +46,7 @@ export function shareTextContent(snapshot: EditedShareSnapshot, t: Translate) {
     }));
   return {
     note: snapshot.note,
+    summary: undefined,
     sections,
     emptyMessage: sections.length
       ? undefined
@@ -62,8 +66,12 @@ export function shareTextLines(
   const lines: ShareTextLine[] = [
     { text: `${snapshot.title} · ${date}`, kind: "paragraph" },
   ];
-  const { note, sections, emptyMessage } = shareTextContent(snapshot, t);
+  const { note, summary, sections, emptyMessage } = shareTextContent(
+    snapshot,
+    t,
+  );
   if (note) lines.push({ text: note, kind: "paragraph" });
+  if (summary) lines.push({ text: summary, kind: "paragraph" });
   for (const { heading, items } of sections) {
     lines.push({ text: "" });
     if (heading) lines.push({ text: heading, kind: "paragraph" });

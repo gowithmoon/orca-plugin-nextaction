@@ -40,7 +40,7 @@ Each morning, pick the tasks you want to do today from your task lists and add t
 
 A recurring task can have a standing schedule: on each day it is to be done, it sits in My Day at the same times, without being picked again.
 
-Preview today's plan from My Day. Hide items, change the title, or add a note, then copy a share card or text. You can also write the text to today's journal.
+Preview today's plan from My Day or share your next actions with the current filter. Hide items, change the title, or add a note, then copy a share card or text. You can also write the text to today's journal.
 
 ### Inbox and All tasks
 

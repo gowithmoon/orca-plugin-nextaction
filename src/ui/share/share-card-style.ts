@@ -8,6 +8,7 @@ export const shareCardCss = `
   --card-line: #e7eaf1;
   --card-accent: #3557e8;
   --card-accent-soft: #e8edfd;
+  --card-overdue: #b62b2b;
   box-sizing: border-box;
   width: ${shareCardWidth}px;
   margin: 0;
@@ -30,6 +31,7 @@ export const shareCardCss = `
   --card-line: #2a2f3a;
   --card-accent: #8297ff;
   --card-accent-soft: #262d4a;
+  --card-overdue: #ff9b9b;
 }
 
 .nextaction-share-card .nextaction-share-card-date {
@@ -115,6 +117,21 @@ export const shareCardCss = `
 
 .nextaction-share-card .nextaction-share-card-row[data-mark="done"] .nextaction-share-card-name {
   color: var(--card-muted);
+}
+
+.nextaction-share-card .nextaction-share-card-next-summary {
+  margin: 0 0 6px;
+  color: var(--card-muted);
+  font-size: 14px;
+}
+
+.nextaction-share-card .nextaction-share-card-next-details {
+  color: var(--card-muted);
+  font-size: 12px;
+}
+
+.nextaction-share-card .nextaction-share-card-next-details [data-overdue] {
+  color: var(--card-overdue);
 }
 
 .nextaction-share-card .nextaction-share-card-tag {

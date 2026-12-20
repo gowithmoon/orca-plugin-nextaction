@@ -56,8 +56,26 @@ export interface MyDayShareSnapshot extends ShareSnapshotBase<MyDayShareItem> {
   readonly date: CalendarDate;
 }
 
+export interface NextActionsShareItem extends ShareItem<"doing" | "todo"> {
+  readonly projectName: string | null;
+  readonly due: {
+    readonly date: CalendarDate;
+    readonly overdue: boolean;
+  } | null;
+}
+
+export interface NextActionsShareSnapshot
+  extends ShareSnapshotBase<NextActionsShareItem> {
+  readonly kind: "next-actions";
+  readonly date: CalendarDate;
+  readonly filterDescription: string;
+  /** The count matching the filter, or the visible count after edits. */
+  readonly total: number;
+}
+
 export type ShareSnapshotsByKind = {
   "my-day": MyDayShareSnapshot;
+  "next-actions": NextActionsShareSnapshot;
 };
 
 export type ShareSnapshot = ShareSnapshotsByKind[keyof ShareSnapshotsByKind];

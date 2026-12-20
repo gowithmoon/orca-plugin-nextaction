@@ -13,11 +13,14 @@ import type {
   NextActionsRead,
   ReadNextActions,
 } from "../../../application/usecases/read-next-actions";
+import type { ReadNextActionsShare } from "../../../application/usecases/read-next-actions-share";
+import type { WriteShareToJournal } from "../../../application/usecases/write-share-to-journal";
 import type { CalendarDate, Task, TaskId } from "../../../domain/task/task";
 import { filterChoosesAny } from "../../../domain/task/task-filter";
 import type { ChangeSignalSource } from "../../../shared/change-signal";
 import { t } from "../../../shared/l10n/l10n";
 import { TaskListPlaceholder } from "../../components/loading-placeholder";
+import type { MemoryStore } from "../../components/memory-store";
 import { TaskCard } from "../../components/task-card";
 import { ViewHeader } from "../../components/view-header";
 import {
@@ -39,12 +42,18 @@ import {
 } from "../../hooks/use-view-query";
 import { usePanel } from "../../panel/panel-context";
 import type { PanelView } from "../../panel/panel-views";
+import type { ShareCardTheme } from "../../share/share-card";
 import type { TaskMenuItems } from "../../task-menu/menu-items";
 import { NextActionFilterButton } from "./next-action-filter-button";
 import type { NextActionFilterStore } from "./next-action-filter-store";
+import { ShareNextActionsWindow } from "./share-next-actions-window";
 
 export interface NextActionViewDeps {
   readNextActions: ReadNextActions;
+  readNextActionsShare: ReadNextActionsShare;
+  shareCardTheme: MemoryStore<ShareCardTheme>;
+  writeShareToJournal: WriteShareToJournal;
+  openShareWindow: (node: React.ReactNode) => void;
   /** A card dropped on a block in a note panel links the task there (#127). */
   linkTaskInNote: LinkTaskInNote;
   /** The current logical day, for dates and overdue. */
@@ -193,6 +202,7 @@ export function createNextActionView(deps: NextActionViewDeps): PanelView {
   };
 
   function NextActionView() {
+    const { Button, Tooltip } = orca.components;
     const total = useCount();
     const state = useViewQuery(query);
     const filter = React.useSyncExternalStore(
@@ -230,12 +240,34 @@ export function createNextActionView(deps: NextActionViewDeps): PanelView {
           // every tier, or it would show nowhere outside the narrow one.
           countInEveryTier={filtering}
           actions={
-            <NextActionFilterButton
-              filter={filter}
-              candidates={candidates}
-              onChange={deps.filter.set}
-              onClear={deps.filter.clear}
-            />
+            <>
+              <NextActionFilterButton
+                filter={filter}
+                candidates={candidates}
+                onChange={deps.filter.set}
+                onClear={deps.filter.clear}
+              />
+              <Tooltip text={t("Share")}>
+                <Button
+                  variant="plain"
+                  aria-label={t("Share")}
+                  onClick={() =>
+                    deps.openShareWindow(
+                      <ShareNextActionsWindow
+                        filter={filter}
+                        readNextActionsShare={deps.readNextActionsShare}
+                        shareCardTheme={deps.shareCardTheme}
+                        writeShareToJournal={deps.writeShareToJournal}
+                        notify={deps.taskActions.notify}
+                        onClose={() => deps.openShareWindow(null)}
+                      />,
+                    )
+                  }
+                >
+                  <i className="ti ti-share" aria-hidden="true" />
+                </Button>
+              </Tooltip>
+            </>
           }
         />
         <NextActionContent
