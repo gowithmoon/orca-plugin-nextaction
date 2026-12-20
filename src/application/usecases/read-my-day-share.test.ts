@@ -4,8 +4,10 @@ import { createFixedDayBoundary } from "../../../tests/fixed-day-boundary";
 import { createFixedStartPreviewDays } from "../../../tests/fixed-start-preview-days";
 import { createInMemoryTaskRepository } from "../../../tests/in-memory-task-repository";
 import type { MyDayEntry } from "../../domain/task/my-day";
-import { setupL10N } from "../../shared/l10n/l10n";
+import { setupL10N, t } from "../../shared/l10n/l10n";
 import zhCN from "../../shared/l10n/zh-cn";
+import { applyShareEdits } from "../share/share-edits";
+import { formatShareText } from "../share/share-text";
 import { createReadMyDay } from "./read-my-day";
 import { createReadMyDayShare } from "./read-my-day-share";
 
@@ -38,6 +40,91 @@ function setup() {
 
 describe("read My Day share", () => {
   afterEach(() => setupL10N("en", {}));
+
+  it("takes the first 12 sorted tasks across both sections and counts the rest without trimming the text", async () => {
+    const { repository, readShare } = setup();
+    repository.addTask(
+      { id: 15, text: "Late" },
+      myDay({ day: today, schedule: schedule("14:00", "15:00") }),
+    );
+    repository.addTask(
+      { id: 14, text: "Early" },
+      myDay({ day: today, schedule: schedule("09:00", "10:00") }),
+    );
+    for (let id = 1; id <= 13; id++) {
+      repository.addTask({ id, text: `Task ${id}` }, myDay());
+    }
+
+    const snapshot = await readShare();
+    const edited = applyShareEdits(snapshot, {
+      hiddenTaskIds: new Set(),
+      title: "",
+      note: "",
+    });
+    expect(
+      edited.card.sections.map((section) =>
+        section.items.map((item) => item.taskId),
+      ),
+    ).toEqual([
+      [14, 15],
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    ]);
+    expect(edited.card.remaining).toBe(3);
+    expect(formatShareText(edited, t)).toContain("Task 13");
+
+    const hidden = applyShareEdits(snapshot, {
+      hiddenTaskIds: new Set([14, 13]),
+      title: "For the team",
+      note: "Before stand-up",
+    });
+    expect(
+      hidden.card.sections.map((section) =>
+        section.items.map((item) => item.taskId),
+      ),
+    ).toEqual([[15], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]]);
+    expect(hidden.card.remaining).toBe(1);
+    expect(hidden).toMatchObject({
+      title: "For the team",
+      note: "Before stand-up",
+    });
+    const text = formatShareText(hidden, t);
+    expect(text).toContain("For the team · 2026/10/8\nBefore stand-up");
+    expect(text).toContain("Task 12");
+    expect(text).not.toMatch(/Early|Task 13/);
+
+    const restored = applyShareEdits(snapshot, {
+      hiddenTaskIds: new Set([13]),
+      title: "For the team",
+      note: "Before stand-up",
+    });
+    expect(
+      restored.card.sections.map((section) =>
+        section.items.map((item) => item.taskId),
+      ),
+    ).toEqual([
+      [14, 15],
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+    ]);
+    expect(restored.card.remaining).toBe(2);
+    expect(formatShareText(restored, t)).toContain("Early");
+  });
+
+  it("has no card rows or remaining count when no tasks are visible", async () => {
+    const { repository, readShare } = setup();
+    const empty = await readShare();
+    repository.addTask({ id: 1, text: "Today" }, myDay());
+    const withTask = await readShare();
+    const edits = { hiddenTaskIds: new Set([1]), title: "", note: "" };
+
+    expect(applyShareEdits(empty, edits).card).toEqual({
+      sections: [],
+      remaining: 0,
+    });
+    expect(applyShareEdits(withTask, edits).card).toEqual({
+      sections: [],
+      remaining: 0,
+    });
+  });
 
   it("takes today's logical day and generation time from the same read", async () => {
     const { repository, clock, readShare } = setup();
