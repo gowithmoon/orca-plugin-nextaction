@@ -4,23 +4,30 @@ import { t } from "../../shared/l10n/l10n";
 
 export type ShareCardTheme = "light" | "dark";
 
-export function ShareCard(props: {
-  date: CalendarDate;
-  title: string;
-  note: string;
-  generatedAt: Date;
-  theme: ShareCardTheme;
-  cardRef?: React.Ref<HTMLElement>;
-  children: React.ReactNode;
-}) {
+export function ShareCard(
+  props: (
+    | { date: CalendarDate; dateLabel?: never }
+    | { date?: never; dateLabel: string }
+  ) & {
+    title: string;
+    note: string;
+    generatedAt: Date;
+    theme: ShareCardTheme;
+    cardRef?: React.Ref<HTMLElement>;
+    children: React.ReactNode;
+  },
+) {
   const { date, generatedAt } = props;
   const locale = orca.state.locale;
-  const day = new Intl.DateTimeFormat(locale, {
-    timeZone: "UTC",
-    month: "long",
-    day: "numeric",
-    weekday: "short",
-  }).format(Date.UTC(date.year, date.month - 1, date.day));
+  const day =
+    date === undefined
+      ? props.dateLabel
+      : new Intl.DateTimeFormat(locale, {
+          timeZone: "UTC",
+          month: "long",
+          day: "numeric",
+          weekday: "short",
+        }).format(Date.UTC(date.year, date.month - 1, date.day));
   const dateTime = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
     timeStyle: "short",

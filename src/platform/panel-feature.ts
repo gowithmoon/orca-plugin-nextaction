@@ -36,6 +36,7 @@ import { createReadProjectGantt } from "../application/usecases/read-project-gan
 import { createReadProjectList } from "../application/usecases/read-project-list";
 import { createReadReview } from "../application/usecases/read-review";
 import { createReadStats } from "../application/usecases/read-stats";
+import { createReadStatsShare } from "../application/usecases/read-stats-share";
 import { createReadTaskMap } from "../application/usecases/read-task-map";
 import { createScheduleInMyDay } from "../application/usecases/schedule-in-my-day";
 import { createSetDependencies } from "../application/usecases/set-dependencies";
@@ -277,6 +278,12 @@ export function createPanelFeature(deps: {
   const shareCardTheme = createMemoryStore<ShareCardTheme>(
     orca.state.themeMode,
   );
+  const writeShareToJournal = createWriteShareToJournal({
+    repository,
+    clock: systemClock,
+    formatDate: (day) => formatDate(day, day),
+  });
+  const openShareWindow = (node: React.ReactNode) => renderShareWindow(node);
   const readMyDay = createReadMyDay({
     ...myDayDeps,
     startPreviewDays: deps.startPreviewDays,
@@ -286,12 +293,8 @@ export function createPanelFeature(deps: {
       readMyDay,
       readMyDayShare: createReadMyDayShare(readMyDay, systemClock, t("My Day")),
       shareCardTheme,
-      writeShareToJournal: createWriteShareToJournal({
-        repository,
-        clock: systemClock,
-        formatDate: (day) => formatDate(day, day),
-      }),
-      openShareWindow: (node) => renderShareWindow(node),
+      writeShareToJournal,
+      openShareWindow,
       readMyDayCandidates: createReadMyDayCandidates(myDayDeps),
       addToMyDay: createAddToMyDay(myDayDeps),
       linkTaskInNote,
@@ -491,12 +494,22 @@ export function createPanelFeature(deps: {
       openProject,
     }),
   );
+  const readStats = createReadStats({
+    ...myDayDeps,
+    startPreviewDays: deps.startPreviewDays,
+  });
   views.register(
     createStatsView({
-      readStats: createReadStats({
-        ...myDayDeps,
-        startPreviewDays: deps.startPreviewDays,
-      }),
+      readStats,
+      share: {
+        readStatsShare: createReadStatsShare(
+          readStats,
+          () => orca.state.locale,
+        ),
+        shareCardTheme,
+        writeShareToJournal,
+      },
+      openShareWindow,
       today: deps.today,
       changes,
       scale: statsScale,

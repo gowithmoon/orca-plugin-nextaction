@@ -48,6 +48,7 @@ export interface StatsCellRead {
 }
 
 export interface ReadStatsResult {
+  readonly generatedAt: Date;
   readonly period: Omit<StatsPeriod, "cells">;
   /** The period's cells, the earliest first. */
   readonly cells: readonly StatsCellRead[];
@@ -83,7 +84,7 @@ export type ReadStats = (options: ReadStatsOptions) => Promise<ReadStatsResult>;
 
 export function createReadStats(deps: TaskGraphReading): ReadStats {
   return async (options) => {
-    const { snapshot, graph, today } = await readTodaysTaskGraph(deps);
+    const { snapshot, graph, today, now } = await readTodaysTaskGraph(deps);
     const { tasks } = snapshot;
     /** The entries with the project each one's task belongs to. */
     const withProjects = (
@@ -111,6 +112,7 @@ export function createReadStats(deps: TaskGraphReading): ReadStats {
       };
     });
     return {
+      generatedAt: now,
       period,
       cells: cellReads,
       totals: {

@@ -5,6 +5,10 @@ import {
   type ShareSnapshotsByKind,
   shareCardItems,
 } from "./share-snapshot";
+import {
+  type StatsShareCardData,
+  statsShareCardData,
+} from "./stats-share-card-data";
 
 export interface ShareEdits {
   readonly hiddenTaskIds: ReadonlySet<TaskId>;
@@ -18,14 +22,18 @@ type EditedSharesByKind = {
   [Kind in ShareKind]: ShareSnapshotsByKind[Kind] & {
     readonly title: string;
     readonly note: string;
-    readonly card: ShareCardItems<
-      ShareSnapshotsByKind[Kind]["sections"][number]["items"][number]
-    >;
+    readonly card: Kind extends "stats"
+      ? StatsShareCardData
+      : ShareCardItems<
+          ShareSnapshotsByKind[Kind]["sections"][number]["items"][number]
+        >;
   };
 };
 
-export type EditedShareSnapshot<Kind extends ShareKind = ShareKind> =
-  EditedSharesByKind[Kind];
+export type EditedShareSnapshot<Kind extends ShareKind = ShareKind> = Extract<
+  EditedSharesByKind[ShareKind],
+  { readonly kind: Kind }
+>;
 
 export function applyShareEdits<Snapshot extends ShareSnapshot>(
   snapshot: Snapshot,
@@ -35,6 +43,11 @@ export function applyShareEdits(
   snapshot: ShareSnapshot,
   edits: ShareEdits,
 ): EditedShareSnapshot {
+  const title = edits.title.trim() || snapshot.defaultTitle;
+  const note = edits.note.trim();
+  if (snapshot.kind === "stats") {
+    return { ...snapshot, title, note, card: statsShareCardData(snapshot) };
+  }
   const sections = snapshot.sections.map((section) => ({
     ...section,
     items: section.items.filter(
@@ -43,8 +56,8 @@ export function applyShareEdits(
   }));
   return {
     ...snapshot,
-    title: edits.title.trim() || snapshot.defaultTitle,
-    note: edits.note.trim(),
+    title,
+    note,
     sections,
     card: shareCardItems(sections),
   };

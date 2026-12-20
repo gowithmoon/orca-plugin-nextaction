@@ -182,4 +182,103 @@ export const shareCardCss = `
   height: 14px;
   flex: none;
 }
+
+.nextaction-share-card .nextaction-share-stats-totals {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  color: var(--card-muted);
+  font-size: 13px;
+}
+
+.nextaction-share-card .nextaction-share-stats-totals strong {
+  color: var(--card-accent);
+  font-size: 40px;
+  line-height: 1;
+}
+
+.nextaction-share-card .nextaction-share-stats-chart {
+  margin: 0;
+}
+
+.nextaction-share-card .nextaction-share-stats-columns {
+  display: flex;
+  gap: 3px;
+  margin: 0;
+  padding: 0 0 5px;
+  list-style: none;
+  text-align: center;
+  color: var(--card-muted);
+  font-size: 11px;
+}
+
+.nextaction-share-card .nextaction-share-stats-columns li {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.nextaction-share-card .nextaction-share-stats-bar-space {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 86px;
+  border-bottom: 1px solid var(--card-line);
+}
+
+.nextaction-share-card .nextaction-share-stats-bar-space span {
+  width: 64%;
+  border-radius: 4px 4px 0 0;
+  background: var(--card-accent);
+}
+
+.nextaction-share-card .nextaction-share-stats-now {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--card-accent-soft);
+  font-size: 12px;
+}
+
+.nextaction-share-card .nextaction-share-stats-now span {
+  white-space: nowrap;
+}
+
+.nextaction-share-card .nextaction-share-stats-distributions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.nextaction-share-card .nextaction-share-stats-distributions li {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 12px;
+}
+
+.nextaction-share-card .nextaction-share-stats-bucket {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nextaction-share-card .nextaction-share-stats-track {
+  height: 5px;
+  border-radius: 4px;
+  background: var(--card-accent-soft);
+}
+
+.nextaction-share-card .nextaction-share-stats-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--card-accent);
+}
 `;

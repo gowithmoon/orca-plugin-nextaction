@@ -30,6 +30,7 @@ import {
 import type { PanelView } from "../../panel/panel-views";
 import { CompletionChart } from "./completion-chart";
 import { CompletionDistribution } from "./completion-distribution";
+import { type ShareStatsDeps, ShareStatsWindow } from "./share-stats-window";
 import { StatsNow, type StatsNowDeps } from "./stats-now";
 import { StatsPeriodBar } from "./stats-period-bar";
 import {
@@ -54,6 +55,8 @@ import {
 
 export interface StatsViewDeps extends StatsNowDeps, StatsSelectionListDeps {
   readStats: ReadStats;
+  share: ShareStatsDeps;
+  openShareWindow: (node: React.ReactNode) => void;
   /** The current logical day, for the dates shown and today's cell. */
   today: () => CalendarDate;
   /** Tasks may have changed: the stats are read again. */
@@ -260,6 +263,39 @@ export function createStatsView(deps: StatsViewDeps): PanelView {
     if (next) showPeriod(next);
   };
 
+  function StatsHeader() {
+    const state = useViewQuery(query);
+    const period = state.kind === "loaded" ? state.data.period : undefined;
+    const { Button, Tooltip } = orca.components;
+    return (
+      <ViewHeader
+        title={t("Stats")}
+        actions={
+          <Tooltip text={t("Share")}>
+            <Button
+              variant="plain"
+              aria-label={t("Share")}
+              disabled={!period}
+              onClick={() => {
+                if (!period) return;
+                deps.openShareWindow(
+                  <ShareStatsWindow
+                    {...deps.share}
+                    period={{ scale: period.scale, anchor: period.first }}
+                    notify={deps.taskActions.notify}
+                    onClose={() => deps.openShareWindow(null)}
+                  />,
+                );
+              }}
+            >
+              <i className="ti ti-share" aria-hidden="true" />
+            </Button>
+          </Tooltip>
+        }
+      />
+    );
+  }
+
   function StatsView() {
     // Every opening shows the current period of the scale chosen.
     React.useEffect(
@@ -271,7 +307,7 @@ export function createStatsView(deps: StatsViewDeps): PanelView {
     );
     return (
       <>
-        <ViewHeader title={t("Stats")} />
+        <StatsHeader />
         <StatsNow query={query} deps={deps} />
         <StatsContent
           query={query}

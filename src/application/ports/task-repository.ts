@@ -278,6 +278,11 @@ export interface JournalShareItem {
 export type JournalSharePart =
   | { readonly kind: "paragraph"; readonly text: string }
   | {
+      readonly kind: "text-section";
+      readonly heading: string;
+      readonly items: readonly string[];
+    }
+  | {
       readonly kind: "section";
       readonly heading?: string;
       readonly items: readonly JournalShareItem[];
