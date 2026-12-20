@@ -21,6 +21,25 @@ export interface ShareSection<Item extends ShareItem> {
   readonly items: readonly Item[];
 }
 
+export interface ShareCardItems<Item extends ShareItem> {
+  readonly sections: readonly ShareSection<Item>[];
+  readonly remaining: number;
+}
+
+export function shareCardItems<Item extends ShareItem>(
+  sections: readonly ShareSection<Item>[],
+): ShareCardItems<Item> {
+  let slots = 12;
+  let remaining = 0;
+  const visible = sections.flatMap((section) => {
+    const items = section.items.slice(0, slots);
+    slots -= items.length;
+    remaining += section.items.length - items.length;
+    return items.length ? [{ ...section, items }] : [];
+  });
+  return { sections: visible, remaining };
+}
+
 export interface MyDayShareItem
   extends ShareItem<"done" | "unfinished" | "skipped"> {
   readonly schedule?: MyDaySchedule;

@@ -46,6 +46,7 @@ import {
   LayoutSwitch,
 } from "../../components/layout-switch";
 import { TaskListPlaceholder } from "../../components/loading-placeholder";
+import type { MemoryStore } from "../../components/memory-store";
 import { Select } from "../../components/popup-controls";
 import { TaskCard } from "../../components/task-card";
 import { taskSearchFilter } from "../../components/task-search-filter";
@@ -69,6 +70,7 @@ import {
 } from "../../hooks/use-view-query";
 import { usePanel, useWithoutSidePane } from "../../panel/panel-context";
 import type { PanelView } from "../../panel/panel-views";
+import type { ShareCardTheme } from "../../share/share-card";
 import type { TaskMenuItems } from "../../task-menu/menu-items";
 import {
   createMyDayDrag,
@@ -99,6 +101,7 @@ import { ScheduleButton, Timeline, type TimelineCardActions } from "./timeline";
 export interface MyDayViewDeps {
   readMyDay: ReadMyDay;
   readMyDayShare: ReadMyDayShare;
+  shareCardTheme: MemoryStore<ShareCardTheme>;
   writeShareToJournal: WriteShareToJournal;
   openShareWindow: (node: React.ReactNode) => void;
   readMyDayCandidates: ReadMyDayCandidates;
@@ -614,6 +617,7 @@ export function createMyDayView(deps: MyDayViewDeps): PanelView {
                   deps.openShareWindow(
                     <ShareMyDayWindow
                       readMyDayShare={deps.readMyDayShare}
+                      shareCardTheme={deps.shareCardTheme}
                       writeShareToJournal={deps.writeShareToJournal}
                       notify={deps.taskActions.notify}
                       onClose={() => deps.openShareWindow(null)}

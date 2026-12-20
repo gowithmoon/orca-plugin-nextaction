@@ -66,6 +66,8 @@ import { createNextActionPanel } from "../ui/panel/nextaction-panel";
 import { createPanelButton } from "../ui/panel/panel-button";
 import { createPanelViews, type PanelViews } from "../ui/panel/panel-views";
 import type { ProjectMenuItems } from "../ui/project-menu/menu-items";
+import type { ShareCardTheme } from "../ui/share/share-card";
+import { shareCardCss } from "../ui/share/share-card-style";
 import { cardDragCss } from "../ui/styles/card-drag-style";
 import { componentCss } from "../ui/styles/component-style";
 import { dragToPanCss } from "../ui/styles/drag-to-pan-style";
@@ -272,6 +274,9 @@ export function createPanelFeature(deps: {
   // The schedule popup's root (#84) exists only while loaded.
   let renderSchedulePopup: (node: React.ReactNode) => void = () => {};
   let renderShareWindow: (node: React.ReactNode) => void = () => {};
+  const shareCardTheme = createMemoryStore<ShareCardTheme>(
+    orca.state.themeMode,
+  );
   const readMyDay = createReadMyDay({
     ...myDayDeps,
     startPreviewDays: deps.startPreviewDays,
@@ -280,6 +285,7 @@ export function createPanelFeature(deps: {
     createMyDayView({
       readMyDay,
       readMyDayShare: createReadMyDayShare(readMyDay, systemClock, t("My Day")),
+      shareCardTheme,
       writeShareToJournal: createWriteShareToJournal({
         repository,
         clock: systemClock,
@@ -579,7 +585,9 @@ export function createPanelFeature(deps: {
       handleCardDragAltKey as EventListener,
       true,
     );
-    registry.css("myDayStyle", `${myDayCss}\n${shareCss}`);
+    registry.css("myDayStyle", myDayCss);
+    registry.css("shareStyle", shareCss);
+    registry.css("shareCardStyle", shareCardCss);
     registry.css("statsStyle", statsCss);
     registry.css("statsPeriodStyle", statsPeriodCss);
     registry.css("statsNowStyle", statsNowCss);
@@ -591,6 +599,10 @@ export function createPanelFeature(deps: {
     const schedulePopupRoot = registry.reactRoot("schedulePopup", null);
     renderSchedulePopup = schedulePopupRoot.render;
     const shareWindowRoot = registry.reactRoot("shareMyDayWindow", null);
+    shareCardTheme.set(orca.state.themeMode);
+    registry.subscribe(orca.state, () =>
+      shareCardTheme.set(orca.state.themeMode),
+    );
     renderShareWindow = shareWindowRoot.render;
     registry.add(`${pluginName}.shareMyDayWindowClose`, () => {
       renderShareWindow = () => {};

@@ -23,6 +23,10 @@ describe("share edits", () => {
       title: "Stand-up",
       note: "To the team.",
       sections: [{ heading: "Unscheduled", items: [second] }],
+      card: {
+        sections: [{ heading: "Unscheduled", items: [second] }],
+        remaining: 0,
+      },
     });
     expect(
       applyShareEdits(snapshot, {
@@ -30,7 +34,12 @@ describe("share edits", () => {
         title: " ",
         note: " ",
       }),
-    ).toEqual({ ...snapshot, title: "My Day", note: "" });
+    ).toEqual({
+      ...snapshot,
+      title: "My Day",
+      note: "",
+      card: { sections: snapshot.sections, remaining: 0 },
+    });
     expect(snapshot.sections[0]?.items).toEqual([first, second]);
   });
 });

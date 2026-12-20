@@ -12,6 +12,7 @@ import type { ReadMyDayShare } from "../../../application/usecases/read-my-day-s
 import type { WriteShareToJournal } from "../../../application/usecases/write-share-to-journal";
 import { describeError } from "../../../shared/describe-error";
 import { t } from "../../../shared/l10n/l10n";
+import type { MemoryStore } from "../../components/memory-store";
 import {
   PluginWindow,
   WindowFooter,
@@ -21,16 +22,30 @@ import {
 import { useReadMyDayShare } from "../../hooks/use-read-my-day-share";
 import { useWriteShareToJournal } from "../../hooks/use-write-share-to-journal";
 import { type Notify, notifyActionFailure } from "../../notify";
+import type { ShareCardTheme } from "../../share/share-card";
+import { copyShareImage } from "../../share/share-card-png";
+import {
+  type ShareFormat,
+  ShareFormatSwitch,
+} from "../../share/share-format-switch";
+import { MyDayShareCard } from "./my-day-share-card";
 
 export function ShareMyDayWindow(props: {
   readMyDayShare: ReadMyDayShare;
+  shareCardTheme: MemoryStore<ShareCardTheme>;
   writeShareToJournal: WriteShareToJournal;
   notify: Notify;
-  format?: "text" | "image";
   onClose: () => void;
 }) {
+  const { Button } = orca.components;
   const readMyDayShare = useReadMyDayShare(props);
   const writeShareToJournal = useWriteShareToJournal(props);
+  const theme = React.useSyncExternalStore(
+    props.shareCardTheme.subscribe,
+    props.shareCardTheme.current,
+  );
+  const cardRef = React.useRef<HTMLElement>(null);
+  const [format, setFormat] = React.useState<ShareFormat>("image");
   const [snapshot, setSnapshot] = React.useState<MyDayShareSnapshot>();
   const [title, setTitle] = React.useState("");
   const [note, setNote] = React.useState("");
@@ -71,10 +86,6 @@ export function ShareMyDayWindow(props: {
       applyShareEdits(snapshot, { hiddenTaskIds: hidden, title, note }),
     [snapshot, hidden, title, note],
   );
-  const text = React.useMemo(
-    () => edited && formatShareText(edited, t),
-    [edited],
-  );
   const hide = (id: number) =>
     setHidden((current) => new Set([...current, id]));
   const restore = (id: number) =>
@@ -95,10 +106,18 @@ export function ShareMyDayWindow(props: {
     setBusy(false);
   };
   const copy = async () => {
-    if (!text || busyNow.current) return;
+    if (!edited || busyNow.current) return;
     beginAction();
     try {
-      await navigator.clipboard.writeText(text);
+      if (format === "image") {
+        if (!cardRef.current)
+          throw new Error(t("The share card is not visible."));
+        await copyShareImage(cardRef.current);
+      } else {
+        if (!navigator.clipboard?.writeText)
+          throw new Error(t("The text clipboard is not available."));
+        await navigator.clipboard.writeText(formatShareText(edited, t));
+      }
       setNotice(t("Copied"));
     } catch (error) {
       setFailure(
@@ -109,7 +128,7 @@ export function ShareMyDayWindow(props: {
     }
   };
   const journalUnavailable =
-    props.format === "image"
+    format === "image"
       ? t("Switch to text to write this share to the journal.")
       : undefined;
   const write = async () => {
@@ -168,6 +187,7 @@ export function ShareMyDayWindow(props: {
   return (
     <PluginWindow
       label={t("Share My Day")}
+      className="nextaction-share-window"
       onClose={close}
       onKeyDown={(event) => {
         if (event.key === "Enter" && event.target instanceof HTMLInputElement)
@@ -179,19 +199,34 @@ export function ShareMyDayWindow(props: {
         titleId={titleId}
         onClose={close}
       />
+      <ShareFormatSwitch format={format} onChange={setFormat} />
       <div className="nextaction-share-body">
-        {!snapshot ? (
+        {!snapshot || !edited ? (
           <div role={failure ? "alert" : "status"}>
             {failure || t("Loading the share preview")}
           </div>
         ) : (
           <>
-            <section
-              className="nextaction-share-preview"
-              aria-label={t("Text preview")}
-            >
-              {edited && renderLines(shareTextLines(edited, t))}
-            </section>
+            {format === "image" ? (
+              <section
+                className="nextaction-share-image-preview"
+                aria-label={t("Image preview")}
+              >
+                <MyDayShareCard
+                  snapshot={edited}
+                  theme={theme}
+                  cardRef={cardRef}
+                  onHide={hide}
+                />
+              </section>
+            ) : (
+              <section
+                className="nextaction-share-preview"
+                aria-label={t("Text preview")}
+              >
+                {renderLines(shareTextLines(edited, t))}
+              </section>
+            )}
             <div className="nextaction-share-controls">
               <label>
                 {t("Title")}
@@ -231,10 +266,10 @@ export function ShareMyDayWindow(props: {
             </div>
           </>
         )}
-        {notice && <div role="status">{notice}</div>}
-        {failure && snapshot && <div role="alert">{failure}</div>}
       </div>
       <WindowFooter>
+        {notice && <div role="status">{notice}</div>}
+        {failure && snapshot && <div role="alert">{failure}</div>}
         <WindowSpacer />
         <span title={journalUnavailable}>
           <button
@@ -245,13 +280,13 @@ export function ShareMyDayWindow(props: {
             {t("Write to today's journal")}
           </button>
         </span>
-        <button
-          type="button"
-          disabled={!snapshot || busy}
+        <Button
+          variant="solid"
+          disabled={!edited || busy}
           onClick={() => void copy()}
         >
-          {t("Copy")}
-        </button>
+          {format === "image" ? t("Copy image") : t("Copy text")}
+        </Button>
       </WindowFooter>
     </PluginWindow>
   );
