@@ -42,6 +42,8 @@ A recurring task can have a standing schedule: on each day it is to be done, it 
 
 Preview today's plan from My Day or share your next actions with the current filter. Hide items, change the title, or add a note, then copy a share card or text. You can also write the text to today's journal.
 
+The Stats view can also share the week, month, or year you're viewing as a card or text.
+
 ### Inbox and All tasks
 
 - Inbox: where new tasks start. Clarify them one by one in the Task Panel, deciding which to do, which to leave for later, and which no longer need doing.

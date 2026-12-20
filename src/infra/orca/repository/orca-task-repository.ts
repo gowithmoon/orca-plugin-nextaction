@@ -1778,6 +1778,12 @@ export function createOrcaTaskRepository(
           const under = part.heading
             ? await append(await fetchBlock(top), oneLine(part.heading))
             : top;
+          if (part.kind === "text-section") {
+            for (const item of part.items) {
+              await append(await fetchBlock(under), oneLine(item), true);
+            }
+            continue;
+          }
           for (const { taskId, prefix, suffix } of part.items) {
             await cachedBlock(taskId);
             const before = oneLine(prefix);

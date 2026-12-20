@@ -1,3 +1,6 @@
+import type { Distributions } from "../../domain/stats/distributions";
+import type { NowCounts } from "../../domain/stats/now-counts";
+import type { StatsPeriod } from "../../domain/stats/stats-period";
 import type { MyDaySchedule } from "../../domain/task/my-day";
 import type { CalendarDate, TaskId } from "../../domain/task/task";
 
@@ -69,11 +72,27 @@ export interface NextActionsShareSnapshot
   readonly kind: "next-actions";
   readonly date: CalendarDate;
   readonly filterDescription: string;
-  /** The count matching the filter, or the visible count after edits. */
   readonly total: number;
 }
 
+export interface StatsShareSnapshot extends ShareSnapshotBase<never> {
+  readonly kind: "stats";
+  readonly sections: readonly [];
+  readonly period: Omit<StatsPeriod, "cells">;
+  readonly periodLine: string;
+  readonly totals: { readonly completions: number; readonly skips: number };
+  readonly cells: readonly {
+    readonly first: CalendarDate;
+    readonly last: CalendarDate;
+    readonly completions: number;
+    readonly skips: number;
+  }[];
+  readonly distributions: Distributions;
+  readonly now?: NowCounts;
+}
+
 export type ShareSnapshotsByKind = {
+  stats: StatsShareSnapshot;
   "my-day": MyDayShareSnapshot;
   "next-actions": NextActionsShareSnapshot;
 };
