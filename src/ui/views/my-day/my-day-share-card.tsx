@@ -12,7 +12,7 @@ import {
 } from "../../share/share-card";
 
 export function MyDayShareCard(props: {
-  snapshot: EditedShareSnapshot;
+  snapshot: EditedShareSnapshot<"my-day">;
   theme: ShareCardTheme;
   cardRef: React.Ref<HTMLElement>;
   onHide: (id: TaskId) => void;
