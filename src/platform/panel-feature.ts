@@ -45,6 +45,7 @@ import { createSetSequential } from "../application/usecases/set-sequential";
 import { createShiftLater } from "../application/usecases/shift-later";
 import { createUnscheduleInMyDay } from "../application/usecases/unschedule-in-my-day";
 import { createWriteAiSummary } from "../application/usecases/write-ai-summary";
+import { createWriteShareToJournal } from "../application/usecases/write-share-to-journal";
 import { createWriteSummaryToJournal } from "../application/usecases/write-summary-to-journal";
 import type { ProjectId } from "../domain/project/project";
 import type { CalendarDate, TaskId } from "../domain/task/task";
@@ -279,6 +280,11 @@ export function createPanelFeature(deps: {
     createMyDayView({
       readMyDay,
       readMyDayShare: createReadMyDayShare(readMyDay, systemClock, t("My Day")),
+      writeShareToJournal: createWriteShareToJournal({
+        repository,
+        clock: systemClock,
+        formatDate: (day) => formatDate(day, day),
+      }),
       openShareWindow: (node) => renderShareWindow(node),
       readMyDayCandidates: createReadMyDayCandidates(myDayDeps),
       addToMyDay: createAddToMyDay(myDayDeps),

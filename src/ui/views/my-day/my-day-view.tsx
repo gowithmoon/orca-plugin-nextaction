@@ -34,6 +34,7 @@ import type {
   ReadMyDayCandidates,
 } from "../../../application/usecases/read-my-day-candidates";
 import type { ReadMyDayShare } from "../../../application/usecases/read-my-day-share";
+import type { WriteShareToJournal } from "../../../application/usecases/write-share-to-journal";
 import type { MyDaySchedule } from "../../../domain/task/my-day";
 import type { CalendarDate } from "../../../domain/task/task";
 import type { SelectOption } from "../../../orca.d.ts";
@@ -98,6 +99,7 @@ import { ScheduleButton, Timeline, type TimelineCardActions } from "./timeline";
 export interface MyDayViewDeps {
   readMyDay: ReadMyDay;
   readMyDayShare: ReadMyDayShare;
+  writeShareToJournal: WriteShareToJournal;
   openShareWindow: (node: React.ReactNode) => void;
   readMyDayCandidates: ReadMyDayCandidates;
   addToMyDay: AddToMyDay;
@@ -612,6 +614,8 @@ export function createMyDayView(deps: MyDayViewDeps): PanelView {
                   deps.openShareWindow(
                     <ShareMyDayWindow
                       readMyDayShare={deps.readMyDayShare}
+                      writeShareToJournal={deps.writeShareToJournal}
+                      notify={deps.taskActions.notify}
                       onClose={() => deps.openShareWindow(null)}
                     />,
                   )

@@ -6,6 +6,7 @@ import {
   type ConvertToTaskResult,
   type DiscardableData,
   type InitialProperties,
+  type JournalSharePart,
   type JournalSummaryPart,
   type MoveTaskOptions,
   type NewTask,
@@ -250,7 +251,10 @@ function contentEnd(block: Block): { index: number; offset: number } {
 }
 
 /** A collapsed cursor at `at` in the target's note panel. */
-function noteCursor(target: NoteTarget, at: CursorData["anchor"]): CursorData {
+function noteCursor(
+  target: Pick<NoteTarget, "panelId" | "rootBlockId">,
+  at: CursorData["anchor"],
+): CursorData {
   return {
     anchor: at,
     focus: at,
@@ -1740,6 +1744,75 @@ export function createOrcaTaskRepository(
             false,
             true,
           );
+        }
+      });
+    },
+
+    async appendShareToJournal(
+      title: string,
+      parts: readonly JournalSharePart[],
+      now: Date,
+    ): Promise<void> {
+      const journal = await journalBlock(now);
+      const oneLine = (text: string) => text.replace(/\s*\n\s*/g, " ");
+      const append = async (parent: Block, text: string, item = false) => {
+        const id = await invokeEditorCommand(
+          "core.editor.insertBlock",
+          parent,
+          "lastChild",
+          [{ t: "t", v: text }],
+          item ? { type: "ul" } : { type: "text" },
+        );
+        if (typeof id !== "number") {
+          throw new OrcaError(`insertBlock returned ${JSON.stringify(id)}`);
+        }
+        return id;
+      };
+      await invokeGroup(async () => {
+        const top = await append(journal, oneLine(title));
+        for (const part of parts) {
+          if (part.kind === "paragraph") {
+            await append(await fetchBlock(top), oneLine(part.text));
+            continue;
+          }
+          const under = part.heading
+            ? await append(await fetchBlock(top), oneLine(part.heading))
+            : top;
+          for (const { taskId, prefix, suffix } of part.items) {
+            await cachedBlock(taskId);
+            const before = oneLine(prefix);
+            const id = await append(
+              await fetchBlock(under),
+              before + oneLine(suffix),
+              true,
+            );
+            await invokeEditorCommandAt(
+              "core.editor.insertLink",
+              noteCursor(
+                { panelId: orca.state.activePanel, rootBlockId: journal.id },
+                {
+                  blockId: id,
+                  isInline: true,
+                  index: 0,
+                  offset: before.length,
+                },
+              ),
+              true,
+              taskId,
+            );
+            const written = await fetchBlock(id);
+            const ref = written.refs.find(
+              (ref) => ref.to === taskId && ref.type === RefType.Inline,
+            );
+            if (
+              !ref ||
+              !written.content?.some(({ t, v }) => t === "r" && v === ref.id)
+            ) {
+              throw new OrcaError(
+                `insertLink did not write a reference to ${taskId}`,
+              );
+            }
+          }
         }
       });
     },
