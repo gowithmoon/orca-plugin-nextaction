@@ -1,10 +1,12 @@
+import type { ProjectStatus } from "../../domain/project/project";
 import type { Distributions } from "../../domain/stats/distributions";
 import type { NowCounts } from "../../domain/stats/now-counts";
 import type { StatsPeriod } from "../../domain/stats/stats-period";
 import type { MyDaySchedule } from "../../domain/task/my-day";
-import type { CalendarDate, TaskId } from "../../domain/task/task";
+import type { CalendarDate, TaskId, TaskStatus } from "../../domain/task/task";
 
 export type ShareMark =
+  | "inbox"
   | "done"
   | "unfinished"
   | "skipped"
@@ -75,9 +77,36 @@ export interface StatsShareSnapshot extends ShareSnapshotBase<never> {
   readonly now?: NowCounts;
 }
 
+export type ProjectShareItem = ShareItem<TaskStatus>;
+
+export interface ProjectShareProgress {
+  readonly done: number;
+  readonly total: number;
+}
+
+export function projectShareProgress(
+  sections: readonly ShareSection<ProjectShareItem>[],
+): ProjectShareProgress {
+  const items = sections.flatMap((section) => section.items);
+  return {
+    done: items.filter((item) => item.mark === "done").length,
+    total: items.length,
+  };
+}
+
+export interface ProjectShareSnapshot
+  extends ShareSnapshotBase<ProjectShareItem> {
+  readonly kind: "project";
+  readonly date: CalendarDate;
+  readonly status: ProjectStatus;
+  readonly goal: string | null;
+  readonly progress: ProjectShareProgress;
+}
+
 export type ShareSnapshotsByKind = {
   stats: StatsShareSnapshot;
   "my-day": MyDayShareSnapshot;
+  project: ProjectShareSnapshot;
 };
 
 export type ShareSnapshot = ShareSnapshotsByKind[keyof ShareSnapshotsByKind];

@@ -153,7 +153,8 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
       finishAction();
     }
   };
-  const items = snapshot?.sections.flatMap((section) => section.items) ?? [];
+  const items =
+    snapshot?.sections.flatMap<ShareItem>((section) => section.items) ?? [];
   const renderItem = (item: ShareItem, line: string) => (
     <li className="nextaction-share-item" key={item.taskId}>
       <span>{line}</span>

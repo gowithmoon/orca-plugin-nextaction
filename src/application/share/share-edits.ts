@@ -1,6 +1,9 @@
 import type { TaskId } from "../../domain/task/task";
 import {
+  projectShareProgress,
   type ShareCardItems,
+  type ShareItem,
+  type ShareSection,
   type ShareSnapshot,
   type ShareSnapshotsByKind,
   shareCardItems,
@@ -30,10 +33,18 @@ type EditedSharesByKind = {
   };
 };
 
-export type EditedShareSnapshot<Kind extends ShareKind = ShareKind> = Extract<
-  EditedSharesByKind[ShareKind],
-  { readonly kind: Kind }
->;
+export type EditedShareSnapshot<Kind extends ShareKind = ShareKind> =
+  Kind extends ShareKind ? EditedSharesByKind[Kind] : never;
+
+function visibleSections<Item extends ShareItem>(
+  sections: readonly ShareSection<Item>[],
+  hiddenTaskIds: ReadonlySet<TaskId>,
+): readonly ShareSection<Item>[] {
+  return sections.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !hiddenTaskIds.has(item.taskId)),
+  }));
+}
 
 export function applyShareEdits<Snapshot extends ShareSnapshot>(
   snapshot: Snapshot,
@@ -43,21 +54,31 @@ export function applyShareEdits(
   snapshot: ShareSnapshot,
   edits: ShareEdits,
 ): EditedShareSnapshot {
-  const title = edits.title.trim() || snapshot.defaultTitle;
-  const note = edits.note.trim();
+  const content = {
+    title: edits.title.trim() || snapshot.defaultTitle,
+    note: edits.note.trim(),
+  };
   if (snapshot.kind === "stats") {
-    return { ...snapshot, title, note, card: statsShareCardData(snapshot) };
+    return { ...snapshot, ...content, card: statsShareCardData(snapshot) };
   }
-  const sections = snapshot.sections.map((section) => ({
-    ...section,
-    items: section.items.filter(
-      (item) => !edits.hiddenTaskIds.has(item.taskId),
-    ),
-  }));
+  if (snapshot.kind === "project") {
+    const sections = visibleSections(snapshot.sections, edits.hiddenTaskIds);
+    const open = sections.map(({ items, ...section }) => ({
+      ...section,
+      items: items.filter(({ mark }) => mark !== "done"),
+    }));
+    return {
+      ...snapshot,
+      ...content,
+      sections,
+      progress: projectShareProgress(sections),
+      card: shareCardItems(open),
+    };
+  }
+  const sections = visibleSections(snapshot.sections, edits.hiddenTaskIds);
   return {
     ...snapshot,
-    title,
-    note,
+    ...content,
     sections,
     card: shareCardItems(sections),
   };

@@ -10,6 +10,7 @@ export function ShareCard(
     | { date?: never; dateLabel: string }
   ) & {
     title: string;
+    titleBadge?: string;
     note: string;
     generatedAt: Date;
     theme: ShareCardTheme;
@@ -41,7 +42,14 @@ export function ShareCard(
     >
       <header>
         <div className="nextaction-share-card-date">{day}</div>
-        <h2 className="nextaction-share-card-title">{props.title}</h2>
+        <h2 className="nextaction-share-card-title">
+          {props.title}
+          {props.titleBadge && (
+            <span className="nextaction-share-card-tag nextaction-share-card-title-badge">
+              {props.titleBadge}
+            </span>
+          )}
+        </h2>
         {props.note && (
           <p className="nextaction-share-card-note">{props.note}</p>
         )}
