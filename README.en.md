@@ -40,6 +40,8 @@ Each morning, pick the tasks you want to do today from your task lists and add t
 
 A recurring task can have a standing schedule: on each day it is to be done, it sits in My Day at the same times, without being picked again.
 
+Preview and copy today's plan from My Day. Hide items, change the title, or add a note before sharing.
+
 ### Inbox and All tasks
 
 - Inbox: where new tasks start. Clarify them one by one in the Task Panel, deciding which to do, which to leave for later, and which no longer need doing.

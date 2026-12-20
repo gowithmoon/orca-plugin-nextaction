@@ -33,6 +33,7 @@ import type {
   MyDayCandidate,
   ReadMyDayCandidates,
 } from "../../../application/usecases/read-my-day-candidates";
+import type { ReadMyDayShare } from "../../../application/usecases/read-my-day-share";
 import type { MyDaySchedule } from "../../../domain/task/my-day";
 import type { CalendarDate } from "../../../domain/task/task";
 import type { SelectOption } from "../../../orca.d.ts";
@@ -91,10 +92,13 @@ import {
   useQuadrantDrag,
 } from "./quadrant-drag";
 import type { OpenSchedulePopup } from "./schedule-popup";
+import { ShareMyDayWindow } from "./share-my-day-window";
 import { ScheduleButton, Timeline, type TimelineCardActions } from "./timeline";
 
 export interface MyDayViewDeps {
   readMyDay: ReadMyDay;
+  readMyDayShare: ReadMyDayShare;
+  openShareWindow: (node: React.ReactNode) => void;
   readMyDayCandidates: ReadMyDayCandidates;
   addToMyDay: AddToMyDay;
   /** A card dropped on a block in a note panel links the task there (#127). */
@@ -594,9 +598,30 @@ export function createMyDayView(deps: MyDayViewDeps): PanelView {
   function MyDayView() {
     const today = useToday(deps.today, deps.dayBoundaryChanges);
     const boundaryChanges = useBoundaryChanges(deps.dayBoundaryChanges);
+    const { Button, Tooltip } = orca.components;
     return (
       <div className="nextaction-my-day">
-        <ViewHeader title={t("My Day")} />
+        <ViewHeader
+          title={t("My Day")}
+          actions={
+            <Tooltip text={t("Share")}>
+              <Button
+                variant="plain"
+                aria-label={t("Share")}
+                onClick={() =>
+                  deps.openShareWindow(
+                    <ShareMyDayWindow
+                      readMyDayShare={deps.readMyDayShare}
+                      onClose={() => deps.openShareWindow(null)}
+                    />,
+                  )
+                }
+              >
+                <i className="ti ti-share" aria-hidden="true" />
+              </Button>
+            </Tooltip>
+          }
+        />
         {/* A new day, or a new day boundary, mounts the content afresh:
             the query and the candidates read again, for today's range, and
             the timeline scrolls to the current time again. */}

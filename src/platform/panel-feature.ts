@@ -29,6 +29,7 @@ import { createReadInbox } from "../application/usecases/read-inbox";
 import { createReadMoveCrossing } from "../application/usecases/read-move-crossing";
 import { createReadMyDay } from "../application/usecases/read-my-day";
 import { createReadMyDayCandidates } from "../application/usecases/read-my-day-candidates";
+import { createReadMyDayShare } from "../application/usecases/read-my-day-share";
 import { createReadNextActions } from "../application/usecases/read-next-actions";
 import { createReadProjectBoard } from "../application/usecases/read-project-board";
 import { createReadProjectGantt } from "../application/usecases/read-project-gantt";
@@ -73,6 +74,7 @@ import { myDayCss } from "../ui/styles/my-day-style";
 import { panelCss } from "../ui/styles/panel-style";
 import { projectBoardCss } from "../ui/styles/project-board-style";
 import { projectGanttCss } from "../ui/styles/project-gantt-style";
+import { shareCss } from "../ui/styles/share-style";
 import { statsDistributionCss } from "../ui/styles/stats-distribution-style";
 import { statsNowCss } from "../ui/styles/stats-now-style";
 import { statsPeriodCss } from "../ui/styles/stats-period-style";
@@ -268,12 +270,16 @@ export function createPanelFeature(deps: {
   };
   // The schedule popup's root (#84) exists only while loaded.
   let renderSchedulePopup: (node: React.ReactNode) => void = () => {};
+  let renderShareWindow: (node: React.ReactNode) => void = () => {};
+  const readMyDay = createReadMyDay({
+    ...myDayDeps,
+    startPreviewDays: deps.startPreviewDays,
+  });
   views.register(
     createMyDayView({
-      readMyDay: createReadMyDay({
-        ...myDayDeps,
-        startPreviewDays: deps.startPreviewDays,
-      }),
+      readMyDay,
+      readMyDayShare: createReadMyDayShare(readMyDay, systemClock, t("My Day")),
+      openShareWindow: (node) => renderShareWindow(node),
       readMyDayCandidates: createReadMyDayCandidates(myDayDeps),
       addToMyDay: createAddToMyDay(myDayDeps),
       linkTaskInNote,
@@ -567,7 +573,7 @@ export function createPanelFeature(deps: {
       handleCardDragAltKey as EventListener,
       true,
     );
-    registry.css("myDayStyle", myDayCss);
+    registry.css("myDayStyle", `${myDayCss}\n${shareCss}`);
     registry.css("statsStyle", statsCss);
     registry.css("statsPeriodStyle", statsPeriodCss);
     registry.css("statsNowStyle", statsNowCss);
@@ -578,6 +584,11 @@ export function createPanelFeature(deps: {
     // so it is released after it; then nothing renders into it any more.
     const schedulePopupRoot = registry.reactRoot("schedulePopup", null);
     renderSchedulePopup = schedulePopupRoot.render;
+    const shareWindowRoot = registry.reactRoot("shareMyDayWindow", null);
+    renderShareWindow = shareWindowRoot.render;
+    registry.add(`${pluginName}.shareMyDayWindowClose`, () => {
+      renderShareWindow = () => {};
+    });
     registry.add(`${pluginName}.schedulePopupOpen`, () => {
       renderSchedulePopup = () => {};
     });
