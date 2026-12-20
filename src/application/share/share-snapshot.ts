@@ -45,12 +45,19 @@ export interface MyDayShareItem
   readonly schedule?: MyDaySchedule;
 }
 
-export interface MyDayShareSnapshot {
-  readonly kind: "my-day";
+export interface ShareSnapshotBase<Item extends ShareItem> {
   readonly defaultTitle: string;
-  readonly date: CalendarDate;
   readonly generatedAt: Date;
-  readonly sections: readonly ShareSection<MyDayShareItem>[];
+  readonly sections: readonly ShareSection<Item>[];
 }
 
-export type ShareSnapshot = MyDayShareSnapshot;
+export interface MyDayShareSnapshot extends ShareSnapshotBase<MyDayShareItem> {
+  readonly kind: "my-day";
+  readonly date: CalendarDate;
+}
+
+export type ShareSnapshotsByKind = {
+  "my-day": MyDayShareSnapshot;
+};
+
+export type ShareSnapshot = ShareSnapshotsByKind[keyof ShareSnapshotsByKind];
