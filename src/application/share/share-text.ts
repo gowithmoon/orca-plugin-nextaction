@@ -2,6 +2,7 @@ import type { TaskId } from "../../domain/task/task";
 import type { t as translate } from "../../shared/l10n/l10n";
 import type { EditedShareSnapshot } from "./share-edits";
 import type { MyDayShareItem } from "./share-snapshot";
+import { statsShareTextContent } from "./stats-share-text";
 
 type Translate = typeof translate;
 
@@ -34,7 +35,10 @@ function shareTextItem(item: MyDayShareItem, t: Translate) {
   };
 }
 
-export function shareTextContent(snapshot: EditedShareSnapshot, t: Translate) {
+export function shareTextContent(
+  snapshot: EditedShareSnapshot<"my-day">,
+  t: Translate,
+) {
   const sections = snapshot.sections
     .filter((section) => section.items.length > 0)
     .map(({ heading, items }) => ({
@@ -54,6 +58,28 @@ export function shareTextLines(
   snapshot: EditedShareSnapshot,
   t: Translate,
 ): readonly ShareTextLine[] {
+  if (snapshot.kind === "stats") {
+    const { summary, sections, emptyMessage } = statsShareTextContent(
+      snapshot,
+      t,
+    );
+    const lines: ShareTextLine[] = [
+      { text: `${snapshot.title} · ${snapshot.periodLine}`, kind: "paragraph" },
+    ];
+    if (snapshot.note) lines.push({ text: snapshot.note, kind: "paragraph" });
+    lines.push({ text: summary, kind: "paragraph" });
+    for (const { heading, items } of sections) {
+      lines.push({ text: "" }, { text: heading, kind: "paragraph" });
+      lines.push(
+        ...items.map(
+          (item): ShareTextLine => ({ text: `- ${item}`, kind: "item" }),
+        ),
+      );
+    }
+    if (emptyMessage)
+      lines.push({ text: "" }, { text: emptyMessage, kind: "paragraph" });
+    return lines;
+  }
   const date = t("${year}/${month}/${day}", {
     year: String(snapshot.date.year),
     month: String(snapshot.date.month),

@@ -30,6 +30,7 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   windowTitle: string;
   readShare: () => Promise<Snapshot>;
   shareCardTheme: MemoryStore<ShareCardTheme>;
+  canHideTasks?: boolean;
   renderCard: (props: {
     snapshot: EditedShareSnapshot<Snapshot["kind"]>;
     theme: ShareCardTheme;
@@ -248,24 +249,26 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
                   onChange={(event) => setNote(event.target.value)}
                 />
               </label>
-              <div className="nextaction-share-hidden">
-                <span>
-                  {hidden.size
-                    ? t("Hidden items")
-                    : t("Hide any tasks you do not want to share.")}
-                </span>
-                {[...hidden].map((id) => {
-                  const item = items.find((entry) => entry.taskId === id);
-                  return item ? (
-                    <span className="nextaction-share-chip" key={id}>
-                      {item.name}
-                      <button type="button" onClick={() => restore(id)}>
-                        {t("Restore")}
-                      </button>
-                    </span>
-                  ) : null;
-                })}
-              </div>
+              {props.canHideTasks !== false && (
+                <div className="nextaction-share-hidden">
+                  <span>
+                    {hidden.size
+                      ? t("Hidden items")
+                      : t("Hide any tasks you do not want to share.")}
+                  </span>
+                  {[...hidden].map((id) => {
+                    const item = items.find((entry) => entry.taskId === id);
+                    return item ? (
+                      <span className="nextaction-share-chip" key={id}>
+                        {item.name}
+                        <button type="button" onClick={() => restore(id)}>
+                          {t("Restore")}
+                        </button>
+                      </span>
+                    ) : null;
+                  })}
+                </div>
+              )}
             </div>
           </>
         )}

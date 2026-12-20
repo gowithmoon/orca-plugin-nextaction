@@ -7,7 +7,7 @@ import { shareJournalParts } from "../share/share-journal-parts";
 
 export type WriteShareToJournal = (share: EditedShareSnapshot) => Promise<void>;
 
-/** The title names the snapshot's day; the journal is today's calendar day. */
+/** The title names the snapshot's day or period; the journal is today's calendar day. */
 export function createWriteShareToJournal(deps: {
   repository: Pick<TaskRepository, "appendShareToJournal">;
   clock: Clock;
@@ -18,7 +18,10 @@ export function createWriteShareToJournal(deps: {
     await deps.repository.appendShareToJournal(
       t("NextAction ${title} (${day})", {
         title: share.title,
-        day: deps.formatDate(share.date),
+        day:
+          share.kind === "stats"
+            ? share.periodLine
+            : deps.formatDate(share.date),
       }),
       shareJournalParts(share, t),
       now,
