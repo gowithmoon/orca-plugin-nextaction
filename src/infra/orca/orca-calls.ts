@@ -224,7 +224,8 @@ export async function moveBlocks(
  * Block `id` from `orca.state.blocks`, fetched with `get-block` and put
  * there first when missing; one already there is left as it is. Editor
  * commands that place blocks next to a block want it there (move-blocks;
- * drag-to-note does the same).
+ * drag-to-note does the same). Also used to load the target of a share's
+ * inline reference before writing it.
  */
 export async function cachedBlock(id: number): Promise<Block> {
   const cached = orca.state.blocks[id];
@@ -233,10 +234,8 @@ export async function cachedBlock(id: number): Promise<Block> {
   if (typeof block !== "object" || block === null || !("id" in block)) {
     throw new OrcaError(`get-block returned ${JSON.stringify(block)}`);
   }
-  // The only write to this front-end cache (docs/ARCHITECTURE.md §4 移动块),
-  // as Orca's own documentation does after a backend call.
-  orca.state.blocks[id] = block as Block;
-  return block as Block;
+  orca.state.blocks[id] ??= block as Block;
+  return orca.state.blocks[id];
 }
 
 /**

@@ -17,19 +17,36 @@ function clock(at: Date): string {
   return `${at.getHours()}:${String(at.getMinutes()).padStart(2, "0")}`;
 }
 
-function taskLine(item: MyDayShareItem, t: Translate): ShareTextLine {
+function shareTextItem(item: MyDayShareItem, t: Translate) {
   const times = item.schedule
     ? `${t("${start}–${end}", {
         start: clock(item.schedule.start),
         end: clock(item.schedule.end),
       })} `
     : "";
-  const name = item.name.trim() ? item.name : t("(No text)");
-  const skipped = item.mark === "skipped" ? t(" (Skipped)") : "";
   return {
-    taskId: item.taskId,
-    kind: "item",
-    text: `- ${marks[item.mark]} ${times}${name}${skipped}`,
+    name: item.name.trim() ? item.name : t("(No text)"),
+    reference: {
+      taskId: item.taskId,
+      prefix: `${marks[item.mark]} ${times}`,
+      suffix: item.mark === "skipped" ? t(" (Skipped)") : "",
+    },
+  };
+}
+
+export function shareTextContent(snapshot: EditedShareSnapshot, t: Translate) {
+  const sections = snapshot.sections
+    .filter((section) => section.items.length > 0)
+    .map(({ heading, items }) => ({
+      heading,
+      items: items.map((item) => shareTextItem(item, t)),
+    }));
+  return {
+    note: snapshot.note,
+    sections,
+    emptyMessage: sections.length
+      ? undefined
+      : t("No tasks planned for today."),
   };
 }
 
@@ -45,21 +62,21 @@ export function shareTextLines(
   const lines: ShareTextLine[] = [
     { text: `${snapshot.title} · ${date}`, kind: "paragraph" },
   ];
-  if (snapshot.note) lines.push({ text: snapshot.note, kind: "paragraph" });
-  const scheduled = snapshot.sections[0]?.items ?? [];
-  const unscheduled = snapshot.sections[1];
-  if (scheduled.length > 0) {
+  const { note, sections, emptyMessage } = shareTextContent(snapshot, t);
+  if (note) lines.push({ text: note, kind: "paragraph" });
+  for (const { heading, items } of sections) {
     lines.push({ text: "" });
-    for (const item of scheduled) lines.push(taskLine(item, t));
+    if (heading) lines.push({ text: heading, kind: "paragraph" });
+    for (const { name, reference } of items) {
+      lines.push({
+        taskId: reference.taskId,
+        kind: "item",
+        text: `- ${reference.prefix}${name}${reference.suffix}`,
+      });
+    }
   }
-  if (unscheduled && unscheduled.items.length > 0) {
-    lines.push({ text: "" });
-    if (unscheduled.heading)
-      lines.push({ text: unscheduled.heading, kind: "paragraph" });
-    for (const item of unscheduled.items) lines.push(taskLine(item, t));
-  }
-  if (scheduled.length === 0 && (unscheduled?.items.length ?? 0) === 0) {
-    lines.push({ text: t("No tasks planned for today."), kind: "paragraph" });
+  if (emptyMessage) {
+    lines.push({ text: emptyMessage, kind: "paragraph" });
   }
   return lines;
 }

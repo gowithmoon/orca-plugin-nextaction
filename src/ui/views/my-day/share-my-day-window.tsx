@@ -9,6 +9,7 @@ import {
   shareTextLines,
 } from "../../../application/share/share-text";
 import type { ReadMyDayShare } from "../../../application/usecases/read-my-day-share";
+import type { WriteShareToJournal } from "../../../application/usecases/write-share-to-journal";
 import { describeError } from "../../../shared/describe-error";
 import { t } from "../../../shared/l10n/l10n";
 import {
@@ -18,12 +19,18 @@ import {
   WindowSpacer,
 } from "../../components/plugin-window";
 import { useReadMyDayShare } from "../../hooks/use-read-my-day-share";
+import { useWriteShareToJournal } from "../../hooks/use-write-share-to-journal";
+import { type Notify, notifyActionFailure } from "../../notify";
 
 export function ShareMyDayWindow(props: {
   readMyDayShare: ReadMyDayShare;
+  writeShareToJournal: WriteShareToJournal;
+  notify: Notify;
+  format?: "text" | "image";
   onClose: () => void;
 }) {
   const readMyDayShare = useReadMyDayShare(props);
+  const writeShareToJournal = useWriteShareToJournal(props);
   const [snapshot, setSnapshot] = React.useState<MyDayShareSnapshot>();
   const [title, setTitle] = React.useState("");
   const [note, setNote] = React.useState("");
@@ -33,6 +40,8 @@ export function ShareMyDayWindow(props: {
   const [notice, setNotice] = React.useState("");
   const [failure, setFailure] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  const busyNow = React.useRef(false);
+  const closed = React.useRef(false);
   const titleId = React.useId();
 
   React.useEffect(() => {
@@ -70,11 +79,24 @@ export function ShareMyDayWindow(props: {
     setHidden((current) => new Set([...current, id]));
   const restore = (id: number) =>
     setHidden((current) => new Set([...current].filter((item) => item !== id)));
-  const copy = async () => {
-    if (!text || busy) return;
+  const close = () => {
+    if (closed.current) return;
+    closed.current = true;
+    props.onClose();
+  };
+  const beginAction = () => {
+    busyNow.current = true;
     setBusy(true);
     setNotice("");
     setFailure("");
+  };
+  const finishAction = () => {
+    busyNow.current = false;
+    setBusy(false);
+  };
+  const copy = async () => {
+    if (!text || busyNow.current) return;
+    beginAction();
     try {
       await navigator.clipboard.writeText(text);
       setNotice(t("Copied"));
@@ -83,7 +105,26 @@ export function ShareMyDayWindow(props: {
         t("Could not copy: ${reason}", { reason: describeError(error) }),
       );
     } finally {
-      setBusy(false);
+      finishAction();
+    }
+  };
+  const journalUnavailable =
+    props.format === "image"
+      ? t("Switch to text to write this share to the journal.")
+      : undefined;
+  const write = async () => {
+    if (!edited || busyNow.current || journalUnavailable) return;
+    beginAction();
+    try {
+      await writeShareToJournal(edited);
+      props.notify("success", t("The share was written to today's journal"));
+      close();
+    } catch (error) {
+      notifyActionFailure(props.notify, error, (reason) =>
+        t("Could not write the share to the journal: ${reason}", { reason }),
+      );
+    } finally {
+      finishAction();
     }
   };
   const renderItem = (item: MyDayShareItem, line: string) => (
@@ -127,7 +168,7 @@ export function ShareMyDayWindow(props: {
   return (
     <PluginWindow
       label={t("Share My Day")}
-      onClose={props.onClose}
+      onClose={close}
       onKeyDown={(event) => {
         if (event.key === "Enter" && event.target instanceof HTMLInputElement)
           event.preventDefault();
@@ -136,7 +177,7 @@ export function ShareMyDayWindow(props: {
       <WindowHeader
         title={t("Share My Day")}
         titleId={titleId}
-        onClose={props.onClose}
+        onClose={close}
       />
       <div className="nextaction-share-body">
         {!snapshot ? (
@@ -195,6 +236,15 @@ export function ShareMyDayWindow(props: {
       </div>
       <WindowFooter>
         <WindowSpacer />
+        <span title={journalUnavailable}>
+          <button
+            type="button"
+            disabled={!snapshot || busy || journalUnavailable !== undefined}
+            onClick={() => void write()}
+          >
+            {t("Write to today's journal")}
+          </button>
+        </span>
         <button
           type="button"
           disabled={!snapshot || busy}
