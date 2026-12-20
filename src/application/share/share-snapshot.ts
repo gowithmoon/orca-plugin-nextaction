@@ -61,6 +61,22 @@ export interface MyDayShareSnapshot extends ShareSnapshotBase<MyDayShareItem> {
   readonly date: CalendarDate;
 }
 
+export interface NextActionsShareItem extends ShareItem<"doing" | "todo"> {
+  readonly projectName: string | null;
+  readonly due: {
+    readonly date: CalendarDate;
+    readonly overdue: boolean;
+  } | null;
+}
+
+export interface NextActionsShareSnapshot
+  extends ShareSnapshotBase<NextActionsShareItem> {
+  readonly kind: "next-actions";
+  readonly date: CalendarDate;
+  readonly filterDescription: string;
+  readonly total: number;
+}
+
 export interface StatsShareSnapshot extends ShareSnapshotBase<never> {
   readonly kind: "stats";
   readonly sections: readonly [];
@@ -107,6 +123,7 @@ export type ShareSnapshotsByKind = {
   stats: StatsShareSnapshot;
   "my-day": MyDayShareSnapshot;
   project: ProjectShareSnapshot;
+  "next-actions": NextActionsShareSnapshot;
 };
 
 export type ShareSnapshot = ShareSnapshotsByKind[keyof ShareSnapshotsByKind];

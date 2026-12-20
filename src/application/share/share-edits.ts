@@ -46,6 +46,14 @@ function visibleSections<Item extends ShareItem>(
   }));
 }
 
+function editSections<Item extends ShareItem>(
+  original: readonly ShareSection<Item>[],
+  hidden: ReadonlySet<TaskId>,
+) {
+  const sections = visibleSections(original, hidden);
+  return { sections, card: shareCardItems(sections) };
+}
+
 export function applyShareEdits<Snapshot extends ShareSnapshot>(
   snapshot: Snapshot,
   edits: ShareEdits,
@@ -75,11 +83,18 @@ export function applyShareEdits(
       card: shareCardItems(open),
     };
   }
-  const sections = visibleSections(snapshot.sections, edits.hiddenTaskIds);
-  return {
-    ...snapshot,
-    ...content,
-    sections,
-    card: shareCardItems(sections),
-  };
+  if (snapshot.kind === "next-actions") {
+    const edited = editSections(snapshot.sections, edits.hiddenTaskIds);
+    return {
+      ...snapshot,
+      ...edited,
+      ...content,
+      total: edited.sections.reduce(
+        (count, section) => count + section.items.length,
+        0,
+      ),
+    };
+  }
+  const edited = editSections(snapshot.sections, edits.hiddenTaskIds);
+  return { ...snapshot, ...edited, ...content };
 }

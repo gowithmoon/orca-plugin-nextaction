@@ -1,6 +1,7 @@
 import type { TaskId } from "../../domain/task/task";
 import type { t as translate } from "../../shared/l10n/l10n";
 import type { JournalShareItem } from "../ports/task-repository";
+import { nextActionsShareTextContent } from "./next-actions-share-text";
 import {
   projectShareHeading,
   projectShareTextContent,
@@ -51,9 +52,11 @@ function shareTextItem(item: MyDayShareItem, t: Translate) {
 }
 
 export function shareTextContent(
-  snapshot: EditedShareSnapshot,
+  snapshot: EditedShareSnapshot<"my-day" | "project" | "next-actions">,
   t: Translate,
 ): ShareTextContent {
+  if (snapshot.kind === "next-actions")
+    return nextActionsShareTextContent(snapshot, t);
   if (snapshot.kind === "project") {
     return projectShareTextContent(snapshot, t);
   }

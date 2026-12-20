@@ -1,6 +1,6 @@
 import type { Project } from "../../domain/project/project";
 import { rankByScore } from "../../domain/scoring/score";
-import type { Task, TaskId } from "../../domain/task/task";
+import type { CalendarDate, Task, TaskId } from "../../domain/task/task";
 import { filterLets, type TaskFilter } from "../../domain/task/task-filter";
 import {
   readTodaysTaskGraph,
@@ -43,6 +43,8 @@ export interface NextActionItem {
 }
 
 export interface NextActionsRead {
+  readonly today: CalendarDate;
+  readonly readAt: Date;
   /** Highest score first. */
   readonly items: readonly NextActionItem[];
   /** How many next actions there are; a kept task is not counted. */
@@ -56,7 +58,7 @@ export type ReadNextActions = (
 
 export function createReadNextActions(deps: TaskGraphReading): ReadNextActions {
   return async (options = {}) => {
-    const { graph, today } = await readTodaysTaskGraph(deps);
+    const { graph, today, now } = await readTodaysTaskGraph(deps);
     const filter = options.filter ?? {};
     const shown = graph.nextActions.filter((entry) =>
       filterLets(filter, entry.task),
@@ -69,6 +71,8 @@ export function createReadNextActions(deps: TaskGraphReading): ReadNextActions {
     if (kept && keptAlone) shown.push(kept);
     const ranked = rankByScore(shown, today);
     return {
+      today,
+      readAt: now,
       items: ranked.map((entry) => ({
         task: entry.task,
         nextAction: entry.nextAction,

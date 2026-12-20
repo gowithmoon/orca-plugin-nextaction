@@ -31,6 +31,7 @@ import { createReadMyDay } from "../application/usecases/read-my-day";
 import { createReadMyDayCandidates } from "../application/usecases/read-my-day-candidates";
 import { createReadMyDayShare } from "../application/usecases/read-my-day-share";
 import { createReadNextActions } from "../application/usecases/read-next-actions";
+import { createReadNextActionsShare } from "../application/usecases/read-next-actions-share";
 import { createReadProjectBoard } from "../application/usecases/read-project-board";
 import { createReadProjectGantt } from "../application/usecases/read-project-gantt";
 import { createReadProjectList } from "../application/usecases/read-project-list";
@@ -247,24 +248,6 @@ export function createPanelFeature(deps: {
   const lastFullReview = createPluginDataLastFullReview(() => loadedPluginName);
   const readCandidates = createReadCandidates({ repository });
   // Every view's cards drag into the notes (#123, #127).
-  const linkTaskInNote = createLinkTaskInNote({ repository });
-  views.register(
-    createNextActionView({
-      readNextActions: createReadNextActions({
-        repository,
-        clock: systemClock,
-        dayBoundary: deps.dayBoundary,
-        startPreviewDays: deps.startPreviewDays,
-      }),
-      linkTaskInNote,
-      today: deps.today,
-      changes,
-      taskActions: deps.taskActions,
-      menuItems: deps.menuItems,
-      readCandidates,
-      filter: nextActionFilter,
-    }),
-  );
   const myDayDeps = {
     repository,
     clock: systemClock,
@@ -297,8 +280,31 @@ export function createPanelFeature(deps: {
     shareCardTheme,
     writeShareToJournal,
     notify: deps.taskActions.notify,
-    render: (node) => renderShareWindow(node),
+    render: openShareWindow,
   });
+  const linkTaskInNote = createLinkTaskInNote({ repository });
+  const readNextActions = createReadNextActions({
+    repository,
+    clock: systemClock,
+    dayBoundary: deps.dayBoundary,
+    startPreviewDays: deps.startPreviewDays,
+  });
+  views.register(
+    createNextActionView({
+      readNextActions,
+      readNextActionsShare: createReadNextActionsShare(readNextActions),
+      linkTaskInNote,
+      today: deps.today,
+      changes,
+      taskActions: deps.taskActions,
+      menuItems: deps.menuItems,
+      readCandidates,
+      filter: nextActionFilter,
+      shareCardTheme,
+      writeShareToJournal,
+      openShareWindow,
+    }),
+  );
   const readMyDay = createReadMyDay({
     ...myDayDeps,
     startPreviewDays: deps.startPreviewDays,
