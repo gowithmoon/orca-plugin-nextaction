@@ -34,6 +34,7 @@ import { createReadNextActions } from "../application/usecases/read-next-actions
 import { createReadProjectBoard } from "../application/usecases/read-project-board";
 import { createReadProjectGantt } from "../application/usecases/read-project-gantt";
 import { createReadProjectList } from "../application/usecases/read-project-list";
+import { createReadProjectShare } from "../application/usecases/read-project-share";
 import { createReadReview } from "../application/usecases/read-review";
 import { createReadStats } from "../application/usecases/read-stats";
 import { createReadTaskMap } from "../application/usecases/read-task-map";
@@ -105,6 +106,7 @@ import { createProjectGanttStores } from "../ui/views/projects/project-gantt-sto
 import { createProjectGroupsStore } from "../ui/views/projects/project-groups-store";
 import { createProjectLayoutStore } from "../ui/views/projects/project-layout-store";
 import { createProjectsView } from "../ui/views/projects/projects-view";
+import { createOpenProjectShare } from "../ui/views/projects/share-project-window";
 import { createReviewPageStore } from "../ui/views/review/review-page-store";
 import { createReviewView } from "../ui/views/review/review-view";
 import { createStatsScaleStore } from "../ui/views/stats/stats-scale-store";
@@ -190,6 +192,7 @@ export function createPanelFeature(deps: {
 }): {
   feature: FeatureModule;
   views: PanelViews;
+  openProjectShare: (projectId: ProjectId) => void;
   /**
    * "Show in task map" (#221): the task shown on the task map, the plugin
    * panel opened first when closed (from the active panel). Rejects when
@@ -277,6 +280,23 @@ export function createPanelFeature(deps: {
   const shareCardTheme = createMemoryStore<ShareCardTheme>(
     orca.state.themeMode,
   );
+  const writeShareToJournal = createWriteShareToJournal({
+    repository,
+    clock: systemClock,
+    formatDate: (day) => formatDate(day, day),
+  });
+  const openProjectShare = createOpenProjectShare({
+    readProjectShare: createReadProjectShare({
+      repository,
+      clock: systemClock,
+      dayBoundary: deps.dayBoundary,
+      startPreviewDays: deps.startPreviewDays,
+    }),
+    shareCardTheme,
+    writeShareToJournal,
+    notify: deps.taskActions.notify,
+    render: (node) => renderShareWindow(node),
+  });
   const readMyDay = createReadMyDay({
     ...myDayDeps,
     startPreviewDays: deps.startPreviewDays,
@@ -286,11 +306,7 @@ export function createPanelFeature(deps: {
       readMyDay,
       readMyDayShare: createReadMyDayShare(readMyDay, systemClock, t("My Day")),
       shareCardTheme,
-      writeShareToJournal: createWriteShareToJournal({
-        repository,
-        clock: systemClock,
-        formatDate: (day) => formatDate(day, day),
-      }),
+      writeShareToJournal,
       openShareWindow: (node) => renderShareWindow(node),
       readMyDayCandidates: createReadMyDayCandidates(myDayDeps),
       addToMyDay: createAddToMyDay(myDayDeps),
@@ -632,5 +648,5 @@ export function createPanelFeature(deps: {
     viewRequest.set("task-map");
     open();
   };
-  return { feature, views, showInTaskMap };
+  return { feature, views, showInTaskMap, openProjectShare };
 }

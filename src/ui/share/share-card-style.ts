@@ -182,4 +182,51 @@ export const shareCardCss = `
   height: 14px;
   flex: none;
 }
+.nextaction-share-card .nextaction-share-card-title-badge {
+  vertical-align: middle;
+  font-size: 13px;
+}
+
+.nextaction-share-card .nextaction-share-card-goal {
+  margin: 0 0 8px;
+  color: var(--card-muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  white-space: pre-wrap;
+}
+
+.nextaction-share-card .nextaction-share-card-meter,
+.nextaction-share-card .nextaction-share-card-done-count {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--card-muted);
+  font-size: 13px;
+}
+
+.nextaction-share-card .nextaction-share-card-track {
+  flex: 1;
+  height: 7px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--card-accent-soft);
+}
+
+.nextaction-share-card .nextaction-share-card-fill {
+  height: 100%;
+  background: var(--card-accent);
+}
+
+.nextaction-share-card .nextaction-share-card-project-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.nextaction-share-card .nextaction-share-card-state {
+  color: var(--card-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 `;

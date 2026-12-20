@@ -1,6 +1,9 @@
 import type { TaskId } from "../../domain/task/task";
 import {
+  projectShareProgress,
   type ShareCardItems,
+  type ShareItem,
+  type ShareSection,
   type ShareSnapshot,
   type ShareSnapshotsByKind,
   shareCardItems,
@@ -25,7 +28,17 @@ type EditedSharesByKind = {
 };
 
 export type EditedShareSnapshot<Kind extends ShareKind = ShareKind> =
-  EditedSharesByKind[Kind];
+  Kind extends ShareKind ? EditedSharesByKind[Kind] : never;
+
+function visibleSections<Item extends ShareItem>(
+  sections: readonly ShareSection<Item>[],
+  hiddenTaskIds: ReadonlySet<TaskId>,
+): readonly ShareSection<Item>[] {
+  return sections.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !hiddenTaskIds.has(item.taskId)),
+  }));
+}
 
 export function applyShareEdits<Snapshot extends ShareSnapshot>(
   snapshot: Snapshot,
@@ -35,16 +48,28 @@ export function applyShareEdits(
   snapshot: ShareSnapshot,
   edits: ShareEdits,
 ): EditedShareSnapshot {
-  const sections = snapshot.sections.map((section) => ({
-    ...section,
-    items: section.items.filter(
-      (item) => !edits.hiddenTaskIds.has(item.taskId),
-    ),
-  }));
-  return {
-    ...snapshot,
+  const content = {
     title: edits.title.trim() || snapshot.defaultTitle,
     note: edits.note.trim(),
+  };
+  if (snapshot.kind === "project") {
+    const sections = visibleSections(snapshot.sections, edits.hiddenTaskIds);
+    const open = sections.map(({ items, ...section }) => ({
+      ...section,
+      items: items.filter(({ mark }) => mark !== "done"),
+    }));
+    return {
+      ...snapshot,
+      ...content,
+      sections,
+      progress: projectShareProgress(sections),
+      card: shareCardItems(open),
+    };
+  }
+  const sections = visibleSections(snapshot.sections, edits.hiddenTaskIds);
+  return {
+    ...snapshot,
+    ...content,
     sections,
     card: shareCardItems(sections),
   };

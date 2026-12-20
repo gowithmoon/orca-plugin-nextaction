@@ -57,6 +57,8 @@ Tag a block with the project tag to make it a project. The project list groups p
 
 The project panel edits a project's status, goal, dates, importance and urgency, and the custom properties you add to the project tag. Switch a project to sequential and the project root tasks under its block move forward one at a time, in note order; the switch is also on the project's box in the task map.
 
+Choose Share from a project's action menu to copy its progress as a share card or text, or write the text to today's journal.
+
 ### Review
 
 Walk through the GTD weekly review step by step: Inbox, Look back, Overdue, Due in the next 7 days, Next actions, Waiting, Projects, Someday, Due for review, Summary. Steps offer their own quick actions, such as Add to My Day, change the due date, and Drop. Tasks can have a review interval or a review date, and show up under Due for review once they are due. Projects can have a review plan too; a project with one shows up in the Projects step only when it is due for review or has a problem.

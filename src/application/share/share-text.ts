@@ -1,5 +1,10 @@
 import type { TaskId } from "../../domain/task/task";
 import type { t as translate } from "../../shared/l10n/l10n";
+import type { JournalShareItem } from "../ports/task-repository";
+import {
+  projectShareHeading,
+  projectShareTextContent,
+} from "./project-share-text";
 import type { EditedShareSnapshot } from "./share-edits";
 import type { MyDayShareItem } from "./share-snapshot";
 
@@ -9,6 +14,16 @@ export interface ShareTextLine {
   readonly text: string;
   readonly kind?: "paragraph" | "item";
   readonly taskId?: TaskId;
+}
+
+interface ShareTextContent {
+  readonly note: string;
+  readonly paragraphs?: readonly string[];
+  readonly sections: readonly {
+    readonly heading?: string;
+    readonly items: readonly { name: string; reference: JournalShareItem }[];
+  }[];
+  readonly emptyMessage?: string;
 }
 
 const marks = { done: "✅", unfinished: "⬜", skipped: "⏭️" };
@@ -34,7 +49,13 @@ function shareTextItem(item: MyDayShareItem, t: Translate) {
   };
 }
 
-export function shareTextContent(snapshot: EditedShareSnapshot, t: Translate) {
+export function shareTextContent(
+  snapshot: EditedShareSnapshot,
+  t: Translate,
+): ShareTextContent {
+  if (snapshot.kind === "project") {
+    return projectShareTextContent(snapshot, t);
+  }
   const sections = snapshot.sections
     .filter((section) => section.items.length > 0)
     .map(({ heading, items }) => ({
@@ -60,10 +81,20 @@ export function shareTextLines(
     day: String(snapshot.date.day),
   });
   const lines: ShareTextLine[] = [
-    { text: `${snapshot.title} · ${date}`, kind: "paragraph" },
+    {
+      text:
+        snapshot.kind === "project"
+          ? projectShareHeading(snapshot, t)
+          : `${snapshot.title} · ${date}`,
+      kind: "paragraph",
+    },
   ];
-  const { note, sections, emptyMessage } = shareTextContent(snapshot, t);
+  const { note, paragraphs, sections, emptyMessage } = shareTextContent(
+    snapshot,
+    t,
+  );
   if (note) lines.push({ text: note, kind: "paragraph" });
+  for (const text of paragraphs ?? []) lines.push({ text, kind: "paragraph" });
   for (const { heading, items } of sections) {
     lines.push({ text: "" });
     if (heading) lines.push({ text: heading, kind: "paragraph" });
