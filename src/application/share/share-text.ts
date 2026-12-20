@@ -64,12 +64,6 @@ export function shareTextLines(
   return lines;
 }
 
-export function shareText(snapshot: EditedShareSnapshot, t: Translate): string {
-  return shareTextLines(snapshot, t)
-    .map((line) => line.text)
-    .join("\n");
-}
-
 export function formatShareText(
   snapshot: EditedShareSnapshot,
   t: Translate,

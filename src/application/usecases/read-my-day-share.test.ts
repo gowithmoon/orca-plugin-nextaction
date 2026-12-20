@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { createFixedClock } from "../../../tests/fixed-clock";
 import { createFixedDayBoundary } from "../../../tests/fixed-day-boundary";
 import { createFixedStartPreviewDays } from "../../../tests/fixed-start-preview-days";
 import { createInMemoryTaskRepository } from "../../../tests/in-memory-task-repository";
 import type { MyDayEntry } from "../../domain/task/my-day";
+import { setupL10N } from "../../shared/l10n/l10n";
+import zhCN from "../../shared/l10n/zh-cn";
 import { createReadMyDay } from "./read-my-day";
 import { createReadMyDayShare } from "./read-my-day-share";
 
@@ -35,6 +37,8 @@ function setup() {
 }
 
 describe("read My Day share", () => {
+  afterEach(() => setupL10N("en", {}));
+
   it("takes today's logical day and generation time from the same read", async () => {
     const { repository, clock, readShare } = setup();
     repository.addTask({ id: 1, text: "Today" }, myDay());
@@ -164,5 +168,17 @@ describe("read My Day share", () => {
         ],
       },
     ]);
+  });
+
+  it("translates the unscheduled heading while keeping the default title and date", async () => {
+    setupL10N("zh-CN", { "zh-CN": zhCN });
+    const { repository, readShare } = setup();
+    repository.addTask({ id: 1, text: "Today" }, myDay());
+
+    const snapshot = await readShare();
+
+    expect(snapshot.defaultTitle).toBe("My Day");
+    expect(snapshot.date).toEqual(today);
+    expect(snapshot.sections[1]?.heading).toBe("未排期");
   });
 });

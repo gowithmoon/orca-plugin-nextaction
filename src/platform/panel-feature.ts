@@ -271,20 +271,14 @@ export function createPanelFeature(deps: {
   // The schedule popup's root (#84) exists only while loaded.
   let renderSchedulePopup: (node: React.ReactNode) => void = () => {};
   let renderShareWindow: (node: React.ReactNode) => void = () => {};
+  const readMyDay = createReadMyDay({
+    ...myDayDeps,
+    startPreviewDays: deps.startPreviewDays,
+  });
   views.register(
     createMyDayView({
-      readMyDay: createReadMyDay({
-        ...myDayDeps,
-        startPreviewDays: deps.startPreviewDays,
-      }),
-      readMyDayShare: createReadMyDayShare(
-        createReadMyDay({
-          ...myDayDeps,
-          startPreviewDays: deps.startPreviewDays,
-        }),
-        systemClock,
-        t("My Day"),
-      ),
+      readMyDay,
+      readMyDayShare: createReadMyDayShare(readMyDay, systemClock, t("My Day")),
       openShareWindow: (node) => renderShareWindow(node),
       readMyDayCandidates: createReadMyDayCandidates(myDayDeps),
       addToMyDay: createAddToMyDay(myDayDeps),

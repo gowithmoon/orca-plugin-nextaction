@@ -1,3 +1,4 @@
+import { t } from "../../shared/l10n/l10n";
 import type { Clock } from "../ports/clock";
 import type {
   MyDayShareItem,
@@ -39,7 +40,7 @@ export function createReadMyDayShare(
             schedule: { start: item.schedule.start, end: item.schedule.end },
           })),
         },
-        { heading: "Unscheduled", items: read.unscheduled.map(shareItem) },
+        { heading: t("Unscheduled"), items: read.unscheduled.map(shareItem) },
       ],
     };
   };
