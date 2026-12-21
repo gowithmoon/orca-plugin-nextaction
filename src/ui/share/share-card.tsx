@@ -11,7 +11,7 @@ export function ShareCard(
   ) & {
     title: string;
     titleBadge?: string;
-    note: string;
+    shareNote: string;
     generatedAt: Date;
     theme: ShareCardTheme;
     watermark: boolean;
@@ -51,8 +51,8 @@ export function ShareCard(
             </span>
           )}
         </h2>
-        {props.note && (
-          <p className="nextaction-share-card-note">{props.note}</p>
+        {props.shareNote && (
+          <p className="nextaction-share-card-share-note">{props.shareNote}</p>
         )}
       </header>
       {props.children}

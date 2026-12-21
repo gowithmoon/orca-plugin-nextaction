@@ -30,7 +30,7 @@ function setup(hiddenTaskIds = new Set<number>()) {
         },
       ],
     },
-    { hiddenTaskIds, title: " Stand-up ", note: " #For the team " },
+    { hiddenTaskIds, title: " Stand-up ", shareNote: " #For the team " },
   );
   return { repository, write, share };
 }
@@ -61,7 +61,7 @@ describe("write share to journal", () => {
     expect(repository.writeCount()).toBe(1);
   });
 
-  it("localizes the title and keeps the note and empty message when all tasks are hidden", async () => {
+  it("localizes the title and keeps the share note and empty message when all tasks are hidden", async () => {
     setupL10N("zh-CN", { "zh-CN": zhCN });
     const { repository, write, share } = setup(new Set([10, 20]));
 

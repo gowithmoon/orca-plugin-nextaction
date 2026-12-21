@@ -42,10 +42,10 @@ function text(
   snapshot: ShareSnapshot,
   hiddenTaskIds = new Set<number>(),
   title = "",
-  note = "",
+  shareNote = "",
 ) {
   return formatShareText(
-    applyShareEdits(snapshot, { hiddenTaskIds, title, note }),
+    applyShareEdits(snapshot, { hiddenTaskIds, title, shareNote }),
     t,
   );
 }
@@ -54,7 +54,7 @@ describe("share text", () => {
   beforeEach(() => setupL10N("en", { "zh-CN": zhCN }));
   afterEach(() => setupL10N("en", {}));
 
-  it("puts the title, date and note before the scheduled and unscheduled lists, without a footer", () => {
+  it("puts the title, date and share note before the scheduled and unscheduled lists, without a footer", () => {
     expect(text(snapshot(), new Set(), "Stand-up", "For the team.")).toBe(
       "Stand-up · 2026/10/8\nFor the team.\n\n- ✅ 08:05–09:30 Finished\n- ⏭️ 10:00–11:00 Skipped (Skipped)\n\nUnscheduled\n- ⬜ Still to do",
     );

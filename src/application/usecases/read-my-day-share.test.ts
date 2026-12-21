@@ -59,7 +59,7 @@ describe("read My Day share", () => {
     const edited = applyShareEdits(snapshot, {
       hiddenTaskIds: new Set(),
       title: "",
-      note: "",
+      shareNote: "",
     });
     expect(
       edited.card.sections.map((section) =>
@@ -75,7 +75,7 @@ describe("read My Day share", () => {
     const hidden = applyShareEdits(snapshot, {
       hiddenTaskIds: new Set([14, 13]),
       title: "For the team",
-      note: "Before stand-up",
+      shareNote: "Before stand-up",
     });
     expect(
       hidden.card.sections.map((section) =>
@@ -85,7 +85,7 @@ describe("read My Day share", () => {
     expect(hidden.card.remaining).toBe(1);
     expect(hidden).toMatchObject({
       title: "For the team",
-      note: "Before stand-up",
+      shareNote: "Before stand-up",
     });
     const text = formatShareText(hidden, t);
     expect(text).toContain("For the team · 2026/10/8\nBefore stand-up");
@@ -95,7 +95,7 @@ describe("read My Day share", () => {
     const restored = applyShareEdits(snapshot, {
       hiddenTaskIds: new Set([13]),
       title: "For the team",
-      note: "Before stand-up",
+      shareNote: "Before stand-up",
     });
     expect(
       restored.card.sections.map((section) =>
@@ -114,7 +114,7 @@ describe("read My Day share", () => {
     const empty = await readShare();
     repository.addTask({ id: 1, text: "Today" }, myDay());
     const withTask = await readShare();
-    const edits = { hiddenTaskIds: new Set([1]), title: "", note: "" };
+    const edits = { hiddenTaskIds: new Set([1]), title: "", shareNote: "" };
 
     expect(applyShareEdits(empty, edits).card).toEqual({
       sections: [],

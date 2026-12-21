@@ -59,7 +59,7 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   const [format, setFormat] = React.useState<ShareFormat>("image");
   const [snapshot, setSnapshot] = React.useState<Snapshot>();
   const [title, setTitle] = React.useState("");
-  const [note, setNote] = React.useState("");
+  const [shareNote, setShareNote] = React.useState("");
   const [hidden, setHidden] = React.useState<ReadonlySet<TaskId>>(
     () => new Set(),
   );
@@ -70,7 +70,7 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   const closed = React.useRef(false);
   const titleId = React.useId();
   const titleInputId = React.useId();
-  const noteInputId = React.useId();
+  const shareNoteInputId = React.useId();
   const watermarkLabelId = React.useId();
 
   React.useEffect(() => {
@@ -98,8 +98,8 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   const edited = React.useMemo(
     () =>
       snapshot &&
-      applyShareEdits(snapshot, { hiddenTaskIds: hidden, title, note }),
-    [snapshot, hidden, title, note],
+      applyShareEdits(snapshot, { hiddenTaskIds: hidden, title, shareNote }),
+    [snapshot, hidden, title, shareNote],
   );
   const clearFeedback = () => {
     setNotice("");
@@ -289,15 +289,15 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
                   }}
                 />
               </label>
-              <label htmlFor={noteInputId}>
+              <label htmlFor={shareNoteInputId}>
                 {t("Note (optional)")}
                 <CompositionInput
-                  id={noteInputId}
-                  value={note}
+                  id={shareNoteInputId}
+                  value={shareNote}
                   placeholder={t("Custom text under the title")}
                   onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
                     clearFeedback();
-                    setNote(event.target.value);
+                    setShareNote(event.target.value);
                   }}
                 />
               </label>

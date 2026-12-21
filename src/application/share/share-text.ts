@@ -20,7 +20,7 @@ export interface ShareTextLine {
 }
 
 interface ShareTextContent {
-  readonly note: string;
+  readonly shareNote: string;
   readonly paragraphs?: readonly string[];
   readonly sections: readonly {
     readonly heading?: string;
@@ -64,7 +64,7 @@ export function shareTextContent(
       items: items.map((item) => shareTextItem(item, t)),
     }));
   return {
-    note: snapshot.note,
+    shareNote: snapshot.shareNote,
     sections,
     emptyMessage: sections.length
       ? undefined
@@ -90,7 +90,8 @@ export function shareTextLines(
         kind: "paragraph",
       },
     ];
-    if (snapshot.note) lines.push({ text: snapshot.note, kind: "paragraph" });
+    if (snapshot.shareNote)
+      lines.push({ text: snapshot.shareNote, kind: "paragraph" });
     lines.push({ text: summary, kind: "paragraph" });
     for (const { heading, items } of sections) {
       lines.push({ text: "" }, { text: heading, kind: "paragraph" });
@@ -113,11 +114,11 @@ export function shareTextLines(
       kind: "paragraph",
     },
   ];
-  const { note, paragraphs, sections, emptyMessage } = shareTextContent(
+  const { shareNote, paragraphs, sections, emptyMessage } = shareTextContent(
     snapshot,
     t,
   );
-  if (note) lines.push({ text: note, kind: "paragraph" });
+  if (shareNote) lines.push({ text: shareNote, kind: "paragraph" });
   for (const text of paragraphs ?? []) lines.push({ text, kind: "paragraph" });
   for (const { heading, items } of sections) {
     lines.push({ text: "" });

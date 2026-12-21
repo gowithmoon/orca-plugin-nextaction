@@ -107,7 +107,7 @@ export function projectShareTextContent(
     }),
   );
   return {
-    note: snapshot.note,
+    shareNote: snapshot.shareNote,
     paragraphs,
     sections,
     emptyMessage: items.length ? undefined : projectShareEmpty(t),
