@@ -11,8 +11,8 @@ import {
 } from "../../domain/review/review";
 import type { CalendarDate } from "../../domain/task/task";
 import { t } from "../../shared/l10n/l10n";
+import { dayOfWeekName } from "../../shared/l10n/recurrence-text";
 import { readFailureText } from "./read-failure";
-import { dayOfWeekName } from "./recurrence-text";
 
 /** The name of a unit, as the review popup offers it. */
 export function reviewUnitName(unit: ReviewUnit): string {
@@ -65,7 +65,9 @@ export function reviewIntervalText(interval: ReviewInterval): string {
       return interval.placement
         ? t("${every} on ${days}", {
             every,
-            days: interval.placement.days.map(dayOfWeekName).join(t(", ")),
+            days: interval.placement.days
+              .map((day) => dayOfWeekName(day, t))
+              .join(t(", ")),
           })
         : every;
     case "month":

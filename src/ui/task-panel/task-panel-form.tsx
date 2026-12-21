@@ -32,8 +32,8 @@ import { isOverdue } from "../../domain/task/overdue";
 import type { CalendarDate, Task, TaskId } from "../../domain/task/task";
 import type { ChangeSignalSource } from "../../shared/change-signal";
 import { t } from "../../shared/l10n/l10n";
+import { effortName } from "../../shared/l10n/rating-name";
 import {
-  effortName,
   formatContext,
   formatTag,
   importanceName,
@@ -267,7 +267,7 @@ function Fields(props: {
         <RatingField
           labelId={id("effort")}
           value={task.effort}
-          name={effortName}
+          name={(level) => effortName(level, t)}
           onChange={(effort) => void actions.edit({ effort })}
         />
       </Field>
