@@ -40,7 +40,7 @@ Each morning, pick the tasks you want to do today from your task lists and add t
 
 A recurring task can have a standing schedule: on each day it is to be done, it sits in My Day at the same times, without being picked again.
 
-Share My Day, the stats period you're viewing, next actions under the current filter, project progress, or an individual task. Hide items, change the title, or add a share note, then copy a share card or text. You can also write either format to today's journal. Share cards include NextAction's check icon and name alongside an Orca Note text mark. Turn off the watermark to hide both brands while keeping the generation time; your choice is remembered per note library.
+Share My Day, the stats period you're viewing, next actions under the current filter, project progress, an individual task, or the summary of a full review. Hide items, change the title, or add a share note, then copy a share card or text. You can also write either format to today's journal. Share cards include NextAction's check icon and name alongside an Orca Note text mark. Turn off the watermark to hide both brands while keeping the generation time; your choice is remembered per note library.
 
 The Stats view can also share the week, month, or year you're viewing as a card or text.
 
