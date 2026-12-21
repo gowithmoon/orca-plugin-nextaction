@@ -5,6 +5,7 @@
 // (docs/ARCHITECTURE.md §5).
 import { describeError } from "../../shared/describe-error";
 import { OrcaError } from "./orca-error";
+import { readPluginDataValue } from "./plugin-data-value";
 
 /** A moment that can be read back, `null` when there is none. */
 export interface PluginDataMomentStore {
@@ -32,13 +33,7 @@ export function createPluginDataMoment(
     async read() {
       const name = pluginName();
       if (name === undefined) return null;
-      try {
-        return parseMoment(await orca.plugins.getData(name, dataKey));
-      } catch (error) {
-        // Discardable: a failed read is no moment.
-        console.warn(`[${name}] could not read ${label}`, error);
-        return null;
-      }
+      return readPluginDataValue(name, dataKey, label, parseMoment, null);
     },
     async write(at) {
       const name = pluginName();

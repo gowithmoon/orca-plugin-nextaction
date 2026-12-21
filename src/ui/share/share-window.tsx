@@ -15,27 +15,23 @@ import {
 import type { TaskId } from "../../domain/task/task";
 import { describeError } from "../../shared/describe-error";
 import { t } from "../../shared/l10n/l10n";
-import type { MemoryStore } from "../components/memory-store";
 import {
   PluginWindow,
   WindowFooter,
   WindowHeader,
   WindowSpacer,
 } from "../components/plugin-window";
-import {
-  type ShareJournalActions,
-  useWriteShareToJournal,
-} from "../hooks/use-write-share-to-journal";
-import { type Notify, notifyActionFailure } from "../notify";
+import { useWriteShareToJournal } from "../hooks/use-write-share-to-journal";
+import { notifyActionFailure } from "../notify";
 import type { ShareCardTheme } from "./share-card";
 import { copyShareImage, renderShareCardPng } from "./share-card-png";
+import type { ShareDeps } from "./share-deps";
 import { type ShareFormat, ShareFormatSwitch } from "./share-format-switch";
 
 export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   windowTitle: string;
   readShare: () => Promise<Snapshot>;
-  shareCardTheme: MemoryStore<ShareCardTheme>;
-  shareWatermark: MemoryStore<boolean>;
+  share: ShareDeps;
   canHideTasks?: boolean;
   renderCard: (props: {
     snapshot: EditedShareSnapshot<Snapshot["kind"]>;
@@ -44,21 +40,20 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
     cardRef: React.Ref<HTMLElement>;
     onHide: (id: TaskId) => void;
   }) => React.ReactNode;
-  shareJournal: ShareJournalActions;
-  notify: Notify;
   onClose: () => void;
 }) {
   const { Button, CompositionInput, Switch } = orca.components;
-  const writeShareToJournal = useWriteShareToJournal(props.shareJournal);
+  const { share } = props;
+  const writeShareToJournal = useWriteShareToJournal(share.shareJournal);
   const readOnOpen = React.useRef(props.readShare);
   const pendingRead = React.useRef<Promise<Snapshot>>();
   const theme = React.useSyncExternalStore(
-    props.shareCardTheme.subscribe,
-    props.shareCardTheme.current,
+    share.shareCardTheme.subscribe,
+    share.shareCardTheme.current,
   );
   const watermark = React.useSyncExternalStore(
-    props.shareWatermark.subscribe,
-    props.shareWatermark.current,
+    share.shareWatermark.subscribe,
+    share.shareWatermark.current,
   );
   const cardRef = React.useRef<HTMLElement>(null);
   const [format, setFormat] = React.useState<ShareFormat>("image");
@@ -76,6 +71,7 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   const titleId = React.useId();
   const titleInputId = React.useId();
   const noteInputId = React.useId();
+  const watermarkLabelId = React.useId();
 
   React.useEffect(() => {
     let mounted = true;
@@ -166,10 +162,10 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
         edited,
         format === "image" ? readPng : undefined,
       );
-      props.notify("success", t("The share was written to today's journal"));
+      share.notify("success", t("The share was written to today's journal"));
       close();
     } catch (error) {
-      notifyActionFailure(props.notify, error, (reason) =>
+      notifyActionFailure(share.notify, error, (reason) =>
         t("Could not write the share to the journal: ${reason}", { reason }),
       );
     } finally {
@@ -239,15 +235,15 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
         />
         {format === "image" && (
           <div className="nextaction-share-watermark">
-            <span>{t("Watermark")}</span>
+            <span id={watermarkLabelId}>{t("Watermark")}</span>
             <Switch
               role="switch"
-              aria-label={t("Watermark")}
+              aria-labelledby={watermarkLabelId}
               aria-checked={watermark}
               on={watermark}
               onChange={(enabled) => {
                 clearFeedback();
-                props.shareWatermark.set(enabled);
+                share.shareWatermark.set(enabled);
               }}
             />
           </div>

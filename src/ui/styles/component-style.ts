@@ -736,6 +736,10 @@ ${propertyChipDeclarations}
   margin-bottom: var(--orca-spacing-sm);
 }
 
+.nextaction-project-details-header > :last-child {
+  flex: none;
+}
+
 .nextaction-project-back {
   display: inline-flex;
   align-items: center;
@@ -755,6 +759,17 @@ ${propertyChipDeclarations}
 .nextaction-project-back:hover {
   background-color: var(--orca-color-bg-2);
   color: var(--orca-color-text-1);
+}
+
+.nextaction-project-back > i {
+  flex: none;
+}
+
+.nextaction-project-back > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /*

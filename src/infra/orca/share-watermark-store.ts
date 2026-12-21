@@ -1,3 +1,7 @@
+import { describeError } from "../../shared/describe-error";
+import { OrcaError } from "./orca-error";
+import { readPluginDataValue } from "./plugin-data-value";
+
 const dataKey = "shareWatermark";
 
 export function parseShareWatermark(raw: unknown): boolean {
@@ -13,21 +17,17 @@ export function parseShareWatermark(raw: unknown): boolean {
 export function createShareWatermarkStore(pluginName: string) {
   let writing = Promise.resolve();
   return {
-    async read(): Promise<boolean> {
-      try {
-        return parseShareWatermark(
-          await orca.plugins.getData(pluginName, dataKey),
-        );
-      } catch (error) {
-        console.warn(
-          `[${pluginName}] could not read the share watermark`,
-          error,
-        );
-        return true;
-      }
+    read(): Promise<boolean> {
+      return readPluginDataValue(
+        pluginName,
+        dataKey,
+        "the share watermark",
+        parseShareWatermark,
+        true,
+      );
     },
     write(enabled: boolean): Promise<void> {
-      writing = writing.then(async () => {
+      const operation = writing.then(async () => {
         try {
           await orca.plugins.setData(
             pluginName,
@@ -35,12 +35,15 @@ export function createShareWatermarkStore(pluginName: string) {
             JSON.stringify(enabled),
           );
         } catch (error) {
-          console.warn(
-            `[${pluginName}] could not save the share watermark`,
-            error,
+          throw new OrcaError(
+            `could not save the share watermark: ${describeError(error)}`,
           );
         }
       });
+      writing = operation.catch(() => undefined);
+      return operation;
+    },
+    settled(): Promise<void> {
       return writing;
     },
   };
