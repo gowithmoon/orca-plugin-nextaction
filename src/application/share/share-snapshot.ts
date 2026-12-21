@@ -1,6 +1,7 @@
 import type { ProjectProgress } from "../../domain/project/progress";
 import type { ProjectStatus } from "../../domain/project/project";
 import type { RecurrenceRule } from "../../domain/recurrence/recurrence";
+import type { FullReviewStepId } from "../../domain/review/review-steps";
 import type { Distributions } from "../../domain/stats/distributions";
 import type { NowCounts } from "../../domain/stats/now-counts";
 import type { StatsPeriod } from "../../domain/stats/stats-period";
@@ -156,7 +157,22 @@ export interface TaskShareSnapshot
   readonly subtaskCounts: { readonly done: number; readonly total: number };
 }
 
+export interface ReviewShareSnapshot
+  extends ShareSnapshotBase<ShareItem<"done">> {
+  readonly kind: "review";
+  readonly date: CalendarDate;
+  readonly period: { readonly first: CalendarDate; readonly days: number };
+  readonly handledTasks: number;
+  readonly completedTasks: number;
+  readonly handledSteps: readonly {
+    readonly step: Exclude<FullReviewStepId, "summary">;
+    readonly count: number;
+  }[];
+  readonly aiSummary?: string;
+}
+
 export type ShareSnapshotsByKind = {
+  review: ReviewShareSnapshot;
   stats: StatsShareSnapshot;
   "my-day": MyDayShareSnapshot;
   project: ProjectShareSnapshot;

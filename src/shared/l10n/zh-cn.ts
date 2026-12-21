@@ -618,6 +618,16 @@ const zhCN: Record<string, string> = {
   "Tasks due for review": "需要回顾的任务",
   "Start full review": "开始完整回顾",
   "Review steps": "回顾步骤",
+  "Share review": "分享回顾",
+  "Review · ${date}": "回顾 · ${date}",
+  "Since last full review: ${days} days (${range})":
+    "上次完整回顾以来 ${days} 天（${range}）",
+  "Tasks handled in this review": "本次处理的任务",
+  "Tasks handled in this review: ${count}": "本次处理的任务：${count}",
+  "Completions since last full review": "上次完整回顾以来完成",
+  "Completions since last full review: ${count}":
+    "上次完整回顾以来完成：${count}",
+  "Completed tasks": "已完成的任务",
   "${number}. ${name} ${status}": "${number}. ${name}${status}",
   "(opened)": "（已看过）",
   "(not opened)": "（未看过）",

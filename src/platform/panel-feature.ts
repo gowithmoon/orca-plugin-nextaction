@@ -38,6 +38,7 @@ import { createReadProjectGantt } from "../application/usecases/read-project-gan
 import { createReadProjectList } from "../application/usecases/read-project-list";
 import { createReadProjectShare } from "../application/usecases/read-project-share";
 import { createReadReview } from "../application/usecases/read-review";
+import { createReadReviewShare } from "../application/usecases/read-review-share";
 import { createReadStats } from "../application/usecases/read-stats";
 import { createReadStatsShare } from "../application/usecases/read-stats-share";
 import { createReadTaskMap } from "../application/usecases/read-task-map";
@@ -442,6 +443,8 @@ export function createPanelFeature(deps: {
   views.register(
     createReviewView({
       readReview,
+      readReviewShare: createReadReviewShare(readReview),
+      share: deps.share,
       // The AI summary (#205), with Orca's AI chat behind the AiChat port
       // (ADR 0026); read over the same range as look back.
       writeAiSummary: createWriteAiSummary({

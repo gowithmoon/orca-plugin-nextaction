@@ -22,10 +22,8 @@ export function shareJournalParts(
     if (emptyMessage) parts.push({ kind: "paragraph", text: emptyMessage });
     return parts;
   }
-  const { shareNote, paragraphs, sections, emptyMessage } = shareTextContent(
-    snapshot,
-    t,
-  );
+  const { shareNote, paragraphs, sections, emptyMessage, closingParagraphs } =
+    shareTextContent(snapshot, t);
   const parts: JournalSharePart[] = [];
   if (shareNote) parts.push({ kind: "paragraph", text: shareNote });
   for (const text of paragraphs ?? []) parts.push({ kind: "paragraph", text });
@@ -43,5 +41,7 @@ export function shareJournalParts(
     });
   }
   if (emptyMessage) parts.push({ kind: "paragraph", text: emptyMessage });
+  for (const text of closingParagraphs ?? [])
+    parts.push({ kind: "paragraph", text });
   return parts;
 }

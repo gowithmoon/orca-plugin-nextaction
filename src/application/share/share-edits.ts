@@ -104,6 +104,13 @@ export function applyShareEdits(
       ),
     };
   }
+  if (snapshot.kind === "review") {
+    return {
+      ...snapshot,
+      ...editSections(snapshot.sections, edits.hiddenTaskIds),
+      ...content,
+    };
+  }
   const edited = editSections(snapshot.sections, edits.hiddenTaskIds);
   return { ...snapshot, ...edited, ...content };
 }

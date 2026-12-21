@@ -140,6 +140,7 @@ export interface DatedReviewItem extends ReviewItem {
 export interface LookBackStepRead extends ReviewStepRead {
   /** Where look back starts: the last full review, or 7 days ago. */
   readonly since: Date;
+  readonly sinceDay: CalendarDate;
   /**
    * Every completion and skip since the start, one each, the latest first.
    * A history that cannot be read lists none. Each with the project its
@@ -193,6 +194,8 @@ export type ProjectsStepRead =
   | { readonly kind: "paused" };
 
 export interface ReadReviewResult {
+  readonly generatedAt: Date;
+  readonly today: CalendarDate;
   /** Each step's list, by step. */
   readonly steps: {
     /** The tasks in the inbox (GLOSSARY: 收集箱), in the order they were captured. */
@@ -277,7 +280,7 @@ export function createReadReview(
       readTodaysTaskGraph(deps),
       deps.lastFullReview.read(),
     ]);
-    const { snapshot, graph, today, boundary } = read;
+    const { snapshot, graph, today, boundary, now } = read;
     const { tasks } = snapshot;
     const keep = options.keep;
     /** The project `task` belongs to, for its card. */
@@ -363,6 +366,7 @@ export function createReadReview(
       .sort(byCapture);
     const inboxTotal = inbox.filter((task) => task.status === "inbox").length;
     const since = lookBackStart(lastFullReviewAt, today, boundary);
+    const sinceDay = logicalDay(since, boundary);
     const looked = lookBack(
       tasks.map((item) => ({
         task: item.task,
@@ -436,6 +440,8 @@ export function createReadReview(
     const countProjects = (has: (node: ProjectNode) => boolean) =>
       projectsStep.nodes.filter(has).length;
     return {
+      generatedAt: now,
+      today,
       steps: {
         inbox: {
           items: inbox.map((task) => ({
@@ -450,6 +456,7 @@ export function createReadReview(
         someday: byScore("someday", (entry) => entry.task.status === "someday"),
         lookBack: {
           since,
+          sinceDay,
           entries: looked.entries.map((entry) => ({
             ...entry,
             project: projectOf(entry.task),
@@ -488,7 +495,7 @@ export function createReadReview(
       },
       lastFullReview: lastFullReviewAt && {
         at: lastFullReviewAt,
-        daysAgo: daysBetween(logicalDay(lastFullReviewAt, boundary), today),
+        daysAgo: daysBetween(sinceDay, today),
       },
     };
   };

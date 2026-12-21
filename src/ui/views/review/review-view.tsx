@@ -29,6 +29,7 @@ import {
   type ReviewKeep,
   type ReviewStepKey,
 } from "../../../application/usecases/read-review";
+import type { ReadReviewShare } from "../../../application/usecases/read-review-share";
 import type { WriteAiSummary } from "../../../application/usecases/write-ai-summary";
 import type { WriteSummaryToJournal } from "../../../application/usecases/write-summary-to-journal";
 import type { ProjectId } from "../../../domain/project/project";
@@ -67,6 +68,8 @@ import {
 import { usePanel } from "../../panel/panel-context";
 import type { PanelView } from "../../panel/panel-views";
 import type { ProjectMenuItems } from "../../project-menu/menu-items";
+import { ShareButton } from "../../share/share-button";
+import type { ShareDeps } from "../../share/share-deps";
 import type { TaskMenuItems } from "../../task-menu/menu-items";
 import type { OpenReviewPopup } from "../../task-panel/review-popup";
 import {
@@ -97,8 +100,12 @@ import {
   type ReviewStepList,
 } from "./review-steps";
 
+import { createOpenReviewShare } from "./share-review-window";
+
 export interface ReviewViewDeps {
   readReview: ReadReview;
+  readReviewShare: ReadReviewShare;
+  share: ShareDeps;
   /** The summary's "Complete review": records the moment (#101). */
   completeFullReview: CompleteFullReview;
   /** A card's "Mark reviewed" (GLOSSARY: 标记已回顾). */
@@ -643,8 +650,8 @@ function SummaryPage(props: {
   deps: ReviewViewDeps;
   opened: readonly FullReviewStepId[];
   onOpen: (step: FullReviewStepId) => void;
+  openShare: ReturnType<typeof createOpenReviewShare>;
 }) {
-  const { Button } = orca.components;
   const handled = React.useSyncExternalStore(
     props.deps.page.handled.subscribe,
     props.deps.page.handled.current,
@@ -655,6 +662,45 @@ function SummaryPage(props: {
     notify: props.deps.taskActions.notify,
   });
   const state = useViewQuery(props.query);
+  const header = (
+    <ViewHeader
+      title={t("Summary")}
+      actions={
+        <>
+          <CaptureButton onClick={() => props.deps.openQuickCapture()} />
+          <ShareButton
+            disabled={state.kind !== "loaded"}
+            onClick={() =>
+              props.openShare(props.deps.page.handled.current(), aiSummary.text)
+            }
+          />
+        </>
+      }
+    />
+  );
+  return (
+    <>
+      {header}
+      <SummaryContent
+        {...props}
+        state={state}
+        handled={handled}
+        aiSummary={aiSummary}
+      />
+    </>
+  );
+}
+
+function SummaryContent(props: {
+  query: ViewQuery<ReadReviewResult>;
+  opened: readonly FullReviewStepId[];
+  onOpen: (step: FullReviewStepId) => void;
+  state: ReturnType<ViewQuery<ReadReviewResult>["current"]>;
+  handled: ReturnType<ReviewPageStore["handled"]["current"]>;
+  aiSummary: ReturnType<typeof useAiSummary>;
+}) {
+  const { Button } = orca.components;
+  const { state, handled, aiSummary } = props;
   if (state.kind === "loading") return <TaskListPlaceholder />;
   if (state.kind === "paused") return <PausedNotice />;
   if (state.kind === "failed") {
@@ -915,6 +961,7 @@ function FullReviewPage(props: {
   onLeave: () => void;
   /** The summary's "Complete review". */
   onComplete: () => void;
+  openShare: ReturnType<typeof createOpenReviewShare>;
 }) {
   const { query, deps, page, onOpen } = props;
   const { Button } = orca.components;
@@ -958,10 +1005,12 @@ function FullReviewPage(props: {
           />
         )}
       </nav>
-      <div className="nextaction-review-title">
-        <ViewHeader title={step.label()} count={total} countInEveryTier />
-        <CaptureButton onClick={() => deps.openQuickCapture()} />
-      </div>
+      {page.step !== "summary" && (
+        <div className="nextaction-review-title">
+          <ViewHeader title={step.label()} count={total} countInEveryTier />
+          <CaptureButton onClick={() => deps.openQuickCapture()} />
+        </div>
+      )}
       {page.step === "lookBack" && (
         <LookBackHistory query={query} deps={deps} />
       )}
@@ -980,6 +1029,7 @@ function FullReviewPage(props: {
         <SummaryPage
           query={query}
           deps={deps}
+          openShare={props.openShare}
           opened={page.opened}
           onOpen={onOpen}
         />
@@ -994,6 +1044,7 @@ function FullReviewPage(props: {
  * opening starts from what the notes hold then.
  */
 export function createReviewView(deps: ReviewViewDeps): PanelView {
+  const openShare = createOpenReviewShare(deps);
   /**
    * The tasks listed in the step shown, each with the day it was listed
    * under for the tasks due for review: every one stays in its place,
@@ -1166,6 +1217,7 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
         onOpen={open}
         onLeave={deps.page.clear}
         onComplete={complete}
+        openShare={openShare}
       />
     );
   }
