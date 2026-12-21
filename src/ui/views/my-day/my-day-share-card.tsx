@@ -15,6 +15,7 @@ import {
 export function MyDayShareCard(props: {
   snapshot: EditedShareSnapshot<"my-day">;
   theme: ShareCardTheme;
+  watermark: boolean;
   cardRef: React.Ref<HTMLElement>;
   onHide: (id: TaskId) => void;
 }) {
@@ -31,6 +32,7 @@ export function MyDayShareCard(props: {
       note={snapshot.note}
       generatedAt={snapshot.generatedAt}
       theme={theme}
+      watermark={props.watermark}
       cardRef={cardRef}
     >
       {snapshot.card.sections.length === 0 && (

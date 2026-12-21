@@ -19,7 +19,6 @@ import { filterChoosesAny } from "../../../domain/task/task-filter";
 import type { ChangeSignalSource } from "../../../shared/change-signal";
 import { t } from "../../../shared/l10n/l10n";
 import { TaskListPlaceholder } from "../../components/loading-placeholder";
-import type { MemoryStore } from "../../components/memory-store";
 import { TaskCard } from "../../components/task-card";
 import { ViewHeader } from "../../components/view-header";
 import {
@@ -39,11 +38,10 @@ import {
   useViewQuery,
   type ViewQuery,
 } from "../../hooks/use-view-query";
-import type { ShareJournalActions } from "../../hooks/use-write-share-to-journal";
 import { usePanel } from "../../panel/panel-context";
 import type { PanelView } from "../../panel/panel-views";
 import { ShareButton } from "../../share/share-button";
-import type { ShareCardTheme } from "../../share/share-card";
+import type { ShareDeps } from "../../share/share-deps";
 import type { TaskMenuItems } from "../../task-menu/menu-items";
 import { NextActionFilterButton } from "./next-action-filter-button";
 import type { NextActionFilterStore } from "./next-action-filter-store";
@@ -52,9 +50,7 @@ import { ShareNextActionsWindow } from "./share-next-actions-window";
 export interface NextActionViewDeps {
   readNextActions: ReadNextActions;
   readNextActionsShare: ReadNextActionsShare;
-  shareCardTheme: MemoryStore<ShareCardTheme>;
-  shareJournal: ShareJournalActions;
-  openShareWindow: (node: React.ReactNode) => void;
+  share: ShareDeps;
   /** A card dropped on a block in a note panel links the task there (#127). */
   linkTaskInNote: LinkTaskInNote;
   /** The current logical day, for dates and overdue. */
@@ -249,14 +245,12 @@ export function createNextActionView(deps: NextActionViewDeps): PanelView {
               />
               <ShareButton
                 onClick={() =>
-                  deps.openShareWindow(
+                  deps.share.openShareWindow(
                     <ShareNextActionsWindow
                       filter={filter}
                       readNextActionsShare={deps.readNextActionsShare}
-                      shareCardTheme={deps.shareCardTheme}
-                      shareJournal={deps.shareJournal}
-                      notify={deps.taskActions.notify}
-                      onClose={() => deps.openShareWindow(null)}
+                      share={deps.share}
+                      onClose={() => deps.share.openShareWindow(null)}
                     />,
                   )
                 }

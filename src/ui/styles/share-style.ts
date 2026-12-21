@@ -3,12 +3,32 @@ export const shareCss = `
   --nextaction-window-width: 640px;
 }
 
+.nextaction-share-toolbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--orca-spacing-sm);
+  margin: var(--orca-spacing-md) var(--orca-spacing-lg) 0;
+}
+
+.nextaction-share-watermark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--orca-spacing-sm);
+  margin-left: auto;
+  color: var(--orca-color-text-2);
+  font-size: var(--orca-fontsize-sm);
+}
+
 .nextaction-share-format {
   display: flex;
   flex: none;
   align-self: flex-start;
   gap: var(--orca-spacing-xs);
-  margin: var(--orca-spacing-md) var(--orca-spacing-lg) 0;
+  min-width: 0;
+  margin: 0;
   padding: var(--orca-spacing-xs);
   border: 1px solid var(--orca-color-border);
   border-radius: var(--orca-radius-md);

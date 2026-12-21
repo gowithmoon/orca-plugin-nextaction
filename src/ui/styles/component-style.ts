@@ -726,14 +726,26 @@ ${propertyChipDeclarations}
   list-style: none;
 }
 
-/* The project details' "‹ Projects" button (#156). */
+/* The project details' back and share buttons (#156, #293). */
+.nextaction-project-details-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--orca-spacing-xs);
+  min-width: 0;
+  margin-bottom: var(--orca-spacing-sm);
+}
+
+.nextaction-project-details-header > :last-child {
+  flex: none;
+}
+
 .nextaction-project-back {
   display: inline-flex;
   align-items: center;
   gap: 1px;
-  align-self: flex-start;
+  min-width: 0;
   height: 24px;
-  margin-bottom: var(--orca-spacing-sm);
   padding: 0 var(--orca-spacing-sm) 0 2px;
   border: none;
   border-radius: var(--orca-radius-sm);
@@ -747,6 +759,17 @@ ${propertyChipDeclarations}
 .nextaction-project-back:hover {
   background-color: var(--orca-color-bg-2);
   color: var(--orca-color-text-1);
+}
+
+.nextaction-project-back > i {
+  flex: none;
+}
+
+.nextaction-project-back > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /*

@@ -12,6 +12,7 @@ import type {
   ReadStats,
   ReadStatsResult,
 } from "../../../application/usecases/read-stats";
+import type { ReadStatsShare } from "../../../application/usecases/read-stats-share";
 import { pagedAnchor, statsPaging } from "../../../domain/stats/stats-paging";
 import { statsPeriod } from "../../../domain/stats/stats-period";
 import type { StatsSelection } from "../../../domain/stats/stats-selection";
@@ -29,9 +30,10 @@ import {
 } from "../../hooks/use-view-query";
 import type { PanelView } from "../../panel/panel-views";
 import { ShareButton } from "../../share/share-button";
+import type { ShareDeps } from "../../share/share-deps";
 import { CompletionChart } from "./completion-chart";
 import { CompletionDistribution } from "./completion-distribution";
-import { type ShareStatsDeps, ShareStatsWindow } from "./share-stats-window";
+import { ShareStatsWindow } from "./share-stats-window";
 import { StatsNow, type StatsNowDeps } from "./stats-now";
 import { StatsPeriodBar } from "./stats-period-bar";
 import {
@@ -56,8 +58,8 @@ import {
 
 export interface StatsViewDeps extends StatsNowDeps, StatsSelectionListDeps {
   readStats: ReadStats;
-  share: ShareStatsDeps;
-  openShareWindow: (node: React.ReactNode) => void;
+  readStatsShare: ReadStatsShare;
+  share: ShareDeps;
   /** The current logical day, for the dates shown and today's cell. */
   today: () => CalendarDate;
   /** Tasks may have changed: the stats are read again. */
@@ -275,12 +277,12 @@ export function createStatsView(deps: StatsViewDeps): PanelView {
             disabled={!period}
             onClick={() => {
               if (!period) return;
-              deps.openShareWindow(
+              deps.share.openShareWindow(
                 <ShareStatsWindow
-                  {...deps.share}
+                  readStatsShare={deps.readStatsShare}
+                  share={deps.share}
                   period={{ scale: period.scale, anchor: period.first }}
-                  notify={deps.taskActions.notify}
-                  onClose={() => deps.openShareWindow(null)}
+                  onClose={() => deps.share.openShareWindow(null)}
                 />,
               );
             }}

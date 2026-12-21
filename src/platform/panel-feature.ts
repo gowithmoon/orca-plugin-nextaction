@@ -56,6 +56,7 @@ import type { CalendarDate, TaskId } from "../domain/task/task";
 import { createPluginDataLastFullReview } from "../infra/orca/last-full-review-store";
 import { orcaNoteCursorSource } from "../infra/orca/note-cursor-source";
 import { createOrcaAiChat } from "../infra/orca/orca-ai-chat";
+import { createShareWatermarkStore } from "../infra/orca/share-watermark-store";
 import { systemClock } from "../infra/system-clock";
 import type { ChangeSignal, ChangeSignalSource } from "../shared/change-signal";
 import { t } from "../shared/l10n/l10n";
@@ -72,6 +73,7 @@ import { createPanelViews, type PanelViews } from "../ui/panel/panel-views";
 import type { ProjectMenuItems } from "../ui/project-menu/menu-items";
 import type { ShareCardTheme } from "../ui/share/share-card";
 import { shareCardCss } from "../ui/share/share-card-style";
+import type { ShareDeps } from "../ui/share/share-deps";
 import { cardDragCss } from "../ui/styles/card-drag-style";
 import { componentCss } from "../ui/styles/component-style";
 import { dragToPanCss } from "../ui/styles/drag-to-pan-style";
@@ -109,7 +111,6 @@ import { createProjectGanttStores } from "../ui/views/projects/project-gantt-sto
 import { createProjectGroupsStore } from "../ui/views/projects/project-groups-store";
 import { createProjectLayoutStore } from "../ui/views/projects/project-layout-store";
 import { createProjectsView } from "../ui/views/projects/projects-view";
-import { createOpenProjectShare } from "../ui/views/projects/share-project-window";
 import { createReviewPageStore } from "../ui/views/review/review-page-store";
 import { createReviewView } from "../ui/views/review/review-view";
 import { createStatsScaleStore } from "../ui/views/stats/stats-scale-store";
@@ -195,7 +196,6 @@ export function createPanelFeature(deps: {
 }): {
   feature: FeatureModule;
   views: PanelViews;
-  openProjectShare: (projectId: ProjectId) => void;
   /**
    * "Show in task map" (#221): the task shown on the task map, the plugin
    * panel opened first when closed (from the active panel). Rejects when
@@ -265,6 +265,7 @@ export function createPanelFeature(deps: {
   const shareCardTheme = createMemoryStore<ShareCardTheme>(
     orca.state.themeMode,
   );
+  const shareWatermark = createMemoryStore(true);
   const shareJournalDeps = {
     repository,
     clock: systemClock,
@@ -274,19 +275,13 @@ export function createPanelFeature(deps: {
     writeShareToJournal: createWriteShareToJournal(shareJournalDeps),
     writeShareImageToJournal: createWriteShareImageToJournal(shareJournalDeps),
   };
-  const openShareWindow = (node: React.ReactNode) => renderShareWindow(node);
-  const openProjectShare = createOpenProjectShare({
-    readProjectShare: createReadProjectShare({
-      repository,
-      clock: systemClock,
-      dayBoundary: deps.dayBoundary,
-      startPreviewDays: deps.startPreviewDays,
-    }),
+  const share: ShareDeps = {
     shareCardTheme,
+    shareWatermark,
     shareJournal,
     notify: deps.taskActions.notify,
-    render: openShareWindow,
-  });
+    openShareWindow: (node) => renderShareWindow(node),
+  };
   const linkTaskInNote = createLinkTaskInNote({ repository });
   const readNextActions = createReadNextActions({
     repository,
@@ -305,9 +300,7 @@ export function createPanelFeature(deps: {
       menuItems: deps.menuItems,
       readCandidates,
       filter: nextActionFilter,
-      shareCardTheme,
-      shareJournal,
-      openShareWindow,
+      share,
     }),
   );
   const readMyDay = createReadMyDay({
@@ -318,9 +311,7 @@ export function createPanelFeature(deps: {
     createMyDayView({
       readMyDay,
       readMyDayShare: createReadMyDayShare(readMyDay, systemClock),
-      shareCardTheme,
-      shareJournal,
-      openShareWindow,
+      share,
       readMyDayCandidates: createReadMyDayCandidates(myDayDeps),
       addToMyDay: createAddToMyDay(myDayDeps),
       linkTaskInNote,
@@ -396,6 +387,13 @@ export function createPanelFeature(deps: {
       taskActions: deps.taskActions,
       projectMenuItems: deps.projectMenuItems,
       openProjectPanel: deps.openProjectPanel,
+      readProjectShare: createReadProjectShare({
+        repository,
+        clock: systemClock,
+        dayBoundary: deps.dayBoundary,
+        startPreviewDays: deps.startPreviewDays,
+      }),
+      share,
       groups: projectGroups,
       readAllTasks,
       openProject,
@@ -527,15 +525,8 @@ export function createPanelFeature(deps: {
   views.register(
     createStatsView({
       readStats,
-      share: {
-        readStatsShare: createReadStatsShare(
-          readStats,
-          () => orca.state.locale,
-        ),
-        shareCardTheme,
-        shareJournal,
-      },
-      openShareWindow,
+      readStatsShare: createReadStatsShare(readStats, () => orca.state.locale),
+      share,
       today: deps.today,
       changes,
       scale: statsScale,
@@ -566,6 +557,27 @@ export function createPanelFeature(deps: {
     loadedPluginName = pluginName;
     registry.add(`${pluginName}.lastFullReviewName`, () => {
       loadedPluginName = undefined;
+    });
+    const watermarkData = createShareWatermarkStore(pluginName);
+    shareWatermark.set(true);
+    let watermarkReleased = false;
+    let watermarkChanged = false;
+    let restoringWatermark = false;
+    const unsubscribeWatermark = shareWatermark.subscribe(() => {
+      if (watermarkReleased || context.releasing() || restoringWatermark)
+        return;
+      watermarkChanged = true;
+      void watermarkData.write(shareWatermark.current()).catch((error) => {
+        console.warn(
+          `[${pluginName}] could not save the share watermark`,
+          error,
+        );
+      });
+    });
+    registry.add(`${pluginName}.shareWatermark`, async () => {
+      watermarkReleased = true;
+      unsubscribeWatermark();
+      await watermarkData.settled();
     });
     // Identifiers share one namespace across kinds: the style sheet must not
     // be named like the panel type.
@@ -663,6 +675,24 @@ export function createPanelFeature(deps: {
       "panelButton",
       createPanelButton(placement.toggle, pluginName),
     );
+    void watermarkData
+      .read()
+      .then((enabled) => {
+        if (watermarkReleased || context.releasing() || watermarkChanged)
+          return;
+        restoringWatermark = true;
+        try {
+          shareWatermark.set(enabled);
+        } finally {
+          restoringWatermark = false;
+        }
+      })
+      .catch((error) => {
+        console.warn(
+          `[${pluginName}] could not restore the share watermark`,
+          error,
+        );
+      });
   };
   const showInTaskMap = async (taskId: TaskId) => {
     const open = showPanel;
@@ -671,5 +701,5 @@ export function createPanelFeature(deps: {
     viewRequest.set("task-map");
     open();
   };
-  return { feature, views, showInTaskMap, openProjectShare };
+  return { feature, views, showInTaskMap };
 }

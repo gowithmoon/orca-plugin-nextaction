@@ -179,6 +179,7 @@ export const shareCardCss = `
 
 .nextaction-share-card .nextaction-share-card-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
@@ -198,6 +199,15 @@ export const shareCardCss = `
   width: 14px;
   height: 14px;
   flex: none;
+}
+
+.nextaction-share-card .nextaction-share-card-orca {
+  padding-left: 10px;
+  border-left: 1px solid var(--card-line);
+}
+
+.nextaction-share-card .nextaction-share-card-generated {
+  margin-left: auto;
 }
 
 .nextaction-share-card .nextaction-share-stats-totals {

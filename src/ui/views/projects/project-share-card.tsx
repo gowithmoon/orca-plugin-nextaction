@@ -22,6 +22,7 @@ import {
 export function ProjectShareCard(props: {
   snapshot: EditedShareSnapshot<"project">;
   theme: ShareCardTheme;
+  watermark: boolean;
   cardRef: React.Ref<HTMLElement>;
   onHide: (id: TaskId) => void;
 }) {
@@ -38,6 +39,7 @@ export function ProjectShareCard(props: {
       note={snapshot.note}
       generatedAt={snapshot.generatedAt}
       theme={theme}
+      watermark={props.watermark}
       cardRef={cardRef}
     >
       {(goal || total > 0) && (

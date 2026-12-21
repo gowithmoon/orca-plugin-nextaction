@@ -32,6 +32,7 @@ import type {
   ProjectListRead,
   ReadProjectList,
 } from "../../../application/usecases/read-project-list";
+import type { ReadProjectShare } from "../../../application/usecases/read-project-share";
 import type { ShiftLater } from "../../../application/usecases/shift-later";
 import type { ProjectId } from "../../../domain/project/project";
 import type { CalendarDate, TaskId } from "../../../domain/task/task";
@@ -69,6 +70,7 @@ import { useWriteTaskDates } from "../../hooks/use-write-task-dates";
 import { usePanel, useWithoutSidePane } from "../../panel/panel-context";
 import type { PanelView } from "../../panel/panel-views";
 import type { ProjectMenuItems } from "../../project-menu/menu-items";
+import type { ShareDeps } from "../../share/share-deps";
 import type { TaskMenuItems } from "../../task-menu/menu-items";
 import {
   AllTasksFilterButton,
@@ -93,7 +95,7 @@ import type {
   BoardGroupingStore,
   ProjectBoardStores,
 } from "./project-board-stores";
-import { BackToProjects, ProjectAttributes } from "./project-details";
+import { ProjectAttributes, ProjectDetailsHeader } from "./project-details";
 import {
   GanttCollapseAllButton,
   GanttScaleSwitch,
@@ -109,6 +111,7 @@ import {
   type ProjectLayoutStore,
   projectLayoutLabel,
 } from "./project-layout-store";
+import { createOpenProjectShare } from "./share-project-window";
 
 export interface ProjectsViewDeps {
   readProjectList: ReadProjectList;
@@ -124,6 +127,8 @@ export interface ProjectsViewDeps {
   projectMenuItems: () => ProjectMenuItems | undefined;
   /** The project details' attribute area opens the project panel (#234). */
   openProjectPanel: (projectId: ProjectId) => void;
+  readProjectShare: ReadProjectShare;
+  share: ShareDeps;
   /** The collapsed groups, kept in the plugin instance's memory. */
   groups: ProjectGroupsStore;
   /** The project open, `null` for the list; in the plugin instance's memory. */
@@ -768,6 +773,7 @@ function DetailsTree(props: {
  * goes, so every opening starts from what the notes hold then.
  */
 export function createProjectsView(deps: ProjectsViewDeps): PanelView {
+  const openProjectShare = createOpenProjectShare(deps);
   const query = createViewQuery(() => deps.readProjectList(), deps.changes);
   const stores = deps.details;
   /**
@@ -898,7 +904,10 @@ export function createProjectsView(deps: ProjectsViewDeps): PanelView {
     const today = deps.today();
     return (
       <div className="nextaction-project-details" data-layout={layout}>
-        <BackToProjects onBack={() => deps.openProject.set(null)} />
+        <ProjectDetailsHeader
+          onBack={() => deps.openProject.set(null)}
+          onShare={() => openProjectShare(open)}
+        />
         {layout === "gantt" ? (
           <DetailsContent
             key="gantt"

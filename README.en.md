@@ -40,7 +40,7 @@ Each morning, pick the tasks you want to do today from your task lists and add t
 
 A recurring task can have a standing schedule: on each day it is to be done, it sits in My Day at the same times, without being picked again.
 
-Share My Day, the current stats period, next actions under the current filter, or project progress. Hide items, change the title, or add a note, then copy a share card or text. You can also write either format to today's journal.
+Share My Day, the current stats period, next actions under the current filter, or project progress. Hide items, change the title, or add a note, then copy a share card or text. You can also write either format to today's journal. Share cards include NextAction's check icon and name alongside an Orca Note text mark. Turn off the watermark to hide both brands while keeping the generation time; your choice is remembered per note library.
 
 The Stats view can also share the week, month, or year you're viewing as a card or text.
 
@@ -59,7 +59,7 @@ Tag a block with the project tag to make it a project. The project list groups p
 
 The project panel edits a project's status, goal, dates, importance and urgency, and the custom properties you add to the project tag. Switch a project to sequential and the project root tasks under its block move forward one at a time, in note order; the switch is also on the project's box in the task map.
 
-Choose Share from a project's action menu to copy its progress as a share card or text, or write either format to today's journal.
+Open a project in the plugin panel and click the Share button at the top of its details to copy its progress as a share card or text, or write either format to today's journal.
 
 ### Review
 
