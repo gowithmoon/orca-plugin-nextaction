@@ -1,4 +1,5 @@
 import * as React from "react";
+import { NotATaskError } from "../../application/ports/task-repository";
 import {
   applyShareEdits,
   type EditedShareSnapshot,
@@ -55,11 +56,15 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
     share.shareWatermark.subscribe,
     share.shareWatermark.current,
   );
+  const includeCustomProperties = React.useSyncExternalStore(
+    share.shareCustomProperties.subscribe,
+    share.shareCustomProperties.current,
+  );
   const cardRef = React.useRef<HTMLElement>(null);
   const [format, setFormat] = React.useState<ShareFormat>("image");
   const [snapshot, setSnapshot] = React.useState<Snapshot>();
   const [title, setTitle] = React.useState("");
-  const [note, setNote] = React.useState("");
+  const [shareNote, setShareNote] = React.useState("");
   const [hidden, setHidden] = React.useState<ReadonlySet<TaskId>>(
     () => new Set(),
   );
@@ -70,8 +75,9 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   const closed = React.useRef(false);
   const titleId = React.useId();
   const titleInputId = React.useId();
-  const noteInputId = React.useId();
+  const shareNoteInputId = React.useId();
   const watermarkLabelId = React.useId();
+  const customPropertiesLabelId = React.useId();
 
   React.useEffect(() => {
     let mounted = true;
@@ -84,10 +90,12 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
         }
       },
       (error: unknown) => {
-        if (mounted)
-          setFailure(
-            t("Failed to load: ${reason}", { reason: describeError(error) }),
-          );
+        if (!mounted) return;
+        const reason =
+          error instanceof NotATaskError
+            ? t("Block ${id} is not a task.", { id: String(error.id) })
+            : describeError(error);
+        setFailure(t("Failed to load: ${reason}", { reason }));
       },
     );
     return () => {
@@ -98,8 +106,13 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   const edited = React.useMemo(
     () =>
       snapshot &&
-      applyShareEdits(snapshot, { hiddenTaskIds: hidden, title, note }),
-    [snapshot, hidden, title, note],
+      applyShareEdits(snapshot, {
+        hiddenTaskIds: hidden,
+        title,
+        shareNote,
+        includeCustomProperties,
+      }),
+    [snapshot, hidden, title, shareNote, includeCustomProperties],
   );
   const clearFeedback = () => {
     setNotice("");
@@ -210,6 +223,9 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
     });
   };
 
+  const showCustomProperties =
+    snapshot?.kind === "task" && snapshot.customProperties.length > 0;
+
   return (
     <PluginWindow
       label={props.windowTitle}
@@ -233,19 +249,40 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
             setFormat(value);
           }}
         />
-        {format === "image" && (
-          <div className="nextaction-share-watermark">
-            <span id={watermarkLabelId}>{t("Watermark")}</span>
-            <Switch
-              role="switch"
-              aria-labelledby={watermarkLabelId}
-              aria-checked={watermark}
-              on={watermark}
-              onChange={(enabled) => {
-                clearFeedback();
-                share.shareWatermark.set(enabled);
-              }}
-            />
+        {(format === "image" || showCustomProperties) && (
+          <div className="nextaction-share-options">
+            {format === "image" && (
+              <div className="nextaction-share-option">
+                <span id={watermarkLabelId}>{t("Watermark")}</span>
+                <Switch
+                  role="switch"
+                  aria-labelledby={watermarkLabelId}
+                  aria-checked={watermark}
+                  on={watermark}
+                  onChange={(enabled) => {
+                    clearFeedback();
+                    share.shareWatermark.set(enabled);
+                  }}
+                />
+              </div>
+            )}
+            {showCustomProperties && (
+              <div className="nextaction-share-option">
+                <span id={customPropertiesLabelId}>
+                  {t("Custom properties")}
+                </span>
+                <Switch
+                  role="switch"
+                  aria-labelledby={customPropertiesLabelId}
+                  aria-checked={includeCustomProperties}
+                  on={includeCustomProperties}
+                  onChange={(enabled) => {
+                    clearFeedback();
+                    share.shareCustomProperties.set(enabled);
+                  }}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -289,15 +326,15 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
                   }}
                 />
               </label>
-              <label htmlFor={noteInputId}>
+              <label htmlFor={shareNoteInputId}>
                 {t("Note (optional)")}
                 <CompositionInput
-                  id={noteInputId}
-                  value={note}
+                  id={shareNoteInputId}
+                  value={shareNote}
                   placeholder={t("Custom text under the title")}
                   onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
                     clearFeedback();
-                    setNote(event.target.value);
+                    setShareNote(event.target.value);
                   }}
                 />
               </label>

@@ -15,7 +15,8 @@ import {
 export interface ShareEdits {
   readonly hiddenTaskIds: ReadonlySet<TaskId>;
   readonly title: string;
-  readonly note: string;
+  readonly shareNote: string;
+  readonly includeCustomProperties: boolean;
 }
 
 type ShareKind = keyof ShareSnapshotsByKind;
@@ -23,7 +24,7 @@ type ShareKind = keyof ShareSnapshotsByKind;
 type EditedSharesByKind = {
   [Kind in ShareKind]: ShareSnapshotsByKind[Kind] & {
     readonly title: string;
-    readonly note: string;
+    readonly shareNote: string;
     readonly card: Kind extends "stats"
       ? StatsShareCardData
       : ShareCardItems<
@@ -63,10 +64,20 @@ export function applyShareEdits(
 ): EditedShareSnapshot {
   const content = {
     title: edits.title.trim() || snapshot.defaultTitle,
-    note: edits.note.trim(),
+    shareNote: edits.shareNote.trim(),
   };
   if (snapshot.kind === "stats") {
     return { ...snapshot, ...content, card: statsShareCardData(snapshot) };
+  }
+  if (snapshot.kind === "task") {
+    return {
+      ...snapshot,
+      customProperties: edits.includeCustomProperties
+        ? snapshot.customProperties
+        : [],
+      ...editSections(snapshot.sections, edits.hiddenTaskIds),
+      ...content,
+    };
   }
   if (snapshot.kind === "project") {
     const sections = visibleSections(snapshot.sections, edits.hiddenTaskIds);

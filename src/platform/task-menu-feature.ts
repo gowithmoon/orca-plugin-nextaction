@@ -30,6 +30,7 @@ import {
 import { registerMyDayMenuItem } from "../ui/task-menu/my-day-menu-item";
 import { createNoteStatusMenu } from "../ui/task-menu/note-status-menu";
 import { statusIconAt } from "../ui/task-menu/orca-dom";
+import { registerShareMenuItem } from "../ui/task-menu/share-menu-item";
 import { registerSkipMenuItem } from "../ui/task-menu/skip-menu-item";
 import { registerSplitMenuItem } from "../ui/task-menu/split-menu-item";
 import { registerStandingScheduleMenuItem } from "../ui/task-menu/standing-schedule-menu-item";
@@ -56,6 +57,7 @@ export function createTaskMenuFeature(deps: {
   dayBoundary: DayBoundarySetting;
   /** "Open task panel" (#40): opens the popup; from Orca's menus, always. */
   openTaskPanel: (taskId: TaskId) => void;
+  openTaskShare: (taskId: TaskId) => void;
   /** "Create subtask" (#190): opens the capture window for the task. */
   openCreateSubtask: (parent: Task) => void;
   /** "Split into subtasks" (#202): opens the AI's draft window for the task. */
@@ -114,6 +116,7 @@ export function createTaskMenuFeature(deps: {
       showInTaskMap: deps.showInTaskMap,
       pluginName,
     });
+    registerShareMenuItem(items, deps.openTaskShare);
 
     const menuDeps = {
       items,

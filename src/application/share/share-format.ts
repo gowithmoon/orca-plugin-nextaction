@@ -1,4 +1,5 @@
 import type { CalendarDate } from "../../domain/task/task";
+import { type TimeOfDay, timeOfDayOf } from "../../domain/time/time-of-day";
 import { t } from "../../shared/l10n/l10n";
 
 export function shareName(name: string, translate: typeof t = t): string {
@@ -17,5 +18,9 @@ export function shareDate(
 }
 
 export function shareClock(at: Date): string {
-  return `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}`;
+  return shareTimeOfDay(timeOfDayOf(at));
+}
+
+export function shareTimeOfDay({ hours, minutes }: TimeOfDay): string {
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }

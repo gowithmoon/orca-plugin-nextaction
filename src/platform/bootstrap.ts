@@ -22,6 +22,7 @@ import {
   type SettingsDefinition,
   settingsDefinition,
 } from "./settings";
+import { createShareFeature } from "./share-feature";
 import { createSplitSubtasksFeature } from "./split-subtasks-feature";
 import { createLoadStartPreviewDays } from "./start-preview-days";
 import { createStatusIconFeature } from "./status-icon-feature";
@@ -148,6 +149,13 @@ export function createNextActionPlugin(): Plugin {
   );
   const { repository } = taskTag;
   const taskActions = createTaskActionsFeature(repository, day.dayBoundary);
+  const sharing = createShareFeature({
+    repository,
+    clock: systemClock,
+    dayBoundary: day.dayBoundary,
+    startPreviewDays: preview.startPreviewDays,
+    notify: taskActions.taskActions.notify,
+  });
   const taskPanel = createTaskPanelFeature({
     repository,
     changes: taskChanges.changes,
@@ -156,6 +164,7 @@ export function createNextActionPlugin(): Plugin {
     startPreviewDays: preview.startPreviewDays,
     reminderDefaultTime: reminderTime.reminderDefaultTime,
     taskActions: taskActions.taskActions,
+    openTaskShare: sharing.openTaskShare,
   });
   const aiInstructions = createLoadAiInstructions();
   // One reader shared by every AI feature (#203), so a block that is missing
@@ -190,6 +199,7 @@ export function createNextActionPlugin(): Plugin {
     openTaskPanel: (taskId) => {
       taskPanel.open(taskId);
     },
+    openTaskShare: sharing.openTaskShare,
     openCreateSubtask: taskTag.openCreateSubtask,
     openSplitSubtasks: splitSubtasks.open,
     // The panel feature is made below; called only once loaded.
@@ -219,6 +229,7 @@ export function createNextActionPlugin(): Plugin {
     dayBoundaryChanges: day.changes,
     startPreviewDays: preview.startPreviewDays,
     taskActions: taskActions.taskActions,
+    share: sharing.share,
     menuItems: taskMenu.items,
     projectMenuItems: projectMenu.items,
     openProjectPanel: projectPanel.open,
@@ -249,6 +260,7 @@ export function createNextActionPlugin(): Plugin {
       // Before quick capture (in the task tag feature) and the task panel,
       // which both wear these styles.
       createPopupStyleFeature(),
+      sharing.feature,
       taskTag.feature,
       // Before the menus and the plugin panel that open it, so its root is
       // released after them.

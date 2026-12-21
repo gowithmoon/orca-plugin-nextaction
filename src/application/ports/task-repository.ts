@@ -106,6 +106,13 @@ export class NotAProjectError extends Error {
   }
 }
 
+export class NotATaskError extends Error {
+  override name = "NotATaskError";
+  constructor(readonly id: TaskId) {
+    super(`block ${id} is not a task`);
+  }
+}
+
 /**
  * Orca writes only through a panel with an editor (a journal or block panel,
  * or the plugin panel), and none is open. Nothing was written; `ui` asks the

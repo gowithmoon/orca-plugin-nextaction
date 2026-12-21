@@ -14,20 +14,27 @@ export function shareJournalParts(
       t,
     );
     const parts: JournalSharePart[] = [];
-    if (snapshot.note) parts.push({ kind: "paragraph", text: snapshot.note });
+    if (snapshot.shareNote)
+      parts.push({ kind: "paragraph", text: snapshot.shareNote });
     parts.push({ kind: "paragraph", text: summary });
     for (const section of sections)
       parts.push({ kind: "plain-section", ...section });
     if (emptyMessage) parts.push({ kind: "paragraph", text: emptyMessage });
     return parts;
   }
-  const { note, paragraphs, sections, emptyMessage } = shareTextContent(
+  const { shareNote, paragraphs, sections, emptyMessage } = shareTextContent(
     snapshot,
     t,
   );
   const parts: JournalSharePart[] = [];
-  if (note) parts.push({ kind: "paragraph", text: note });
+  if (shareNote) parts.push({ kind: "paragraph", text: shareNote });
   for (const text of paragraphs ?? []) parts.push({ kind: "paragraph", text });
+  if (snapshot.kind === "task") {
+    parts.push({
+      kind: "task-section",
+      items: [{ taskId: snapshot.taskId, prefix: "", suffix: "" }],
+    });
+  }
   for (const { heading, items } of sections) {
     parts.push({
       kind: "task-section",

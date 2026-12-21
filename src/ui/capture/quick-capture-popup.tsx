@@ -35,12 +35,8 @@ import {
 } from "../../domain/task/task";
 import type { SelectOption } from "../../orca.d.ts";
 import { t } from "../../shared/l10n/l10n";
-import {
-  effortName,
-  importanceName,
-  shownText,
-  urgencyName,
-} from "../components/format";
+import { effortName } from "../../shared/l10n/rating-name";
+import { importanceName, shownText, urgencyName } from "../components/format";
 import {
   PluginWindow,
   WindowFooter,
@@ -436,7 +432,7 @@ function QuickCapturePopup(props: {
               <RatingField
                 labelId={id("effort")}
                 value={draft.effort}
-                name={effortName}
+                name={(level) => effortName(level, t)}
                 onChange={set("effort")}
               />
             </Field>

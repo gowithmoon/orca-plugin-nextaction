@@ -7,6 +7,7 @@ import type { ShareCardTheme } from "./share-card";
 export interface ShareDeps {
   shareCardTheme: MemoryStore<ShareCardTheme>;
   shareWatermark: MemoryStore<boolean>;
+  shareCustomProperties: MemoryStore<boolean>;
   shareJournal: ShareJournalActions;
   notify: Notify;
   openShareWindow: (node: React.ReactNode) => void;

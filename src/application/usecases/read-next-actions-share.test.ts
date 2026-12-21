@@ -36,7 +36,8 @@ function edit(snapshot: NextActionsShareSnapshot, hidden: number[] = []) {
   return applyShareEdits(snapshot, {
     hiddenTaskIds: new Set(hidden),
     title: "",
-    note: "",
+    shareNote: "",
+    includeCustomProperties: false,
   });
 }
 
@@ -259,7 +260,7 @@ describe("share next actions", () => {
     );
   });
 
-  it("writes the edited preview with the note first, task references, and plain text details", async () => {
+  it("writes the edited preview with the share note first, task references, and plain text details", async () => {
     localize("zh-CN");
     const { repository, clock, read } = setup();
     repository.addProject({ id: 10, text: "改版", status: "active" });
@@ -277,7 +278,8 @@ describe("share next actions", () => {
     const edits = {
       hiddenTaskIds: new Set([1]),
       title: " 站会 ",
-      note: " 给团队。 ",
+      shareNote: " 给团队。 ",
+      includeCustomProperties: false,
     };
     const edited = applyShareEdits(snapshot, edits);
 

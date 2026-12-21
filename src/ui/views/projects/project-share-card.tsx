@@ -36,7 +36,7 @@ export function ProjectShareCard(props: {
       date={snapshot.date}
       title={snapshot.title}
       titleBadge={projectShareStatus(snapshot.status, t)}
-      note={snapshot.note}
+      shareNote={snapshot.shareNote}
       generatedAt={snapshot.generatedAt}
       theme={theme}
       watermark={props.watermark}

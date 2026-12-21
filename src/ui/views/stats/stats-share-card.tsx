@@ -122,7 +122,7 @@ export function StatsShareCard({
     <ShareCard
       dateLabel={snapshot.periodLine}
       title={snapshot.title}
-      note={snapshot.note}
+      shareNote={snapshot.shareNote}
       generatedAt={snapshot.generatedAt}
       theme={theme}
       watermark={watermark}

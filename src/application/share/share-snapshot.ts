@@ -1,10 +1,17 @@
 import type { ProjectProgress } from "../../domain/project/progress";
 import type { ProjectStatus } from "../../domain/project/project";
+import type { RecurrenceRule } from "../../domain/recurrence/recurrence";
 import type { Distributions } from "../../domain/stats/distributions";
 import type { NowCounts } from "../../domain/stats/now-counts";
 import type { StatsPeriod } from "../../domain/stats/stats-period";
+import type { CustomPropertyValue } from "../../domain/task/custom-property";
 import type { MyDaySchedule } from "../../domain/task/my-day";
-import type { CalendarDate, TaskId, TaskStatus } from "../../domain/task/task";
+import type {
+  CalendarDate,
+  Task,
+  TaskId,
+  TaskStatus,
+} from "../../domain/task/task";
 
 export type ShareMark =
   | "inbox"
@@ -111,10 +118,49 @@ export interface ProjectShareSnapshot
   readonly taskCounts: ProjectShareTaskCounts;
 }
 
+export interface TaskShareCustomProperty {
+  readonly name: string;
+  readonly value:
+    | Exclude<CustomPropertyValue, { kind: "blockRefs" }>
+    | { readonly kind: "blockRefs"; readonly value: readonly string[] };
+}
+
+export interface TaskShareSnapshot
+  extends ShareSnapshotBase<ShareItem<TaskStatus>>,
+    Pick<
+      Task,
+      "importance" | "urgency" | "effort" | "contexts" | "tags" | "note"
+    > {
+  readonly kind: "task";
+  readonly taskId: TaskId;
+  readonly date: CalendarDate;
+  readonly status: TaskStatus;
+  readonly customProperties: readonly TaskShareCustomProperty[];
+  readonly projectName: string | null;
+  readonly parentTaskName: string | null;
+  readonly timing:
+    | { readonly kind: "completed"; readonly day: CalendarDate }
+    | {
+        readonly kind: "due";
+        readonly day: CalendarDate;
+        readonly overdue: boolean;
+      }
+    | null;
+  readonly recurrence: {
+    readonly rule: RecurrenceRule;
+    readonly completions?: {
+      readonly count: number;
+      readonly latestDay: CalendarDate;
+    };
+  } | null;
+  readonly subtaskCounts: { readonly done: number; readonly total: number };
+}
+
 export type ShareSnapshotsByKind = {
   stats: StatsShareSnapshot;
   "my-day": MyDayShareSnapshot;
   project: ProjectShareSnapshot;
+  task: TaskShareSnapshot;
   "next-actions": NextActionsShareSnapshot;
 };
 

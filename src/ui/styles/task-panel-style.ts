@@ -48,6 +48,7 @@ export const taskPanelCss = `
 
 .nextaction-task-panel-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   gap: var(--orca-spacing-sm);
   flex: 0 0 auto;
@@ -57,14 +58,22 @@ export const taskPanelCss = `
 
 /* The header's text and icons, one size up: the task is what the panel is about. */
 .nextaction-task-panel-header > .nextaction-status-icon {
+  flex: none;
   /* One text line high, so the icon sits on the first line. */
   height: calc(var(--orca-fontsize-lg) * var(--orca-lineheight-md));
   align-items: center;
   font-size: var(--orca-fontsize-lg);
 }
 
+.nextaction-task-panel-header-actions {
+  display: flex;
+  flex: none;
+  gap: var(--orca-spacing-sm);
+  margin-inline-start: auto;
+}
+
 .nextaction-task-panel-title {
-  flex: 1 1 auto;
+  flex: 1 1 7rem;
   min-width: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;

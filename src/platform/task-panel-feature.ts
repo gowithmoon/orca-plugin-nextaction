@@ -72,6 +72,7 @@ export function createTaskPanelFeature(deps: {
   reminderDefaultTime: ReminderDefaultTimeSetting;
   /** The plugin panel's status change, "open in notes" and notices (#39). */
   taskActions: TaskActionsDeps;
+  openTaskShare: TaskPanelFormDeps["openTaskShare"];
 }): {
   feature: FeatureModule;
   open: OpenTaskPanelPopup;
@@ -188,6 +189,7 @@ export function createTaskPanelFeature(deps: {
     openReviewPopup,
     openReminderPopup,
     openCompletionHistoryPopup,
+    openTaskShare: deps.openTaskShare,
     now: () => systemClock.now(),
     markReviewed,
     canMarkReviewed,

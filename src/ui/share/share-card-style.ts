@@ -9,6 +9,12 @@ export const shareCardCss = `
   --card-accent: #3557e8;
   --card-accent-soft: #e8edfd;
   --card-overdue: #b62b2b;
+  --card-status-inbox: #687488;
+  --card-status-todo: #596479;
+  --card-status-doing: #3557e8;
+  --card-status-waiting: #986013;
+  --card-status-someday: #754fc7;
+  --card-status-done: #2443c7;
   box-sizing: border-box;
   width: ${shareCardWidth}px;
   margin: 0;
@@ -32,12 +38,192 @@ export const shareCardCss = `
   --card-accent: #8297ff;
   --card-accent-soft: #262d4a;
   --card-overdue: #ff9b9b;
+  --card-status-inbox: #8a93a6;
+  --card-status-todo: #a0a7b6;
+  --card-status-doing: #8297ff;
+  --card-status-waiting: #f0b35a;
+  --card-status-someday: #b39cff;
+  --card-status-done: #9cb7ff;
 }
 
 .nextaction-share-card .nextaction-share-card-date {
   color: var(--card-muted);
   font-size: 13px;
   letter-spacing: 0.02em;
+}
+
+.nextaction-share-card .nextaction-share-card-date-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.nextaction-share-card .nextaction-share-card-task-status svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.nextaction-share-card .nextaction-share-card-task-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-details > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-details svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--card-muted);
+}
+
+.nextaction-share-card .nextaction-share-card-task-recurrence {
+  color: var(--card-muted);
+}
+
+.nextaction-share-card .nextaction-share-card-task-recurrence b {
+  color: var(--card-text);
+  font-weight: 600;
+}
+
+.nextaction-share-card .nextaction-share-card-task-details [data-overdue],
+.nextaction-share-card .nextaction-share-card-task-details [data-overdue] svg {
+  color: var(--card-overdue);
+}
+
+.nextaction-share-card .nextaction-share-card-task-ratings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  color: var(--card-muted);
+  font-size: 12px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-level b {
+  color: var(--card-text);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.nextaction-share-card .nextaction-share-card-task-meter {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  flex: 0 1 81px;
+  gap: 3px;
+  height: 6px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-meter > span {
+  border-radius: 3px;
+  background: var(--card-line);
+}
+
+.nextaction-share-card .nextaction-share-card-task-meter > [data-filled] {
+  background: var(--card-accent);
+}
+
+.nextaction-share-card .nextaction-share-card-task-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-chips > span {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 1px 10px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--card-line);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.nextaction-share-card .nextaction-share-card-task-chips > [data-tag] {
+  box-shadow: none;
+  background: var(--card-accent-soft);
+  color: var(--card-accent);
+}
+
+.nextaction-share-card .nextaction-share-card-task-note {
+  margin: 0;
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid;
+  font-family: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, Georgia, serif;
+  white-space: pre-wrap;
+}
+
+.nextaction-share-card .nextaction-share-card-task-note > span {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--card-muted);
+  font: 600 11px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.nextaction-share-card .nextaction-share-card-task-custom-properties {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.nextaction-share-card .nextaction-share-card-task-custom-properties > dt {
+  max-width: 150px;
+  color: var(--card-muted);
+}
+
+.nextaction-share-card .nextaction-share-card-task-custom-properties > dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.nextaction-share-card .nextaction-share-card-task-subtasks-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 6px;
+  color: var(--card-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.nextaction-share-card .nextaction-share-card-task-subtasks-track {
+  height: 6px;
+  margin: 0 0 6px;
+  border-radius: 6px;
+  background: var(--card-accent-soft);
+}
+
+.nextaction-share-card .nextaction-share-card-task-subtasks-track > div {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--card-accent);
 }
 
 .nextaction-share-card .nextaction-share-card-title {
@@ -47,7 +233,25 @@ export const shareCardCss = `
   font-weight: 700;
 }
 
-.nextaction-share-card .nextaction-share-card-note {
+.nextaction-share-card .nextaction-share-card-title[data-accented] {
+  margin-top: 12px;
+  font-size: 30px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.nextaction-share-card .nextaction-share-card-title-accent {
+  width: 44px;
+  height: 4px;
+  margin-top: 14px;
+  border-radius: 2px;
+}
+
+.nextaction-share-card .nextaction-share-card-title-accent + .nextaction-share-card-share-note {
+  margin-top: 12px;
+}
+
+.nextaction-share-card .nextaction-share-card-share-note {
   margin: 4px 0 0;
   color: var(--card-muted);
   font-size: 14px;

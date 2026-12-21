@@ -11,9 +11,10 @@ import type {
 } from "../../domain/task/task";
 import { defaultRating, ratings, taskStatuses } from "../../domain/task/task";
 import { t } from "../../shared/l10n/l10n";
+import { ruleText } from "../../shared/l10n/recurrence-text";
 import { formatDate } from "../components/format";
 import { DatePicker } from "../components/popup-controls";
-import { recurrenceText } from "../components/recurrence-text";
+import { readFailureText } from "../components/read-failure";
 import { statusLabel } from "../components/status-label";
 import { statusIcons } from "../task-menu/status-icons";
 
@@ -339,6 +340,20 @@ export function NoteField(props: {
       )}
     </div>
   );
+}
+
+/** What the task panel's row shows for a task's rule as read. */
+function recurrenceText(recurrence: RecurrenceRead): string {
+  switch (recurrence.kind) {
+    case "none":
+      return t("Does not repeat");
+    case "rule":
+      return ruleText(recurrence.rule, t);
+    case "unreadable":
+      return t("Cannot be read (${reason})", {
+        reason: readFailureText(recurrence.reason),
+      });
+  }
 }
 
 /**

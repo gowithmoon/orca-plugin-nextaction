@@ -18,7 +18,12 @@ const items: ProjectShareItem[] = [
   { taskId: 31, name: "Private", mark: "done" },
 ];
 
-const edit = { title: "", note: "", hiddenTaskIds: new Set<number>() };
+const edit = {
+  title: "",
+  shareNote: "",
+  hiddenTaskIds: new Set<number>(),
+  includeCustomProperties: false,
+};
 
 function snapshot(
   tasks: readonly ProjectShareItem[],
@@ -50,7 +55,8 @@ describe("project share outputs", () => {
     const original = snapshot(items, "发布新版");
     const share = applyShareEdits(original, {
       title: "  每周同步  ",
-      note: "  给团队  ",
+      shareNote: "  给团队  ",
+      includeCustomProperties: false,
       hiddenTaskIds: new Set([10, 31]),
     });
 

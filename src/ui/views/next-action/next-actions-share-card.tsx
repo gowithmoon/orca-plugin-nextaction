@@ -27,7 +27,7 @@ export function NextActionsShareCard(props: {
     <ShareCard
       date={snapshot.date}
       title={snapshot.title}
-      note={snapshot.note}
+      shareNote={snapshot.shareNote}
       generatedAt={snapshot.generatedAt}
       theme={theme}
       watermark={props.watermark}

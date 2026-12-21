@@ -1,5 +1,8 @@
 import type { TaskId } from "../../domain/task/task";
+import { formatContext } from "../../shared/l10n/format-context";
 import type { t as translate } from "../../shared/l10n/l10n";
+import { effortName, ratingName } from "../../shared/l10n/rating-name";
+import { taskStatusLabel } from "../../shared/l10n/task-status-label";
 import type { JournalShareItem } from "../ports/task-repository";
 import { nextActionsShareTextContent } from "./next-actions-share-text";
 import {
@@ -10,6 +13,11 @@ import type { EditedShareSnapshot } from "./share-edits";
 import { shareClock, shareDate, shareName } from "./share-format";
 import type { MyDayShareItem } from "./share-snapshot";
 import { statsShareTextContent } from "./stats-share-text";
+import {
+  taskShareDetails,
+  taskSharePropertyText,
+  taskShareSubtaskProgress,
+} from "./task-share-details";
 
 type Translate = typeof translate;
 
@@ -20,7 +28,7 @@ export interface ShareTextLine {
 }
 
 interface ShareTextContent {
-  readonly note: string;
+  readonly shareNote: string;
   readonly paragraphs?: readonly string[];
   readonly sections: readonly {
     readonly heading?: string;
@@ -49,13 +57,77 @@ function shareTextItem(item: MyDayShareItem, t: Translate) {
 }
 
 export function shareTextContent(
-  snapshot: EditedShareSnapshot<"my-day" | "project" | "next-actions">,
+  snapshot: EditedShareSnapshot<"my-day" | "project" | "next-actions" | "task">,
   t: Translate,
 ): ShareTextContent {
   if (snapshot.kind === "next-actions")
     return nextActionsShareTextContent(snapshot, t);
   if (snapshot.kind === "project") {
     return projectShareTextContent(snapshot, t);
+  }
+  if (snapshot.kind === "task") {
+    const { date, location, rule, completionSummary } = taskShareDetails(
+      snapshot,
+      t,
+    );
+    const status = taskStatusLabel(snapshot.status, t);
+    const paragraphs = [
+      t("Status: ${status}", { status: date ? `${status} · ${date}` : status }),
+    ];
+    if (location) paragraphs.push(t("Location: ${location}", { location }));
+    if (rule) {
+      paragraphs.push(
+        t("Repeat: ${rule}", {
+          rule: completionSummary ? `${rule} · ${completionSummary}` : rule,
+        }),
+      );
+    }
+    const { importance, urgency, effort, contexts, tags, note } = snapshot;
+    paragraphs.push(
+      [
+        t("Importance: ${level}", { level: ratingName(importance, t) }),
+        t("Urgency: ${level}", { level: ratingName(urgency, t) }),
+        t("Effort: ${level}", { level: effortName(effort, t) }),
+      ].join(" · "),
+    );
+    if (contexts.length) {
+      paragraphs.push(
+        t("Context: ${contexts}", {
+          contexts: contexts.map(formatContext).join(t(", ")),
+        }),
+      );
+    }
+    if (tags.length) {
+      paragraphs.push(
+        t("Tags: ${tags}", { tags: tags.map((tag) => `#${tag}`).join(" ") }),
+      );
+    }
+    if (note?.trim()) paragraphs.push(t("Note: ${note}", { note }));
+    for (const property of snapshot.customProperties) {
+      paragraphs.push(
+        t("${name}: ${value}", {
+          name: property.name,
+          value: taskSharePropertyText(property, t),
+        }),
+      );
+    }
+    const sections = snapshot.sections.map(({ items }) => ({
+      heading: t("Subtasks ${progress}", {
+        progress: taskShareSubtaskProgress(snapshot.subtaskCounts, t),
+      }),
+      items: items.map(({ taskId, name, mark }) => ({
+        name: shareName(name, t),
+        reference: {
+          taskId,
+          prefix: mark === "done" ? "[x] " : "[ ] ",
+          suffix:
+            mark === "done" || mark === "todo"
+              ? ""
+              : t(" (${status})", { status: taskStatusLabel(mark, t) }),
+        },
+      })),
+    }));
+    return { shareNote: snapshot.shareNote, paragraphs, sections };
   }
   const sections = snapshot.sections
     .filter((section) => section.items.length > 0)
@@ -64,7 +136,7 @@ export function shareTextContent(
       items: items.map((item) => shareTextItem(item, t)),
     }));
   return {
-    note: snapshot.note,
+    shareNote: snapshot.shareNote,
     sections,
     emptyMessage: sections.length
       ? undefined
@@ -90,7 +162,8 @@ export function shareTextLines(
         kind: "paragraph",
       },
     ];
-    if (snapshot.note) lines.push({ text: snapshot.note, kind: "paragraph" });
+    if (snapshot.shareNote)
+      lines.push({ text: snapshot.shareNote, kind: "paragraph" });
     lines.push({ text: summary, kind: "paragraph" });
     for (const { heading, items } of sections) {
       lines.push({ text: "" }, { text: heading, kind: "paragraph" });
@@ -109,15 +182,17 @@ export function shareTextLines(
       text:
         snapshot.kind === "project"
           ? projectShareHeading(snapshot, t)
-          : `${snapshot.title} · ${shareDate(snapshot.date, t)}`,
+          : snapshot.kind === "task"
+            ? snapshot.title
+            : `${snapshot.title} · ${shareDate(snapshot.date, t)}`,
       kind: "paragraph",
     },
   ];
-  const { note, paragraphs, sections, emptyMessage } = shareTextContent(
+  const { shareNote, paragraphs, sections, emptyMessage } = shareTextContent(
     snapshot,
     t,
   );
-  if (note) lines.push({ text: note, kind: "paragraph" });
+  if (shareNote) lines.push({ text: shareNote, kind: "paragraph" });
   for (const text of paragraphs ?? []) lines.push({ text, kind: "paragraph" });
   for (const { heading, items } of sections) {
     lines.push({ text: "" });

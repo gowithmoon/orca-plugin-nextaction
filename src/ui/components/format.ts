@@ -102,10 +102,7 @@ export function formatStandingSchedule(schedule: StandingSchedule): string {
   });
 }
 
-/** A context always reads with `@` (GLOSSARY: 上下文); a label never gets one. */
-export function formatContext(context: string): string {
-  return context.startsWith("@") ? context : `@${context}`;
-}
+export { formatContext } from "../../shared/l10n/format-context";
 
 /** A tag as Orca shows one (GLOSSARY: 标签, #224): `#` and its name. */
 export function formatTag(tag: string): string {
@@ -120,24 +117,4 @@ export function importanceName(level: Rating): string {
 /** The name of an urgency level (GLOSSARY: 紧急度): the importance's names. */
 export function urgencyName(level: Rating): string {
   return importanceName(level);
-}
-
-/** The name of an effort level (GLOSSARY: 工作量). */
-export function effortName(level: Rating): string {
-  switch (level) {
-    case 1:
-      return t("Tiny");
-    case 2:
-      return t("Very small");
-    case 3:
-      return t("Small");
-    case 4:
-      return t("Medium");
-    case 5:
-      return t("Large");
-    case 6:
-      return t("Very large");
-    case 7:
-      return t("Huge");
-  }
 }

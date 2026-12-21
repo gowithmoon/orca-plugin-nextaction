@@ -26,7 +26,8 @@ const myDay = {
 const edits = {
   hiddenTaskIds: new Set([10]),
   title: " Stand-up ",
-  note: " For the team ",
+  shareNote: " For the team ",
+  includeCustomProperties: false,
 };
 
 const png = new Uint8Array([137, 80, 78, 71]).buffer;
@@ -46,7 +47,7 @@ it("writes the edited share image to the click's calendar day even before the da
   const share = applyShareEdits(myDay, edits);
 
   await write(share, async () => {
-    expect(share.note).toBe("For the team");
+    expect(share.shareNote).toBe("For the team");
     expect(
       share.card.sections.flatMap(({ items }) => items.map(({ name }) => name)),
     ).toEqual(["Review"]);
@@ -95,6 +96,30 @@ const snapshots: { snapshot: ShareSnapshot; dateLabel: string }[] = [
       sections: [],
       filterDescription: "",
       total: 0,
+    },
+    dateLabel: "10/18",
+  },
+  {
+    snapshot: {
+      kind: "task",
+      projectName: null,
+      parentTaskName: null,
+      timing: null,
+      recurrence: null,
+      importance: 4,
+      urgency: 4,
+      effort: 4,
+      contexts: [],
+      tags: [],
+      note: null,
+      customProperties: [],
+      taskId: 20,
+      defaultTitle: "Review",
+      date: myDay.date,
+      generatedAt: myDay.generatedAt,
+      subtaskCounts: { done: 0, total: 0 },
+      sections: [],
+      status: "done",
     },
     dateLabel: "10/18",
   },
