@@ -49,6 +49,7 @@ import {
   ViewNotice,
 } from "../../components/view-notice";
 import { CardDragArea, useCardDrag } from "../../drag/card-drag";
+import { useAiSummary } from "../../hooks/use-ai-summary";
 import { useCompleteFullReview } from "../../hooks/use-complete-full-review";
 import { useLinkTaskInNote } from "../../hooks/use-link-task-in-note";
 import { useMarkProjectReviewed } from "../../hooks/use-mark-project-reviewed";
@@ -648,6 +649,11 @@ function SummaryPage(props: {
     props.deps.page.handled.subscribe,
     props.deps.page.handled.current,
   );
+  const aiSummary = useAiSummary({
+    writeAiSummary: props.deps.writeAiSummary,
+    writeSummaryToJournal: props.deps.writeSummaryToJournal,
+    notify: props.deps.taskActions.notify,
+  });
   const state = useViewQuery(props.query);
   if (state.kind === "loading") return <TaskListPlaceholder />;
   if (state.kind === "paused") return <PausedNotice />;
@@ -741,11 +747,7 @@ function SummaryPage(props: {
           </ul>
         </div>
       )}
-      <AiSummarySection
-        writeAiSummary={props.deps.writeAiSummary}
-        writeSummaryToJournal={props.deps.writeSummaryToJournal}
-        notify={props.deps.taskActions.notify}
-      />
+      <AiSummarySection summary={aiSummary} />
     </div>
   );
 }

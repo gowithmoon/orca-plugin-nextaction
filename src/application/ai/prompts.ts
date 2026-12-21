@@ -96,8 +96,12 @@ export interface SummaryTask {
   readonly project: string | null;
 }
 
-/** The material of the AI summary (#201 AI 小结), from the read review. */
+/** The material of the AI summary, from this review and its lists. */
 export interface SummaryMaterial {
+  readonly handled: readonly {
+    readonly countText: string;
+    readonly names: readonly string[];
+  }[];
   /** Where look back starts, as the user's local date and time. */
   readonly since: string;
   /** Each completion, with the logical day it was on. */
@@ -187,7 +191,8 @@ export function summaryMessages(
 
 Writing rules:
 - Speak only from the lists. Do not judge the user, do not lecture, and do not write empty words of encouragement.
-- First part: a line reading just "${partNames.period}", then 2 to 4 items as a "- " list, each one sentence summing up, by project, what was done and what was skipped.
+- First part: a line reading just "${partNames.period}", then 2 to 4 items as a "- " list, each one sentence summing up, by project, what was done and what was skipped, or describing what the user handled during this review.
+- The "This review" list gives the tasks the user handled and the projects they marked reviewed during this review. When it has entries, include an item about what the user handled, using the given names and counts. If "This review" is empty, omit this subject. A task can appear in multiple steps. Do not infer which specific action was taken.
 - Second part: a line reading just "${partNames.notable}", then at most 5 items as a "- " list, each naming a specific task or project and stating a fact, e.g. "three planned tasks are still not done".
 - Write the part names exactly as given here, without translating them, each on a line of its own; every other line is a "- " item.
 - Write the two part names as plain lines, not as Markdown headings: no line starts with #.
@@ -195,6 +200,7 @@ Writing rules:
 - The whole text stays within 300 characters.
 
 <lists>
+This review:${listed(material.handled.map(({ countText, names }) => `${countText}: ${JSON.stringify(names)}`))}
 Done:${listed(material.done.map(onDay))}
 Skipped:${listed(material.skipped.map(onDay))}
 Added to My Day but still not done:${listed(material.plannedNotDone.map(plain))}

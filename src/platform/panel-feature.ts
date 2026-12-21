@@ -2,6 +2,7 @@ import type { ReadPromptContext } from "../application/ai/prompt-context";
 import type { DayBoundarySetting } from "../application/ports/day-boundary-setting";
 import type { StartPreviewDaysSetting } from "../application/ports/start-preview-days-setting";
 import type { TaskRepository } from "../application/ports/task-repository";
+import { reviewHandledStepText } from "../application/review-handled-text";
 import { createAddToMyDay } from "../application/usecases/add-to-my-day";
 import { createCompleteFullReview } from "../application/usecases/complete-full-review";
 import { createDropTask } from "../application/usecases/drop-task";
@@ -445,6 +446,8 @@ export function createPanelFeature(deps: {
       // (ADR 0026); read over the same range as look back.
       writeAiSummary: createWriteAiSummary({
         readReview,
+        readHandled: reviewPage.handled.current,
+        handledStepText: (step, count) => reviewHandledStepText(step, count, t),
         chat: createOrcaAiChat(),
         dayBoundary: deps.dayBoundary,
         promptContext: deps.promptContext,

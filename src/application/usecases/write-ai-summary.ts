@@ -1,7 +1,11 @@
 // Use case: write the AI summary (GLOSSARY: AI 小结, #205): the AI writes a
-// summary of look back and the review's lists, given piece by piece as it
-// comes. Nothing is written to the notes here (ADR 0026).
+// summary of what the user handled in this review, look back, and the
+// review's current lists, streamed as it comes (ADR 0026).
 
+import type {
+  ReviewHandledStepId,
+  ReviewHandledSummary,
+} from "../../domain/review/handled-in-review";
 import { logicalDay } from "../../domain/time/logical-day";
 import type { ReadPromptContext } from "../ai/prompt-context";
 import {
@@ -35,10 +39,11 @@ function localMoment(at: Date): string {
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())} ${pad(at.getHours())}:${pad(at.getMinutes())}`;
 }
 
-/** The summary's material, from the read review (#201 AI 小结). */
+/** The summary's material, from the read review and the current session. */
 function summaryMaterial(
   read: ReadReviewResult,
   boundary: Parameters<typeof logicalDay>[1],
+  handled: SummaryMaterial["handled"],
 ): SummaryMaterial {
   const { lookBack } = read.steps;
   const entries = [...lookBack.entries]
@@ -51,6 +56,7 @@ function summaryMaterial(
     }));
   const strip = ({ kind: _kind, ...task }: (typeof entries)[number]) => task;
   return {
+    handled,
     since: localMoment(lookBack.since),
     done: entries.filter((entry) => entry.kind === "completion").map(strip),
     skipped: entries.filter((entry) => entry.kind === "skip").map(strip),
@@ -87,6 +93,8 @@ function summaryMaterial(
 
 export function createWriteAiSummary(deps: {
   readReview: ReadReview;
+  readHandled: () => ReviewHandledSummary;
+  handledStepText: (step: ReviewHandledStepId, count: number) => string;
   chat: AiChat;
   /** For the logical days the completions and skips were on. */
   dayBoundary: DayBoundarySetting;
@@ -97,12 +105,20 @@ export function createWriteAiSummary(deps: {
 }): WriteAiSummary {
   return async function* (signal) {
     const boundary = deps.dayBoundary.current();
+    const handled = deps.readHandled().steps.map(({ step, count, names }) => ({
+      countText: deps.handledStepText(step, count),
+      names,
+    }));
     const [read, context] = await Promise.all([
       deps.readReview(),
       deps.promptContext(),
     ]);
     yield* deps.chat.stream(
-      summaryMessages(summaryMaterial(read, boundary), context, deps.partNames),
+      summaryMessages(
+        summaryMaterial(read, boundary, handled),
+        context,
+        deps.partNames,
+      ),
       signal,
     );
   };
