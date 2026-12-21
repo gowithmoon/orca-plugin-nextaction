@@ -210,7 +210,6 @@ export function createNextActionPlugin(): Plugin {
     projectTagBlockId: taskTag.projectTagBlockId,
     dayBoundary: day.dayBoundary,
     openProjectPanel: projectPanel.open,
-    openProjectShare: (projectId) => panel.openProjectShare(projectId),
   });
   const panel = createPanelFeature({
     repository,

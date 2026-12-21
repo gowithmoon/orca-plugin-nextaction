@@ -59,7 +59,7 @@ Tag a block with the project tag to make it a project. The project list groups p
 
 The project panel edits a project's status, goal, dates, importance and urgency, and the custom properties you add to the project tag. Switch a project to sequential and the project root tasks under its block move forward one at a time, in note order; the switch is also on the project's box in the task map.
 
-Choose Share from a project's action menu to copy its progress as a share card or text, or write either format to today's journal.
+Open a project in the plugin panel and click the Share button at the top of its details to copy its progress as a share card or text, or write either format to today's journal.
 
 ### Review
 

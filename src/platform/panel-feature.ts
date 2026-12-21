@@ -396,6 +396,7 @@ export function createPanelFeature(deps: {
       taskActions: deps.taskActions,
       projectMenuItems: deps.projectMenuItems,
       openProjectPanel: deps.openProjectPanel,
+      openProjectShare,
       groups: projectGroups,
       readAllTasks,
       openProject,

@@ -23,6 +23,7 @@ import {
 import { ContextMenu } from "../../components/popup-controls";
 import type { ProjectMenuItems } from "../../project-menu/menu-items";
 import { ProjectMenu } from "../../project-menu/project-menu";
+import { ShareButton } from "../../share/share-button";
 import { ProjectStatusIcon, signalChips } from "../all-tasks/project-row";
 
 /** The "‹ Projects" button above the attribute area. */
@@ -37,6 +38,18 @@ export function BackToProjects(props: { onBack: () => void }) {
       <i className="ti ti-chevron-left" aria-hidden="true" />
       {t("Projects")}
     </button>
+  );
+}
+
+export function ProjectDetailsHeader(props: {
+  onBack: () => void;
+  onShare: () => void;
+}) {
+  return (
+    <div className="nextaction-project-details-header">
+      <BackToProjects onBack={props.onBack} />
+      <ShareButton onClick={props.onShare} />
+    </div>
   );
 }
 

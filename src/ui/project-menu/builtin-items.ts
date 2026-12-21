@@ -112,21 +112,6 @@ export function registerProjectPanelItem(
   });
 }
 
-export function registerShareProjectItem(
-  items: ProjectMenuItems,
-  openProjectShare: (projectId: ProjectId) => void,
-): void {
-  items.register({
-    id: "shareProject",
-    group: projectMenuGroups.projectPanel,
-    order: 1,
-    label: () => t("Share"),
-    async run(project) {
-      openProjectShare(project.id);
-    },
-  });
-}
-
 /**
  * "Drop project" (GLOSSARY: 放弃项目, #150): asks with Orca's `ConfirmBox`
  * when open tasks go with it, naming how many; drops it at once when none
