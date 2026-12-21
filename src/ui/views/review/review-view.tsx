@@ -676,7 +676,11 @@ function SummaryPage(props: {
         <>
           <CaptureButton onClick={() => props.deps.openQuickCapture()} />
           <ShareButton
-            disabled={state.kind !== "loaded"}
+            // Not while the AI summary is being written: the share would
+            // freeze half of it.
+            disabled={
+              state.kind !== "loaded" || aiSummary.phase.kind === "streaming"
+            }
             onClick={() =>
               props.openShare(props.deps.page.handled.current(), aiSummary.text)
             }

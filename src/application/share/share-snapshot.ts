@@ -1,7 +1,7 @@
 import type { ProjectProgress } from "../../domain/project/progress";
 import type { ProjectStatus } from "../../domain/project/project";
 import type { RecurrenceRule } from "../../domain/recurrence/recurrence";
-import type { FullReviewStepId } from "../../domain/review/review-steps";
+import type { ReviewHandledStepId } from "../../domain/review/handled-in-review";
 import type { Distributions } from "../../domain/stats/distributions";
 import type { NowCounts } from "../../domain/stats/now-counts";
 import type { StatsPeriod } from "../../domain/stats/stats-period";
@@ -165,7 +165,7 @@ export interface ReviewShareSnapshot
   readonly handledTasks: number;
   readonly completedTasks: number;
   readonly handledSteps: readonly {
-    readonly step: Exclude<FullReviewStepId, "summary">;
+    readonly step: ReviewHandledStepId;
     readonly count: number;
   }[];
   readonly aiSummary?: string;
