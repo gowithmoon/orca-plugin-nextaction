@@ -192,7 +192,13 @@ export const shareCardCss = `
 .nextaction-share-card .nextaction-share-card-brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+}
+
+.nextaction-share-card .nextaction-share-card-brand svg {
+  width: 14px;
+  height: 14px;
+  flex: none;
 }
 
 .nextaction-share-card .nextaction-share-card-orca {

@@ -45,7 +45,6 @@ import {
   LayoutSwitch,
 } from "../../components/layout-switch";
 import { TaskListPlaceholder } from "../../components/loading-placeholder";
-import type { MemoryStore } from "../../components/memory-store";
 import { Select } from "../../components/popup-controls";
 import { TaskCard } from "../../components/task-card";
 import { taskSearchFilter } from "../../components/task-search-filter";
@@ -67,11 +66,10 @@ import {
   useViewQuery,
   type ViewQuery,
 } from "../../hooks/use-view-query";
-import type { ShareJournalActions } from "../../hooks/use-write-share-to-journal";
 import { usePanel, useWithoutSidePane } from "../../panel/panel-context";
 import type { PanelView } from "../../panel/panel-views";
 import { ShareButton } from "../../share/share-button";
-import type { ShareCardTheme } from "../../share/share-card";
+import type { ShareDeps } from "../../share/share-deps";
 import type { TaskMenuItems } from "../../task-menu/menu-items";
 import {
   createMyDayDrag,
@@ -102,10 +100,7 @@ import { ScheduleButton, Timeline, type TimelineCardActions } from "./timeline";
 export interface MyDayViewDeps {
   readMyDay: ReadMyDay;
   readMyDayShare: ReadMyDayShare;
-  shareCardTheme: MemoryStore<ShareCardTheme>;
-  shareWatermark: MemoryStore<boolean>;
-  shareJournal: ShareJournalActions;
-  openShareWindow: (node: React.ReactNode) => void;
+  share: ShareDeps;
   readMyDayCandidates: ReadMyDayCandidates;
   addToMyDay: AddToMyDay;
   /** A card dropped on a block in a note panel links the task there (#127). */
@@ -612,14 +607,11 @@ export function createMyDayView(deps: MyDayViewDeps): PanelView {
           actions={
             <ShareButton
               onClick={() =>
-                deps.openShareWindow(
+                deps.share.openShareWindow(
                   <ShareMyDayWindow
                     readMyDayShare={deps.readMyDayShare}
-                    shareCardTheme={deps.shareCardTheme}
-                    shareWatermark={deps.shareWatermark}
-                    shareJournal={deps.shareJournal}
-                    notify={deps.taskActions.notify}
-                    onClose={() => deps.openShareWindow(null)}
+                    share={deps.share}
+                    onClose={() => deps.share.openShareWindow(null)}
                   />,
                 )
               }

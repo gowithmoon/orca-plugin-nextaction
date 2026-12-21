@@ -36,7 +36,7 @@ export function BackToProjects(props: { onBack: () => void }) {
       onClick={props.onBack}
     >
       <i className="ti ti-chevron-left" aria-hidden="true" />
-      {t("Projects")}
+      <span>{t("Projects")}</span>
     </button>
   );
 }
