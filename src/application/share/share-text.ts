@@ -14,6 +14,7 @@ import type { MyDayShareItem } from "./share-snapshot";
 import { statsShareTextContent } from "./stats-share-text";
 import {
   taskShareDetails,
+  taskSharePropertyText,
   taskShareSubtaskProgress,
 } from "./task-share-details";
 
@@ -99,6 +100,14 @@ export function shareTextContent(
       );
     }
     if (note?.trim()) paragraphs.push(t("Note: ${note}", { note }));
+    for (const property of snapshot.customProperties) {
+      paragraphs.push(
+        t("${name}: ${value}", {
+          name: property.name,
+          value: taskSharePropertyText(property, t),
+        }),
+      );
+    }
     const sections = snapshot.sections.map(({ items }) => ({
       heading: t("Subtasks ${progress}", {
         progress: taskShareSubtaskProgress(snapshot.subtaskCounts, t),

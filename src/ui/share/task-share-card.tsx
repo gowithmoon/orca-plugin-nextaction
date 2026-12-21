@@ -1,8 +1,9 @@
-import type * as React from "react";
+import * as React from "react";
 import type { EditedShareSnapshot } from "../../application/share/share-edits";
 import { shareName } from "../../application/share/share-format";
 import {
   taskShareDetails,
+  taskSharePropertyText,
   taskShareSubtaskProgress,
 } from "../../application/share/task-share-details";
 import {
@@ -296,6 +297,16 @@ export function TaskShareCard({
           <span>{t("Note")}</span>
           {note}
         </blockquote>
+      )}
+      {snapshot.customProperties.length > 0 && (
+        <dl className="nextaction-share-card-task-custom-properties">
+          {snapshot.customProperties.map((property) => (
+            <React.Fragment key={property.name}>
+              <dt>{property.name}</dt>
+              <dd>{taskSharePropertyText(property, t)}</dd>
+            </React.Fragment>
+          ))}
+        </dl>
       )}
       <SubtaskList snapshot={snapshot} onHide={onHide} />
     </ShareCard>

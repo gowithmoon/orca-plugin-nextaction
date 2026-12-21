@@ -111,6 +111,54 @@ describe("read task share", () => {
     expect(snapshot).not.toHaveProperty("score");
   });
 
+  it("shares filled custom properties in definition order with only live block references", async () => {
+    const { repository, readShare } = setup();
+    repository.setCustomPropertyDefinitions([
+      { name: "Owner", kind: "blockRefs", scope: null },
+      { name: "Estimate", kind: "number" },
+      { name: "Comment", kind: "text" },
+      { name: "Checked", kind: "boolean" },
+      { name: "Approved", kind: "boolean" },
+      { name: "Source", kind: "text" },
+      { name: "Related", kind: "blockRefs", scope: null },
+      { name: "Region", kind: "single", choices: [] },
+      { name: "Channels", kind: "multi", choices: [] },
+      { name: "Date", kind: "date" },
+      { name: "Moment", kind: "datetime" },
+      { name: "Time", kind: "time" },
+    ]);
+    repository.addBlock(26, { text: "Ada" });
+    repository.addBlock(27, { text: "Grace" });
+    repository.addTask({
+      id: 1,
+      customProperties: {
+        Estimate: { kind: "number", value: 0 },
+        Owner: { kind: "blockRefs", value: [27, 99, 26] },
+        Comment: { kind: "text", value: " \n " },
+        Checked: { kind: "boolean", value: false },
+        Approved: { kind: "boolean", value: true },
+        Related: { kind: "blockRefs", value: [99] },
+        Channels: { kind: "multi", value: [] },
+        Date: { kind: "date", value: today },
+        Moment: { kind: "datetime", value: now },
+        Time: { kind: "time", value: { hours: 0, minutes: 5 } },
+      },
+    });
+
+    expect((await readShare(1)).customProperties).toEqual([
+      { name: "Owner", value: { kind: "blockRefs", value: ["Grace", "Ada"] } },
+      { name: "Estimate", value: { kind: "number", value: 0 } },
+      { name: "Approved", value: { kind: "boolean", value: true } },
+      { name: "Date", value: { kind: "date", value: today } },
+      { name: "Moment", value: { kind: "datetime", value: now } },
+      {
+        name: "Time",
+        value: { kind: "time", value: { hours: 0, minutes: 5 } },
+      },
+    ]);
+    expect(repository.writeCount()).toBe(0);
+  });
+
   it("uses the last actual completion's logical day instead of the due date", async () => {
     const { repository, readShare } = setup();
     repository.addTask(

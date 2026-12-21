@@ -158,6 +158,8 @@ const zhCN: Record<string, string> = {
   "Context: ${contexts}": "上下文：${contexts}",
   "Tags: ${tags}": "标签：${tags}",
   "Note: ${note}": "备注：${note}",
+  "${name}: ${value}": "${name}：${value}",
+  Yes: "是",
   "${due} (overdue)": "${due}（已逾期）",
   "Completed ${count} times · Last ${date}":
     "已完成 ${count} 次 · 最近一次 ${date}",

@@ -60,6 +60,7 @@ describe("read My Day share", () => {
       hiddenTaskIds: new Set(),
       title: "",
       shareNote: "",
+      includeCustomProperties: false,
     });
     expect(
       edited.card.sections.map((section) =>
@@ -76,6 +77,7 @@ describe("read My Day share", () => {
       hiddenTaskIds: new Set([14, 13]),
       title: "For the team",
       shareNote: "Before stand-up",
+      includeCustomProperties: false,
     });
     expect(
       hidden.card.sections.map((section) =>
@@ -96,6 +98,7 @@ describe("read My Day share", () => {
       hiddenTaskIds: new Set([13]),
       title: "For the team",
       shareNote: "Before stand-up",
+      includeCustomProperties: false,
     });
     expect(
       restored.card.sections.map((section) =>
@@ -114,7 +117,12 @@ describe("read My Day share", () => {
     const empty = await readShare();
     repository.addTask({ id: 1, text: "Today" }, myDay());
     const withTask = await readShare();
-    const edits = { hiddenTaskIds: new Set([1]), title: "", shareNote: "" };
+    const edits = {
+      hiddenTaskIds: new Set([1]),
+      title: "",
+      shareNote: "",
+      includeCustomProperties: false,
+    };
 
     expect(applyShareEdits(empty, edits).card).toEqual({
       sections: [],

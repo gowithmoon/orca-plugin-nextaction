@@ -37,6 +37,7 @@ function edit(snapshot: NextActionsShareSnapshot, hidden: number[] = []) {
     hiddenTaskIds: new Set(hidden),
     title: "",
     shareNote: "",
+    includeCustomProperties: false,
   });
 }
 
@@ -278,6 +279,7 @@ describe("share next actions", () => {
       hiddenTaskIds: new Set([1]),
       title: " 站会 ",
       shareNote: " 给团队。 ",
+      includeCustomProperties: false,
     };
     const edited = applyShareEdits(snapshot, edits);
 

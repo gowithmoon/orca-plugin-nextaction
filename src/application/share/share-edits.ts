@@ -16,6 +16,7 @@ export interface ShareEdits {
   readonly hiddenTaskIds: ReadonlySet<TaskId>;
   readonly title: string;
   readonly shareNote: string;
+  readonly includeCustomProperties: boolean;
 }
 
 type ShareKind = keyof ShareSnapshotsByKind;
@@ -71,6 +72,9 @@ export function applyShareEdits(
   if (snapshot.kind === "task") {
     return {
       ...snapshot,
+      customProperties: edits.includeCustomProperties
+        ? snapshot.customProperties
+        : [],
       ...editSections(snapshot.sections, edits.hiddenTaskIds),
       ...content,
     };

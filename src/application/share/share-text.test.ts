@@ -45,7 +45,12 @@ function text(
   shareNote = "",
 ) {
   return formatShareText(
-    applyShareEdits(snapshot, { hiddenTaskIds, title, shareNote }),
+    applyShareEdits(snapshot, {
+      hiddenTaskIds,
+      title,
+      shareNote,
+      includeCustomProperties: false,
+    }),
     t,
   );
 }

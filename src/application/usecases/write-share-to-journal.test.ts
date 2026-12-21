@@ -30,7 +30,12 @@ function setup(hiddenTaskIds = new Set<number>()) {
         },
       ],
     },
-    { hiddenTaskIds, title: " Stand-up ", shareNote: " #For the team " },
+    {
+      hiddenTaskIds,
+      title: " Stand-up ",
+      shareNote: " #For the team ",
+      includeCustomProperties: false,
+    },
   );
   return { repository, write, share };
 }

@@ -17,6 +17,7 @@ describe("share edits", () => {
       hiddenTaskIds: new Set([1]),
       title: " Stand-up ",
       shareNote: " To the team. ",
+      includeCustomProperties: true,
     });
     expect(edited).toEqual({
       ...snapshot,
@@ -33,6 +34,7 @@ describe("share edits", () => {
         hiddenTaskIds: new Set(),
         title: " ",
         shareNote: " ",
+        includeCustomProperties: false,
       }),
     ).toEqual({
       ...snapshot,

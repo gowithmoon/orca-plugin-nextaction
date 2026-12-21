@@ -27,6 +27,7 @@ const edits = {
   hiddenTaskIds: new Set([10]),
   title: " Stand-up ",
   shareNote: " For the team ",
+  includeCustomProperties: false,
 };
 
 const png = new Uint8Array([137, 80, 78, 71]).buffer;
@@ -111,6 +112,7 @@ const snapshots: { snapshot: ShareSnapshot; dateLabel: string }[] = [
       contexts: [],
       tags: [],
       note: null,
+      customProperties: [],
       taskId: 20,
       defaultTitle: "Review",
       date: myDay.date,

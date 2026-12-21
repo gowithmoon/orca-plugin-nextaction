@@ -38,6 +38,7 @@ describe("share journal parts", () => {
           hiddenTaskIds: new Set(),
           title: "",
           shareNote: " For the team. ",
+          includeCustomProperties: false,
         }),
         t,
       ),

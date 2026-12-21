@@ -13,11 +13,18 @@ export const shareCss = `
   margin: var(--orca-spacing-md) var(--orca-spacing-lg) 0;
 }
 
-.nextaction-share-watermark {
+.nextaction-share-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--orca-spacing-md);
+  margin-left: auto;
+}
+
+.nextaction-share-option {
   display: inline-flex;
   align-items: center;
   gap: var(--orca-spacing-sm);
-  margin-left: auto;
   color: var(--orca-color-text-2);
   font-size: var(--orca-fontsize-sm);
 }

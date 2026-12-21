@@ -1,7 +1,34 @@
+import { calendarDateOf } from "../../domain/time/time-of-day";
 import type { t as translate } from "../../shared/l10n/l10n";
 import { ruleText } from "../../shared/l10n/recurrence-text";
-import { shareDate } from "./share-format";
-import type { TaskShareSnapshot } from "./share-snapshot";
+import { shareClock, shareDate, shareTimeOfDay } from "./share-format";
+import type {
+  TaskShareCustomProperty,
+  TaskShareSnapshot,
+} from "./share-snapshot";
+
+export function taskSharePropertyText(
+  property: TaskShareCustomProperty,
+  t: typeof translate,
+): string {
+  const { kind, value } = property.value;
+  if (value === null) return "";
+  switch (kind) {
+    case "boolean":
+      return value ? t("Yes") : "";
+    case "date":
+      return shareDate(value, t);
+    case "datetime":
+      return `${shareDate(calendarDateOf(value), t)} ${shareClock(value)}`;
+    case "time":
+      return shareTimeOfDay(value);
+    case "multi":
+    case "blockRefs":
+      return value.join(t(", "));
+    default:
+      return String(value);
+  }
+}
 
 export function taskShareSubtaskProgress(
   { done, total }: TaskShareSnapshot["subtaskCounts"],

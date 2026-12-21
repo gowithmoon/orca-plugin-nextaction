@@ -52,6 +52,7 @@ it("shares the week still holding the logical day before the day boundary", asyn
       hiddenTaskIds: new Set(),
       title: "",
       shareNote: "",
+      includeCustomProperties: false,
     }).card.chart,
   ).toEqual(current.cells);
   expect(
@@ -60,6 +61,7 @@ it("shares the week still holding the logical day before the day boundary", asyn
         hiddenTaskIds: new Set(),
         title: "",
         shareNote: "",
+        includeCustomProperties: false,
       }),
       t,
     ),
@@ -162,6 +164,7 @@ it("reads a paged month by day and a paged year by month, with aggregate distrib
       hiddenTaskIds: new Set(),
       title: "",
       shareNote: "",
+      includeCustomProperties: false,
     }).card.chart,
   ).toEqual(year.cells);
   expect((await read({ scale: "month" })).defaultTitle).toBe("本月统计");
@@ -176,6 +179,7 @@ it("keeps all chart cells in order and limits only the card's distributions", as
     hiddenTaskIds: new Set([1, 2]),
     title: " Year end ",
     shareNote: " For the team ",
+    includeCustomProperties: false,
   });
 
   expect(edited.title).toBe("Year end");
@@ -202,6 +206,7 @@ it("keeps all chart cells in order and limits only the card's distributions", as
       hiddenTaskIds: new Set(),
       title: " ",
       shareNote: " ",
+      includeCustomProperties: false,
     }).title,
   ).toBe("December stats");
 });
@@ -214,6 +219,7 @@ it("copies a past period with all distribution entries, but no chart, now counts
     hiddenTaskIds: new Set([1]),
     title: " Year end ",
     shareNote: " For the team ",
+    includeCustomProperties: false,
   });
 
   expect(formatShareText(edited, t)).toBe(`Year end · 2026/12/1 – 2026/12/31
@@ -251,6 +257,7 @@ it("explains an empty period while still including the current counts when appro
     hiddenTaskIds: new Set(),
     title: "",
     shareNote: "",
+    includeCustomProperties: false,
   });
 
   expect(
@@ -275,6 +282,7 @@ it("keeps the skip count even when the period has no completions", async () => {
     hiddenTaskIds: new Set(),
     title: "",
     shareNote: "",
+    includeCustomProperties: false,
   });
   expect(snapshot.defaultTitle).toBe("December 21 – 27 stats");
   expect(snapshot.totals).toEqual({ completions: 0, skips: 1 });
@@ -297,6 +305,7 @@ it("writes the edited past period to today's calendar journal, with plain-text d
     hiddenTaskIds: new Set([1]),
     title: " 年末回顾 ",
     shareNote: " 发给团队 ",
+    includeCustomProperties: false,
   });
   const write = createWriteShareToJournal({
     repository,

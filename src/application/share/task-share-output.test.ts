@@ -27,6 +27,7 @@ const snapshot: TaskShareSnapshot = {
   contexts: [],
   tags: [],
   note: null,
+  customProperties: [],
   subtaskCounts: { done: 0, total: 0 },
   sections: [],
 };
@@ -65,8 +66,72 @@ const longShare: TaskShareSnapshot = {
 describe("task share outputs", () => {
   afterEach(() => setupL10N("en", {}));
 
+  it.each([false, true])(
+    "includes custom properties in every output only when selected: %s",
+    (includeCustomProperties) => {
+      setupL10N("zh-CN", { "zh-CN": zhCN });
+      const customProperties: TaskShareSnapshot["customProperties"] = [
+        {
+          name: "委托给",
+          value: { kind: "blockRefs", value: ["李四", "张三"] },
+        },
+        { name: "剩余", value: { kind: "number", value: 0 } },
+        { name: "确认", value: { kind: "boolean", value: true } },
+        { name: "渠道", value: { kind: "multi", value: ["邮件", "电话"] } },
+        { name: "区域", value: { kind: "single", value: "香港" } },
+        { name: "日期", value: { kind: "date", value: snapshot.date } },
+        { name: "会议", value: { kind: "datetime", value: now } },
+        {
+          name: "提醒时间",
+          value: { kind: "time", value: { hours: 9, minutes: 5 } },
+        },
+        { name: "来源", value: { kind: "text", value: "访谈" } },
+      ];
+      const share = applyShareEdits(
+        { ...longShare, note: "核对名单", customProperties },
+        {
+          title: "",
+          shareNote: "",
+          hiddenTaskIds: new Set(),
+          includeCustomProperties,
+        },
+      );
+      const details = [
+        "备注：核对名单",
+        ...(includeCustomProperties
+          ? [
+              "委托给：李四、张三",
+              "剩余：0",
+              "确认：是",
+              "渠道：邮件、电话",
+              "区域：香港",
+              "日期：2026年10月18日",
+              "会议：2026年10月19日 03:00",
+              "提醒时间：09:05",
+              "来源：访谈",
+            ]
+          : []),
+      ];
+      expect(share.customProperties).toEqual(
+        includeCustomProperties ? customProperties : [],
+      );
+      expect(
+        formatShareText(share, t)
+          .split("\n")
+          .slice(3, 5 + details.length),
+      ).toEqual([...details, "", "子任务 已完成 1 / 16"]);
+      expect(shareJournalParts(share, t).slice(2, 3 + details.length)).toEqual([
+        ...details.map((text) => ({ kind: "paragraph", text })),
+        {
+          kind: "task-section",
+          items: [{ taskId: 2, prefix: "", suffix: "" }],
+        },
+      ]);
+    },
+  );
+
   it("refills the 12 card slots after hiding tasks without changing progress", () => {
-    const edits = { title: "", shareNote: "" };
+    const edits = { title: "", shareNote: "", includeCustomProperties: false };
     const original = applyShareEdits(longShare, {
       ...edits,
       hiddenTaskIds: new Set(),
@@ -91,6 +156,7 @@ describe("task share outputs", () => {
     const share = applyShareEdits(longShare, {
       title: "",
       shareNote: "",
+      includeCustomProperties: false,
       hiddenTaskIds: new Set([11]),
     });
 
@@ -119,7 +185,12 @@ describe("task share outputs", () => {
           },
         ],
       },
-      { title: "", shareNote: "", hiddenTaskIds: new Set() },
+      {
+        title: "",
+        shareNote: "",
+        hiddenTaskIds: new Set(),
+        includeCustomProperties: false,
+      },
     );
 
     expect(formatShareText(share, t).split("\n").slice(-4)).toEqual([
@@ -135,6 +206,7 @@ describe("task share outputs", () => {
     const share = applyShareEdits(withDetails, {
       title: "  顺利上线  ",
       shareNote: "  终于做完了  ",
+      includeCustomProperties: false,
       hiddenTaskIds: new Set(),
     });
 
@@ -189,6 +261,7 @@ describe("task share outputs", () => {
       {
         title: "  ",
         shareNote: "  终于做完了  ",
+        includeCustomProperties: false,
         hiddenTaskIds: new Set([5]),
       },
     );
@@ -239,6 +312,7 @@ describe("task share outputs", () => {
         {
           title: "",
           shareNote: "  ",
+          includeCustomProperties: false,
           hiddenTaskIds: new Set(),
         },
       );

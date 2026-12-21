@@ -3,16 +3,61 @@ import type { TaskGraphReading } from "../application/usecases/todays-task-graph
 import { createWriteShareImageToJournal } from "../application/usecases/write-share-image-to-journal";
 import { createWriteShareToJournal } from "../application/usecases/write-share-to-journal";
 import type { CalendarDate } from "../domain/task/task";
+import { createShareCustomPropertiesStore } from "../infra/orca/share-custom-properties-store";
 import { createShareWatermarkStore } from "../infra/orca/share-watermark-store";
 import { formatDate } from "../ui/components/format";
-import { createMemoryStore } from "../ui/components/memory-store";
+import {
+  createMemoryStore,
+  type MemoryStore,
+} from "../ui/components/memory-store";
 import type { Notify } from "../ui/notify";
 import type { ShareCardTheme } from "../ui/share/share-card";
 import { shareCardCss } from "../ui/share/share-card-style";
 import type { ShareDeps } from "../ui/share/share-deps";
 import { createOpenTaskShare } from "../ui/share/share-task-window";
 import { shareCss } from "../ui/styles/share-style";
-import type { FeatureModule } from "./bootstrap";
+import type { FeatureContext, FeatureModule } from "./bootstrap";
+
+function persistShareChoice(
+  context: FeatureContext,
+  choice: MemoryStore<boolean>,
+  data: ReturnType<typeof createShareWatermarkStore>,
+  key: string,
+  label: string,
+  fallback: boolean,
+) {
+  const { pluginName, registry } = context;
+  choice.set(fallback);
+  let released = false;
+  let changed = false;
+  let restoring = false;
+  const unsubscribe = choice.subscribe(() => {
+    if (released || context.releasing() || restoring) return;
+    changed = true;
+    void data.write(choice.current()).catch((error) => {
+      console.warn(`[${pluginName}] could not save ${label}`, error);
+    });
+  });
+  registry.add(`${pluginName}.${key}`, async () => {
+    released = true;
+    unsubscribe();
+    await data.settled();
+  });
+  void data
+    .read()
+    .then((enabled) => {
+      if (released || context.releasing() || changed) return;
+      restoring = true;
+      try {
+        choice.set(enabled);
+      } finally {
+        restoring = false;
+      }
+    })
+    .catch((error) => {
+      console.warn(`[${pluginName}] could not restore ${label}`, error);
+    });
+}
 
 export function createShareFeature(
   deps: TaskGraphReading & { notify: Notify },
@@ -22,6 +67,7 @@ export function createShareFeature(
     orca.state.themeMode,
   );
   const shareWatermark = createMemoryStore(true);
+  const shareCustomProperties = createMemoryStore(false);
   const shareJournalDeps = {
     repository: deps.repository,
     clock: deps.clock,
@@ -34,6 +80,7 @@ export function createShareFeature(
   const share: ShareDeps = {
     shareCardTheme,
     shareWatermark,
+    shareCustomProperties,
     shareJournal,
     notify: deps.notify,
     openShareWindow: (node) => renderShareWindow(node),
@@ -44,27 +91,22 @@ export function createShareFeature(
   });
   const feature: FeatureModule = (context) => {
     const { pluginName, registry } = context;
-    const watermarkData = createShareWatermarkStore(pluginName);
-    shareWatermark.set(true);
-    let watermarkReleased = false;
-    let watermarkChanged = false;
-    let restoringWatermark = false;
-    const unsubscribeWatermark = shareWatermark.subscribe(() => {
-      if (watermarkReleased || context.releasing() || restoringWatermark)
-        return;
-      watermarkChanged = true;
-      void watermarkData.write(shareWatermark.current()).catch((error) => {
-        console.warn(
-          `[${pluginName}] could not save the share watermark`,
-          error,
-        );
-      });
-    });
-    registry.add(`${pluginName}.shareWatermark`, async () => {
-      watermarkReleased = true;
-      unsubscribeWatermark();
-      await watermarkData.settled();
-    });
+    persistShareChoice(
+      context,
+      shareWatermark,
+      createShareWatermarkStore(pluginName),
+      "shareWatermark",
+      "the share watermark",
+      true,
+    );
+    persistShareChoice(
+      context,
+      shareCustomProperties,
+      createShareCustomPropertiesStore(pluginName),
+      "shareCustomProperties",
+      "the share custom properties choice",
+      false,
+    );
     registry.css("shareStyle", shareCss);
     registry.css("shareCardStyle", shareCardCss);
     const shareWindowRoot = registry.reactRoot("shareWindow", null);
@@ -76,24 +118,6 @@ export function createShareFeature(
     registry.add(`${pluginName}.shareWindowClose`, () => {
       renderShareWindow = () => {};
     });
-    void watermarkData
-      .read()
-      .then((enabled) => {
-        if (watermarkReleased || context.releasing() || watermarkChanged)
-          return;
-        restoringWatermark = true;
-        try {
-          shareWatermark.set(enabled);
-        } finally {
-          restoringWatermark = false;
-        }
-      })
-      .catch((error) => {
-        console.warn(
-          `[${pluginName}] could not restore the share watermark`,
-          error,
-        );
-      });
   };
   return { feature, share, openTaskShare };
 }

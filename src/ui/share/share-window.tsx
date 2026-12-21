@@ -56,6 +56,10 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
     share.shareWatermark.subscribe,
     share.shareWatermark.current,
   );
+  const includeCustomProperties = React.useSyncExternalStore(
+    share.shareCustomProperties.subscribe,
+    share.shareCustomProperties.current,
+  );
   const cardRef = React.useRef<HTMLElement>(null);
   const [format, setFormat] = React.useState<ShareFormat>("image");
   const [snapshot, setSnapshot] = React.useState<Snapshot>();
@@ -73,6 +77,7 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   const titleInputId = React.useId();
   const shareNoteInputId = React.useId();
   const watermarkLabelId = React.useId();
+  const customPropertiesLabelId = React.useId();
 
   React.useEffect(() => {
     let mounted = true;
@@ -101,8 +106,13 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   const edited = React.useMemo(
     () =>
       snapshot &&
-      applyShareEdits(snapshot, { hiddenTaskIds: hidden, title, shareNote }),
-    [snapshot, hidden, title, shareNote],
+      applyShareEdits(snapshot, {
+        hiddenTaskIds: hidden,
+        title,
+        shareNote,
+        includeCustomProperties,
+      }),
+    [snapshot, hidden, title, shareNote, includeCustomProperties],
   );
   const clearFeedback = () => {
     setNotice("");
@@ -213,6 +223,9 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
     });
   };
 
+  const showCustomProperties =
+    snapshot?.kind === "task" && snapshot.customProperties.length > 0;
+
   return (
     <PluginWindow
       label={props.windowTitle}
@@ -236,19 +249,40 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
             setFormat(value);
           }}
         />
-        {format === "image" && (
-          <div className="nextaction-share-watermark">
-            <span id={watermarkLabelId}>{t("Watermark")}</span>
-            <Switch
-              role="switch"
-              aria-labelledby={watermarkLabelId}
-              aria-checked={watermark}
-              on={watermark}
-              onChange={(enabled) => {
-                clearFeedback();
-                share.shareWatermark.set(enabled);
-              }}
-            />
+        {(format === "image" || showCustomProperties) && (
+          <div className="nextaction-share-options">
+            {format === "image" && (
+              <div className="nextaction-share-option">
+                <span id={watermarkLabelId}>{t("Watermark")}</span>
+                <Switch
+                  role="switch"
+                  aria-labelledby={watermarkLabelId}
+                  aria-checked={watermark}
+                  on={watermark}
+                  onChange={(enabled) => {
+                    clearFeedback();
+                    share.shareWatermark.set(enabled);
+                  }}
+                />
+              </div>
+            )}
+            {showCustomProperties && (
+              <div className="nextaction-share-option">
+                <span id={customPropertiesLabelId}>
+                  {t("Custom properties")}
+                </span>
+                <Switch
+                  role="switch"
+                  aria-labelledby={customPropertiesLabelId}
+                  aria-checked={includeCustomProperties}
+                  on={includeCustomProperties}
+                  onChange={(enabled) => {
+                    clearFeedback();
+                    share.shareCustomProperties.set(enabled);
+                  }}
+                />
+              </div>
+            )}
           </div>
         )}
       </div>

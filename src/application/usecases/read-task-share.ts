@@ -6,13 +6,46 @@ import { isOverdue } from "../../domain/task/overdue";
 import type { TaskId } from "../../domain/task/task";
 import { NotATaskError } from "../ports/task-repository";
 import { shareName } from "../share/share-format";
-import type { TaskShareSnapshot } from "../share/share-snapshot";
+import type {
+  TaskShareCustomProperty,
+  TaskShareSnapshot,
+} from "../share/share-snapshot";
+import { customPropertiesForPanel } from "./read-task";
 import {
   readTodaysTaskGraph,
   type TaskGraphReading,
 } from "./todays-task-graph";
 
 export type ReadTaskShare = (id: TaskId) => Promise<TaskShareSnapshot>;
+
+async function readCustomProperties(
+  repository: TaskGraphReading["repository"],
+  id: TaskId,
+): Promise<TaskShareCustomProperty[]> {
+  const read = await repository.getTaskWithDefinitions(id);
+  if (!read) throw new NotATaskError(id);
+  const properties = await customPropertiesForPanel(
+    repository,
+    read.definitions,
+    read.task.customProperties,
+  );
+  return properties.flatMap(
+    ({ definition: { name }, value, targets }): TaskShareCustomProperty[] => {
+      if (value.kind === "blockRefs") {
+        const texts = (targets ?? []).flatMap(({ text }) =>
+          text === null ? [] : [text],
+        );
+        return texts.length
+          ? [{ name, value: { kind: "blockRefs", value: texts } }]
+          : [];
+      }
+      if (value.value === null || value.value === false) return [];
+      if (typeof value.value === "string" && !value.value.trim()) return [];
+      if (value.kind === "multi" && value.value.length === 0) return [];
+      return [{ name, value }];
+    },
+  );
+}
 
 export function createReadTaskShare(deps: TaskGraphReading): ReadTaskShare {
   return async (id) => {
@@ -34,10 +67,12 @@ export function createReadTaskShare(deps: TaskGraphReading): ReadTaskShare {
       mark: child.status,
     }));
     const rule = task.recurrence.kind === "rule" ? task.recurrence.rule : null;
-    const history =
+    const [history, customProperties] = await Promise.all([
       task.status === "done" || rule
-        ? await deps.repository.readCompletionHistory(task.id)
-        : undefined;
+        ? deps.repository.readCompletionHistory(task.id)
+        : undefined,
+      readCustomProperties(deps.repository, task.id),
+    ]);
     const entries = history?.kind === "readable" ? history.history : [];
     const completedOn = lastCompletion(entries)?.day;
     const completions =
@@ -77,6 +112,7 @@ export function createReadTaskShare(deps: TaskGraphReading): ReadTaskShare {
       contexts: [...task.contexts],
       tags: [...task.tags],
       note: task.note,
+      customProperties,
       subtaskCounts: {
         done: subtasks.filter(({ mark }) => mark === "done").length,
         total: subtasks.length,

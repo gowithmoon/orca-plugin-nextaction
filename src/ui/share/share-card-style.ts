@@ -185,6 +185,24 @@ export const shareCardCss = `
   letter-spacing: 0.04em;
 }
 
+.nextaction-share-card .nextaction-share-card-task-custom-properties {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.nextaction-share-card .nextaction-share-card-task-custom-properties > dt {
+  max-width: 150px;
+  color: var(--card-muted);
+}
+
+.nextaction-share-card .nextaction-share-card-task-custom-properties > dd {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
 .nextaction-share-card .nextaction-share-card-task-subtasks-heading {
   display: flex;
   justify-content: space-between;
