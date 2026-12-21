@@ -17,16 +17,16 @@ import {
   type Task,
 } from "../../domain/task/task";
 import { t } from "../../shared/l10n/l10n";
+import { effortName } from "../../shared/l10n/rating-name";
+import { ruleText } from "../../shared/l10n/recurrence-text";
 import { useClock } from "../panel/clock-context";
 import {
-  effortName,
   formatContext,
   formatDate,
   formatTag,
   importanceName,
   urgencyName,
 } from "./format";
-import { ruleText } from "./recurrence-text";
 import { statusLabel } from "./status-label";
 
 function anomalyText(anomaly: DataAnomaly): string {
@@ -90,7 +90,7 @@ export function PropertyRow(props: {
   const overdue = isOverdue(task, today);
   const importance = importanceName(task.importance);
   const urgency = urgencyName(task.urgency);
-  const effort = effortName(task.effort);
+  const effort = effortName(task.effort, t);
   return (
     <div className="nextaction-property-row">
       {kept && (
@@ -126,13 +126,13 @@ export function PropertyRow(props: {
       {/* A recurring task (#95): an icon, the rule on hover; another icon,
           fainter, while paused (#92). */}
       {task.recurrence.kind === "rule" && (
-        <Tooltip text={ruleText(task.recurrence.rule)}>
+        <Tooltip text={ruleText(task.recurrence.rule, t)}>
           <span
             className="nextaction-property nextaction-property-recurrence"
             data-paused={task.recurrence.rule.paused || undefined}
             role="img"
             aria-label={t("Repeats: ${rule}", {
-              rule: ruleText(task.recurrence.rule),
+              rule: ruleText(task.recurrence.rule, t),
             })}
           >
             <i

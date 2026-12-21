@@ -17,13 +17,13 @@ import {
 } from "../../domain/recurrence/recurrence";
 import type { CalendarDate } from "../../domain/task/task";
 import { t } from "../../shared/l10n/l10n";
-import { Select } from "../components/popup-controls";
 import {
   dayOfMonthName,
   dayOfWeekName,
   monthName,
   weekdayOfMonthText,
-} from "../components/recurrence-text";
+} from "../../shared/l10n/recurrence-text";
+import { Select } from "../components/popup-controls";
 
 /** What the popup holds for each unit's placement while the rule is edited. */
 export interface PlacementDraft {
@@ -168,7 +168,7 @@ export function DaysOfWeekPicker(props: {
               onChange(chosen ? days.filter((d) => d !== day) : [...days, day])
             }
           >
-            {dayOfWeekName(day)}
+            {dayOfWeekName(day, t)}
           </button>
         );
       })}
@@ -310,14 +310,16 @@ export function RecurrencePlacementField(props: {
                   options={weekdayOrdinals}
                   // "第二个周二" reads whole; the ordinal choice shows it with
                   // the weekday chosen.
-                  label={(ordinal) => weekdayOfMonthText(ordinal, row.weekday)}
+                  label={(ordinal) =>
+                    weekdayOfMonthText(ordinal, row.weekday, t)
+                  }
                   onChange={(ordinal) => change({ ...row, ordinal })}
                 />
                 <Choice
                   labelId={labelId}
                   value={row.weekday}
                   options={daysOfWeek}
-                  label={dayOfWeekName}
+                  label={(day) => dayOfWeekName(day, t)}
                   onChange={(weekday) => change({ ...row, weekday })}
                 />
               </>
@@ -364,7 +366,7 @@ export function RecurrencePlacementField(props: {
                 labelId={labelId}
                 value={row.month}
                 options={range(1, 12)}
-                label={monthName}
+                label={(month) => monthName(month, t)}
                 onChange={(month) =>
                   change({ month, day: Math.min(row.day, longestMonth(month)) })
                 }
@@ -410,7 +412,7 @@ function DaysOfMonthPicker(props: {
             key={day}
             type="button"
             aria-pressed={chosen}
-            aria-label={dayOfMonthName(day)}
+            aria-label={dayOfMonthName(day, t)}
             className="nextaction-recurrence-popup-day"
             data-chosen={chosen || undefined}
             data-last={day === "last" || undefined}

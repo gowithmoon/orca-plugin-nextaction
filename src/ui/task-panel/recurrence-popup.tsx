@@ -29,6 +29,7 @@ import type { CalendarDate, Task } from "../../domain/task/task";
 import { daysBetween } from "../../domain/time/calendar-days";
 import type { DayBoundary } from "../../domain/time/logical-day";
 import { t } from "../../shared/l10n/l10n";
+import { basisName, unitName } from "../../shared/l10n/recurrence-text";
 import { formatDate } from "../components/format";
 import {
   createTaskWindow,
@@ -38,7 +39,6 @@ import {
   WindowSpacer,
 } from "../components/plugin-window";
 import { readFailureText } from "../components/read-failure";
-import { basisName, unitName } from "../components/recurrence-text";
 import {
   type DiscardUnreadableDeps,
   useDiscardUnreadable,
@@ -372,7 +372,7 @@ function RecurrencePopup(props: {
               selected={unit}
               options={recurrenceUnits.map((value) => ({
                 value,
-                label: unitName(value),
+                label: unitName(value, t),
               }))}
               onChange={(value) => {
                 const chosen = recurrenceUnits.find((u) => u === value);
@@ -425,7 +425,7 @@ function RecurrencePopup(props: {
             selected={basis}
             options={recurrenceBases.map((value) => ({
               value,
-              label: basisName(value),
+              label: basisName(value, t),
             }))}
             onChange={(value) => {
               const chosen = recurrenceBases.find((b) => b === value);
