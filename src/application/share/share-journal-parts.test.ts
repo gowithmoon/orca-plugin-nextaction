@@ -5,7 +5,7 @@ import { shareJournalParts } from "./share-journal-parts";
 import type { ShareSnapshot } from "./share-snapshot";
 
 describe("share journal parts", () => {
-  it("puts the note first, then preserves section order and separates each task reference from its surrounding text", () => {
+  it("puts the share note first, then preserves section order and separates each task reference from its surrounding text", () => {
     const snapshot: ShareSnapshot = {
       kind: "my-day",
       defaultTitle: "My Day",
@@ -37,7 +37,7 @@ describe("share journal parts", () => {
         applyShareEdits(snapshot, {
           hiddenTaskIds: new Set(),
           title: "",
-          note: " For the team. ",
+          shareNote: " For the team. ",
         }),
         t,
       ),

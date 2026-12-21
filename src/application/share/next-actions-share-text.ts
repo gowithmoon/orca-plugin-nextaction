@@ -67,7 +67,7 @@ export function nextActionsShareTextContent(
       items: items.map((item) => nextActionsShareTextItem(item, t)),
     }));
   return {
-    note: snapshot.note,
+    shareNote: snapshot.shareNote,
     paragraphs: [nextActionsShareSummary(snapshot, t)],
     sections,
     emptyMessage: sections.length ? undefined : t("No next actions to share."),

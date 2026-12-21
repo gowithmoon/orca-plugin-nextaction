@@ -3,7 +3,7 @@ import { applyShareEdits } from "./share-edits";
 import type { ShareSnapshot } from "./share-snapshot";
 
 describe("share edits", () => {
-  it("hides and restores by ID without changing the original, and edits the title and note", () => {
+  it("hides and restores by ID without changing the original, and edits the title and share note", () => {
     const first = { taskId: 1, name: "Same", mark: "unfinished" } as const;
     const second = { taskId: 2, name: "Same", mark: "done" } as const;
     const snapshot: ShareSnapshot = {
@@ -16,12 +16,12 @@ describe("share edits", () => {
     const edited = applyShareEdits(snapshot, {
       hiddenTaskIds: new Set([1]),
       title: " Stand-up ",
-      note: " To the team. ",
+      shareNote: " To the team. ",
     });
     expect(edited).toEqual({
       ...snapshot,
       title: "Stand-up",
-      note: "To the team.",
+      shareNote: "To the team.",
       sections: [{ heading: "Unscheduled", items: [second] }],
       card: {
         sections: [{ heading: "Unscheduled", items: [second] }],
@@ -32,12 +32,12 @@ describe("share edits", () => {
       applyShareEdits(snapshot, {
         hiddenTaskIds: new Set(),
         title: " ",
-        note: " ",
+        shareNote: " ",
       }),
     ).toEqual({
       ...snapshot,
       title: "My Day",
-      note: "",
+      shareNote: "",
       card: { sections: snapshot.sections, remaining: 0 },
     });
     expect(snapshot.sections[0]?.items).toEqual([first, second]);

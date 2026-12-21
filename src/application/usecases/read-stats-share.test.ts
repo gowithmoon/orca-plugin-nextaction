@@ -48,15 +48,18 @@ it("shares the week still holding the logical day before the day boundary", asyn
   });
   expect(current.cells).toHaveLength(7);
   expect(
-    applyShareEdits(current, { hiddenTaskIds: new Set(), title: "", note: "" })
-      .card.chart,
+    applyShareEdits(current, {
+      hiddenTaskIds: new Set(),
+      title: "",
+      shareNote: "",
+    }).card.chart,
   ).toEqual(current.cells);
   expect(
     formatShareText(
       applyShareEdits(current, {
         hiddenTaskIds: new Set(),
         title: "",
-        note: "",
+        shareNote: "",
       }),
       t,
     ),
@@ -155,8 +158,11 @@ it("reads a paged month by day and a paged year by month, with aggregate distrib
     skips: 1,
   });
   expect(
-    applyShareEdits(year, { hiddenTaskIds: new Set(), title: "", note: "" })
-      .card.chart,
+    applyShareEdits(year, {
+      hiddenTaskIds: new Set(),
+      title: "",
+      shareNote: "",
+    }).card.chart,
   ).toEqual(year.cells);
   expect((await read({ scale: "month" })).defaultTitle).toBe("本月统计");
   expect((await read({ scale: "year" })).defaultTitle).toBe("今年统计");
@@ -169,11 +175,11 @@ it("keeps all chart cells in order and limits only the card's distributions", as
   const edited = applyShareEdits(snapshot, {
     hiddenTaskIds: new Set([1, 2]),
     title: " Year end ",
-    note: " For the team ",
+    shareNote: " For the team ",
   });
 
   expect(edited.title).toBe("Year end");
-  expect(edited.note).toBe("For the team");
+  expect(edited.shareNote).toBe("For the team");
   expect(edited.totals).toEqual({ completions: 3, skips: 1 });
   expect(edited.cells).toHaveLength(31);
   expect(edited.card.chart).toEqual(snapshot.cells);
@@ -195,7 +201,7 @@ it("keeps all chart cells in order and limits only the card's distributions", as
     applyShareEdits(snapshot, {
       hiddenTaskIds: new Set(),
       title: " ",
-      note: " ",
+      shareNote: " ",
     }).title,
   ).toBe("December stats");
 });
@@ -207,7 +213,7 @@ it("copies a past period with all distribution entries, but no chart, now counts
   const edited = applyShareEdits(snapshot, {
     hiddenTaskIds: new Set([1]),
     title: " Year end ",
-    note: " For the team ",
+    shareNote: " For the team ",
   });
 
   expect(formatShareText(edited, t)).toBe(`Year end · 2026/12/1 – 2026/12/31
@@ -244,7 +250,7 @@ it("explains an empty period while still including the current counts when appro
   const edited = applyShareEdits(snapshot, {
     hiddenTaskIds: new Set(),
     title: "",
-    note: "",
+    shareNote: "",
   });
 
   expect(
@@ -268,7 +274,7 @@ it("keeps the skip count even when the period has no completions", async () => {
   const edited = applyShareEdits(snapshot, {
     hiddenTaskIds: new Set(),
     title: "",
-    note: "",
+    shareNote: "",
   });
   expect(snapshot.defaultTitle).toBe("December 21 – 27 stats");
   expect(snapshot.totals).toEqual({ completions: 0, skips: 1 });
@@ -290,7 +296,7 @@ it("writes the edited past period to today's calendar journal, with plain-text d
   const edited = applyShareEdits(snapshot, {
     hiddenTaskIds: new Set([1]),
     title: " 年末回顾 ",
-    note: " 发给团队 ",
+    shareNote: " 发给团队 ",
   });
   const write = createWriteShareToJournal({
     repository,

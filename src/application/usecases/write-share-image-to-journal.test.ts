@@ -26,7 +26,7 @@ const myDay = {
 const edits = {
   hiddenTaskIds: new Set([10]),
   title: " Stand-up ",
-  note: " For the team ",
+  shareNote: " For the team ",
 };
 
 const png = new Uint8Array([137, 80, 78, 71]).buffer;
@@ -46,7 +46,7 @@ it("writes the edited share image to the click's calendar day even before the da
   const share = applyShareEdits(myDay, edits);
 
   await write(share, async () => {
-    expect(share.note).toBe("For the team");
+    expect(share.shareNote).toBe("For the team");
     expect(
       share.card.sections.flatMap(({ items }) => items.map(({ name }) => name)),
     ).toEqual(["Review"]);

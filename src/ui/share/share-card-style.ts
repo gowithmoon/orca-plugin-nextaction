@@ -47,7 +47,7 @@ export const shareCardCss = `
   font-weight: 700;
 }
 
-.nextaction-share-card .nextaction-share-card-note {
+.nextaction-share-card .nextaction-share-card-share-note {
   margin: 4px 0 0;
   color: var(--card-muted);
   font-size: 14px;
