@@ -11,15 +11,22 @@ import {
   type ScriptedAnswer,
   streamReply,
 } from "../../../tests/scripted-ai-chat";
+import type { ReviewHandledSummary } from "../../domain/review/handled-in-review";
+import { t } from "../../shared/l10n/l10n";
 import { createReadPromptContext } from "../ai/prompt-context";
 import { createReadUserInstructions } from "../ai/user-instructions";
 import { AiCancelledError, AiRequestFailedError } from "../ports/ai-chat";
+import { reviewHandledStepText } from "../review-handled-text";
 import { createReadReview } from "./read-review";
 import { createWriteAiSummary } from "./write-ai-summary";
 
 function setup(
   answers: readonly ScriptedAnswer[],
   lastFullReviewAt: string | null = "2026-10-09T20:00:00+08:00",
+  readHandled: () => ReviewHandledSummary = () => ({
+    steps: [],
+    totalTasks: 0,
+  }),
 ) {
   const repository = createInMemoryTaskRepository();
   const chat = createScriptedAiChat(answers);
@@ -36,6 +43,9 @@ function setup(
       lastFullReview: createInMemoryLastFullReview(lastFullReviewAt),
     }),
     chat,
+    readHandled,
+    handledStepText: (step, count) =>
+      reviewHandledStepText(step, count, (key, args) => t(key, args, "en")),
     dayBoundary,
     // The parts' names in the interface language, as the plugin passes them.
     partNames: { period: "这段时间", notable: "值得留意" },
@@ -87,6 +97,40 @@ const history = (...entries: ReturnType<typeof recorded>[]) => ({
 });
 
 describe("write AI summary: what the AI is given", () => {
+  it("gives the counts and names of tasks and projects handled in this review", async () => {
+    const { chat, writeAiSummary } = setup([streamReply("ok")], null, () => ({
+      steps: [
+        { step: "inbox", count: 2, names: ["Book the movers", "Pay the rent"] },
+        { step: "waiting", count: 1, names: ["Hear from Li"] },
+        { step: "projects", count: 1, names: ["Move house"] },
+      ],
+      totalTasks: 3,
+    }));
+
+    await pieces(writeAiSummary(noSignal()));
+
+    expect(requestText(chat.requests()[0])).toContain(
+      'This review:\n- Clarified 2 inbox tasks: ["Book the movers","Pay the rent"]\n- Handled 1 waiting tasks: ["Hear from Li"]\n- Marked 1 projects reviewed: ["Move house"]\n',
+    );
+  });
+
+  it("reports an empty current review and asks the AI to omit handled work", async () => {
+    const { repository, chat, writeAiSummary } = setup([streamReply("ok")]);
+    repository.addTask({
+      id: 1,
+      text: "Pay the rent",
+      status: "todo",
+      due: october(15),
+    });
+
+    await pieces(writeAiSummary(noSignal()));
+
+    const sent = requestText(chat.requests()[0]);
+    expect(sent).toContain("This review: none\n");
+    expect(sent).toContain('If "This review" is empty, omit this subject.');
+    expect(sent).toContain("Overdue:\n- Pay the rent");
+  });
+
   it("gives the completions and skips since the last full review, with their day and project", async () => {
     const { repository, chat, writeAiSummary } = setup([streamReply("ok")]);
     repository.addProject({ id: 1, text: "Move house", status: "active" });

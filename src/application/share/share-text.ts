@@ -9,6 +9,7 @@ import {
   projectShareHeading,
   projectShareTextContent,
 } from "./project-share-text";
+import { reviewShareTextContent } from "./review-share-text";
 import type { EditedShareSnapshot } from "./share-edits";
 import { shareClock, shareDate, shareName } from "./share-format";
 import type { MyDayShareItem } from "./share-snapshot";
@@ -35,6 +36,7 @@ interface ShareTextContent {
     readonly items: readonly { name: string; reference: JournalShareItem }[];
   }[];
   readonly emptyMessage?: string;
+  readonly closingParagraphs?: readonly string[];
 }
 
 const marks = { done: "✅", unfinished: "⬜", skipped: "⏭️" };
@@ -57,13 +59,18 @@ function shareTextItem(item: MyDayShareItem, t: Translate) {
 }
 
 export function shareTextContent(
-  snapshot: EditedShareSnapshot<"my-day" | "project" | "next-actions" | "task">,
+  snapshot: EditedShareSnapshot<
+    "my-day" | "project" | "next-actions" | "task" | "review"
+  >,
   t: Translate,
 ): ShareTextContent {
   if (snapshot.kind === "next-actions")
     return nextActionsShareTextContent(snapshot, t);
   if (snapshot.kind === "project") {
     return projectShareTextContent(snapshot, t);
+  }
+  if (snapshot.kind === "review") {
+    return reviewShareTextContent(snapshot, t);
   }
   if (snapshot.kind === "task") {
     const { date, rule, completionSummary } = taskShareDetails(snapshot, t);
@@ -186,16 +193,14 @@ export function shareTextLines(
       text:
         snapshot.kind === "project"
           ? projectShareHeading(snapshot, t)
-          : snapshot.kind === "task"
+          : snapshot.kind === "task" || snapshot.kind === "review"
             ? snapshot.title
             : `${snapshot.title} · ${shareDate(snapshot.date, t)}`,
       kind: "paragraph",
     },
   ];
-  const { shareNote, paragraphs, sections, emptyMessage } = shareTextContent(
-    snapshot,
-    t,
-  );
+  const { shareNote, paragraphs, sections, emptyMessage, closingParagraphs } =
+    shareTextContent(snapshot, t);
   if (shareNote) lines.push({ text: shareNote, kind: "paragraph" });
   for (const text of paragraphs ?? []) lines.push({ text, kind: "paragraph" });
   for (const { heading, items } of sections) {
@@ -211,6 +216,11 @@ export function shareTextLines(
   }
   if (emptyMessage) {
     lines.push({ text: emptyMessage, kind: "paragraph" });
+  }
+  if (closingParagraphs?.length) {
+    lines.push({ text: "" });
+    for (const text of closingParagraphs)
+      lines.push({ text, kind: "paragraph" });
   }
   return lines;
 }

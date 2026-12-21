@@ -8,6 +8,7 @@
 // (ADR 0007). A step's card dragged onto a block in a note panel links the
 // task there (#127). Verified by hand in Orca (docs/ARCHITECTURE.md §5).
 import * as React from "react";
+import { reviewHandledStepText } from "../../../application/review-handled-text";
 import type { AddToMyDay } from "../../../application/usecases/add-to-my-day";
 import type { CompleteFullReview } from "../../../application/usecases/complete-full-review";
 import type { DropTask } from "../../../application/usecases/drop-task";
@@ -28,10 +29,15 @@ import {
   type ReviewKeep,
   type ReviewStepKey,
 } from "../../../application/usecases/read-review";
+import type { ReadReviewShare } from "../../../application/usecases/read-review-share";
 import type { WriteAiSummary } from "../../../application/usecases/write-ai-summary";
 import type { WriteSummaryToJournal } from "../../../application/usecases/write-summary-to-journal";
 import type { ProjectId } from "../../../domain/project/project";
 import { quickDueDate } from "../../../domain/review/due-steps";
+import {
+  handledByChange,
+  type ListedInReviewStep,
+} from "../../../domain/review/handled-in-review";
 import type { CalendarDate, Task, TaskId } from "../../../domain/task/task";
 import type { ChangeSignalSource } from "../../../shared/change-signal";
 import { t } from "../../../shared/l10n/l10n";
@@ -47,6 +53,7 @@ import {
   ViewNotice,
 } from "../../components/view-notice";
 import { CardDragArea, useCardDrag } from "../../drag/card-drag";
+import { useAiSummary } from "../../hooks/use-ai-summary";
 import { useCompleteFullReview } from "../../hooks/use-complete-full-review";
 import { useLinkTaskInNote } from "../../hooks/use-link-task-in-note";
 import { useMarkProjectReviewed } from "../../hooks/use-mark-project-reviewed";
@@ -64,6 +71,8 @@ import {
 import { usePanel } from "../../panel/panel-context";
 import type { PanelView } from "../../panel/panel-views";
 import type { ProjectMenuItems } from "../../project-menu/menu-items";
+import { ShareButton } from "../../share/share-button";
+import type { ShareDeps } from "../../share/share-deps";
 import type { TaskMenuItems } from "../../task-menu/menu-items";
 import type { OpenReviewPopup } from "../../task-panel/review-popup";
 import {
@@ -80,7 +89,11 @@ import {
   ProjectsPausedNotice,
 } from "../projects/projects-view";
 import { AiSummarySection } from "./ai-summary-section";
-import type { ReviewPage, ReviewPageStore } from "./review-page-store";
+import type {
+  ReviewHandling,
+  ReviewPage,
+  ReviewPageStore,
+} from "./review-page-store";
 import {
   adjacentStep,
   cardActions,
@@ -94,8 +107,12 @@ import {
   type ReviewStepList,
 } from "./review-steps";
 
+import { createOpenReviewShare } from "./share-review-window";
+
 export interface ReviewViewDeps {
   readReview: ReadReview;
+  readReviewShare: ReadReviewShare;
+  share: ShareDeps;
   /** The summary's "Complete review": records the moment (#101). */
   completeFullReview: CompleteFullReview;
   /** A card's "Mark reviewed" (GLOSSARY: 标记已回顾). */
@@ -274,7 +291,7 @@ function RescheduleButton(props: {
 }
 
 /** What each card action does, and when a card offers it. */
-function useCardActionButtons(deps: ReviewViewDeps) {
+function useCardActionButtons(deps: ReviewViewDeps, step?: ReviewStepKey) {
   const actions = useTaskActions(deps.taskActions);
   const markReviewed = useMarkReviewed(
     deps.markReviewed,
@@ -283,10 +300,15 @@ function useCardActionButtons(deps: ReviewViewDeps) {
   const review = useReviewCardActions({
     addToMyDay: deps.addToMyDay,
     dropTask: deps.dropTask,
+    changeStatus: deps.taskActions.changeStatus,
     editTask: deps.editTask,
     notify: deps.taskActions.notify,
   });
-  /** The button for `action` on `task`; `null` when it is not offered. */
+  const onHandled = (task: Task) => {
+    const handling = deps.page.handling();
+    if (handling && step) return () => handling.recordTask(step, task);
+  };
+  /** The button for the action on this task, or null when it is not offered. */
   const button = (action: ReviewCardAction, task: Task) => {
     switch (action) {
       case "markReviewed":
@@ -295,7 +317,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             key={action}
             label={t("Mark reviewed")}
             icon="ti ti-checks"
-            onClick={() => markReviewed(task.id)}
+            onClick={() => markReviewed(task.id, onHandled(task))}
           />
         ) : null;
       case "addToMyDay":
@@ -304,7 +326,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             key={action}
             label={t("Add to My Day")}
             icon="ti ti-sun"
-            onClick={() => review.addToMyDay(task.id)}
+            onClick={() => review.addToMyDay(task.id, onHandled(task))}
           />
         );
       // A kept card that changed already offers nothing the status menu
@@ -315,7 +337,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             key={action}
             label={t("Back to todo")}
             icon="ti ti-arrow-back-up"
-            onClick={() => actions.changeStatus(task, "todo")}
+            onClick={() => review.backToTodo(task.id, onHandled(task))}
           />
         ) : null;
       case "activate":
@@ -324,7 +346,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             key={action}
             label={t("Activate")}
             icon="ti ti-player-play"
-            onClick={() => actions.changeStatus(task, "todo")}
+            onClick={() => review.backToTodo(task.id, onHandled(task))}
           />
         ) : null;
       case "drop":
@@ -334,7 +356,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             label={t("Drop task")}
             icon="ti ti-trash"
             dangerous
-            onClick={() => review.drop(task.id)}
+            onClick={() => review.drop(task.id, onHandled(task))}
           />
         );
       case "changeReviewInterval":
@@ -343,7 +365,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             key={action}
             label={t("Change review interval")}
             icon="ti ti-calendar"
-            onClick={() => deps.openReviewPopup(task)}
+            onClick={() => deps.openReviewPopup(task, onHandled(task))}
           />
         );
       // A kept card can be rescheduled again: the user may change their mind.
@@ -353,7 +375,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             key={action}
             task={task}
             today={deps.today()}
-            onChoose={(due) => review.reschedule(task.id, due)}
+            onChoose={(due) => review.reschedule(task.id, due, onHandled(task))}
           />
         );
     }
@@ -366,10 +388,14 @@ function StepList(props: {
   query: ViewQuery<ReadReviewResult>;
   deps: ReviewViewDeps;
   list: ReviewStepList;
+  fullReview?: boolean;
 }) {
   const { query, deps, list } = props;
   const state = useViewQuery(query);
-  const { actions, button } = useCardActionButtons(deps);
+  const { actions, button } = useCardActionButtons(
+    deps,
+    props.fullReview ? list.key : undefined,
+  );
   const menuItems = deps.menuItems();
   const { selectedTaskId, selectTask } = usePanel();
   const menuPlace = React.useMemo(() => ({ selectTask }), [selectTask]);
@@ -498,7 +524,12 @@ function ProjectsStepPage(props: {
                 <CardButton
                   label={t("Mark reviewed")}
                   icon="ti ti-checks"
-                  onClick={() => markReviewed(node.project.id)}
+                  onClick={() => {
+                    const handling = deps.page.handling();
+                    markReviewed(node.project.id, () =>
+                      handling?.recordProject(node.project),
+                    );
+                  }}
                 />
               )}
               <CardButton
@@ -618,18 +649,69 @@ function LookBackHistory(props: {
 }
 
 /**
- * The summary (#101): how the system stands now, the steps not opened in
- * this full review (a reminder only), and "Complete review".
+ * The summary (#309): handled work, look back, what remains, and the
+ * steps still unopened.
  */
 function SummaryPage(props: {
   query: ViewQuery<ReadReviewResult>;
   deps: ReviewViewDeps;
   opened: readonly FullReviewStepId[];
   onOpen: (step: FullReviewStepId) => void;
-  onComplete: () => void;
+  openShare: ReturnType<typeof createOpenReviewShare>;
+}) {
+  const handled = React.useSyncExternalStore(
+    props.deps.page.handled.subscribe,
+    props.deps.page.handled.current,
+  );
+  const aiSummary = useAiSummary({
+    writeAiSummary: props.deps.writeAiSummary,
+    writeSummaryToJournal: props.deps.writeSummaryToJournal,
+    notify: props.deps.taskActions.notify,
+  });
+  const state = useViewQuery(props.query);
+  const header = (
+    <ViewHeader
+      title={t("Summary")}
+      actions={
+        <>
+          <CaptureButton onClick={() => props.deps.openQuickCapture()} />
+          <ShareButton
+            // Not while the AI summary is being written: the share would
+            // freeze half of it.
+            disabled={
+              state.kind !== "loaded" || aiSummary.phase.kind === "streaming"
+            }
+            onClick={() =>
+              props.openShare(props.deps.page.handled.current(), aiSummary.text)
+            }
+          />
+        </>
+      }
+    />
+  );
+  return (
+    <>
+      {header}
+      <SummaryContent
+        {...props}
+        state={state}
+        handled={handled}
+        aiSummary={aiSummary}
+      />
+    </>
+  );
+}
+
+function SummaryContent(props: {
+  query: ViewQuery<ReadReviewResult>;
+  opened: readonly FullReviewStepId[];
+  onOpen: (step: FullReviewStepId) => void;
+  state: ReturnType<ViewQuery<ReadReviewResult>["current"]>;
+  handled: ReturnType<ReviewPageStore["handled"]["current"]>;
+  aiSummary: ReturnType<typeof useAiSummary>;
 }) {
   const { Button } = orca.components;
-  const state = useViewQuery(props.query);
+  const { state, handled, aiSummary } = props;
   if (state.kind === "loading") return <TaskListPlaceholder />;
   if (state.kind === "paused") return <PausedNotice />;
   if (state.kind === "failed") {
@@ -650,50 +732,64 @@ function SummaryPage(props: {
       isAvailable(step) &&
       !props.opened.includes(step.id),
   );
-  const rows: readonly { label: string; count: number; icon: string }[] = [
-    {
-      label: t("Left in the inbox"),
-      count: steps.inbox.total,
-      icon: "ti ti-inbox",
-    },
-    {
-      label: t("Overdue tasks"),
-      count: steps.overdue.total,
-      icon: "ti ti-alert-circle",
-    },
-    {
-      label: t("Completions in look back"),
-      count: summary.completedInLookBack,
-      icon: "ti ti-circle-check",
-    },
-    {
-      label: t("Tasks due for review"),
-      count: steps.dueForReview.total,
-      icon: "ti ti-list-check",
-    },
-    // The icons of the project row's signals.
+  const days = steps.lookBack.days;
+  const skips = steps.lookBack.entries.filter(
+    (entry) => entry.kind === "skip",
+  ).length;
+  const remaining = [
+    { label: t("Inbox tasks"), count: steps.inbox.total },
+    { label: t("Overdue tasks"), count: steps.overdue.total },
     {
       label: t("Projects with no next action"),
       count: summary.projectsWithNoNextAction,
-      icon: "ti ti-alert-triangle",
     },
     {
       label: t("Projects without progress"),
       count: summary.projectsWithoutProgress,
-      icon: "ti ti-clock",
     },
-  ];
+  ]
+    .filter(({ count }) => count > 0)
+    .map(({ label, count }) =>
+      t("${label} (${count})", { label, count: String(count) }),
+    )
+    .join(t(", "));
   return (
     <div className="nextaction-review-summary">
-      <ul className="nextaction-review-summary-counts">
-        {rows.map((row) => (
-          <li key={row.label}>
-            <i className={row.icon} aria-hidden="true" />
-            <span>{row.label}</span>
-            <span className="nextaction-review-summary-count">{row.count}</span>
-          </li>
-        ))}
-      </ul>
+      <section>
+        <h3 className="nextaction-review-group-title">{t("This review")}</h3>
+        {handled.steps.length === 0 ? (
+          <div>{t("No tasks handled in this review")}</div>
+        ) : (
+          <>
+            <ul className="nextaction-review-summary-counts">
+              {handled.steps.map(({ step, count }) => (
+                <li key={step}>{reviewHandledStepText(step, count, t)}</li>
+              ))}
+            </ul>
+            <div className="nextaction-review-summary-total">
+              {t("Handled ${count} tasks in total", {
+                count: String(handled.totalTasks),
+              })}
+            </div>
+          </>
+        )}
+      </section>
+      <section>
+        <h3 className="nextaction-review-group-title">
+          {t("Since last full review (${count} days)", { count: String(days) })}
+        </h3>
+        <div>
+          {t("Completed ${completions}, skipped ${skips} recurrences", {
+            completions: String(summary.completedInLookBack),
+            skips: String(skips),
+          })}
+        </div>
+      </section>
+      {remaining && (
+        <div className="nextaction-review-summary-remaining">
+          {t("Still remaining: ${items}", { items: remaining })}
+        </div>
+      )}
       {notOpened.length > 0 && (
         <div className="nextaction-review-summary-unopened">
           <div>{t("Not opened in this review:")}</div>
@@ -708,17 +804,7 @@ function SummaryPage(props: {
           </ul>
         </div>
       )}
-      <AiSummarySection
-        writeAiSummary={props.deps.writeAiSummary}
-        writeSummaryToJournal={props.deps.writeSummaryToJournal}
-        notify={props.deps.taskActions.notify}
-      />
-      <div>
-        <Button variant="solid" onClick={props.onComplete}>
-          <i className="ti ti-circle-check" aria-hidden="true" />
-          {t("Complete review")}
-        </Button>
-      </div>
+      <AiSummarySection summary={aiSummary} />
     </div>
   );
 }
@@ -763,60 +849,82 @@ function ReviewStart(props: {
   );
 }
 
-/** The step bar: every step in order, numbered; the ones not built disabled. */
+/** The ordered review steps, with the current step number beside them. */
 function StepBar(props: {
   current: FullReviewStepId;
   opened: readonly FullReviewStepId[];
   onOpen: (step: FullReviewStepId) => void;
 }) {
   const { Tooltip } = orca.components;
+  const currentNumber =
+    fullReviewSteps.findIndex((step) => step.id === props.current) + 1;
   return (
-    <nav className="nextaction-review-steps" aria-label={t("Review steps")}>
+    <div className="nextaction-review-steps">
       <ol>
         {fullReviewSteps.map((step, index) => {
           const available = isAvailable(step);
           const current = step.id === props.current;
-          const opened = props.opened.includes(step.id);
-          const item = (
-            <button
-              type="button"
-              className="nextaction-review-step"
-              aria-current={current ? "step" : undefined}
-              data-opened={(opened && !current) || undefined}
-              disabled={!available}
-              onClick={() => props.onOpen(step.id)}
-            >
-              <span className="nextaction-review-step-number">
-                {opened && !current ? (
-                  <i className="ti ti-check" aria-hidden="true" />
-                ) : (
-                  index + 1
-                )}
-              </span>
-              <span className="nextaction-review-step-label">
-                {step.label()}
-              </span>
-              {opened && !current && (
-                <span className="nextaction-visually-hidden">
-                  {t("(opened)")}
-                </span>
-              )}
-            </button>
-          );
+          const opened = current || props.opened.includes(step.id);
+          const name = step.label();
           return (
             <li key={step.id}>
-              {available ? (
-                item
-              ) : (
-                <Tooltip text={t("Not available yet")}>
-                  <span>{item}</span>
-                </Tooltip>
-              )}
+              <Tooltip
+                text={available ? name : t("Not available yet")}
+                defaultPlacement="bottom"
+              >
+                <span>
+                  <button
+                    type="button"
+                    className="nextaction-review-step"
+                    aria-label={t("${number}. ${name} ${status}", {
+                      number: String(index + 1),
+                      name,
+                      status: opened ? t("(opened)") : t("(not opened)"),
+                    })}
+                    aria-current={current ? "step" : undefined}
+                    data-opened={opened || undefined}
+                    disabled={!available}
+                    onClick={() => props.onOpen(step.id)}
+                  />
+                </span>
+              </Tooltip>
             </li>
           );
         })}
       </ol>
-    </nav>
+      <span className="nextaction-review-step-count">
+        {currentNumber}/{fullReviewSteps.length}
+      </span>
+    </div>
+  );
+}
+
+function ReviewStepButton(props: {
+  direction: "previous" | "next";
+  onClick?: () => void;
+}) {
+  const { Button, Tooltip } = orca.components;
+  const { tier } = usePanel();
+  const previous = props.direction === "previous";
+  const label = previous ? t("Previous") : t("Next");
+  const button = (
+    <Button
+      variant="outline"
+      aria-label={label}
+      disabled={!props.onClick}
+      onClick={props.onClick}
+    >
+      {previous && <i className="ti ti-chevron-left" aria-hidden="true" />}
+      {tier !== "narrow" && label}
+      {!previous && <i className="ti ti-chevron-right" aria-hidden="true" />}
+    </Button>
+  );
+  return tier === "narrow" ? (
+    <Tooltip text={label} defaultPlacement="bottom">
+      <span>{button}</span>
+    </Tooltip>
+  ) : (
+    button
   );
 }
 
@@ -855,7 +963,7 @@ function BackButton(props: { onClick: () => void }) {
   );
 }
 
-/** A full review's page: the step bar, the step's list, "Previous / Next". */
+/** A full review's page: navigation and the current step. */
 function FullReviewPage(props: {
   query: ViewQuery<ReadReviewResult>;
   deps: ReviewViewDeps;
@@ -864,6 +972,7 @@ function FullReviewPage(props: {
   onLeave: () => void;
   /** The summary's "Complete review". */
   onComplete: () => void;
+  openShare: ReturnType<typeof createOpenReviewShare>;
 }) {
   const { query, deps, page, onOpen } = props;
   const { Button } = orca.components;
@@ -882,11 +991,37 @@ function FullReviewPage(props: {
   return (
     <>
       <BackButton onClick={props.onLeave} />
-      <StepBar current={page.step} opened={page.opened} onOpen={onOpen} />
-      <div className="nextaction-review-title">
-        <ViewHeader title={step.label()} count={total} countInEveryTier />
-        <CaptureButton onClick={() => deps.openQuickCapture()} />
-      </div>
+      <nav
+        className="nextaction-review-navigation"
+        aria-label={t("Review steps")}
+      >
+        <ReviewStepButton
+          direction="previous"
+          onClick={previous ? () => onOpen(previous.id) : undefined}
+        />
+        <StepBar current={page.step} opened={page.opened} onOpen={onOpen} />
+        {page.step === "summary" ? (
+          <Button
+            variant="solid"
+            disabled={state.kind !== "loaded"}
+            onClick={props.onComplete}
+          >
+            <i className="ti ti-circle-check" aria-hidden="true" />
+            {t("Complete review")}
+          </Button>
+        ) : (
+          <ReviewStepButton
+            direction="next"
+            onClick={next ? () => onOpen(next.id) : undefined}
+          />
+        )}
+      </nav>
+      {page.step !== "summary" && (
+        <div className="nextaction-review-title">
+          <ViewHeader title={step.label()} count={total} countInEveryTier />
+          <CaptureButton onClick={() => deps.openQuickCapture()} />
+        </div>
+      )}
       {page.step === "lookBack" && (
         <LookBackHistory query={query} deps={deps} />
       )}
@@ -895,7 +1030,9 @@ function FullReviewPage(props: {
           {t("Planned but not done")}
         </h3>
       )}
-      {step.list && <StepList query={query} deps={deps} list={step.list} />}
+      {step.list && (
+        <StepList query={query} deps={deps} list={step.list} fullReview />
+      )}
       {page.step === "projects" && (
         <ProjectsStepPage query={query} deps={deps} />
       )}
@@ -903,29 +1040,11 @@ function FullReviewPage(props: {
         <SummaryPage
           query={query}
           deps={deps}
+          openShare={props.openShare}
           opened={page.opened}
           onOpen={onOpen}
-          onComplete={props.onComplete}
         />
       )}
-      <div className="nextaction-review-pager">
-        <Button
-          variant="outline"
-          disabled={!previous}
-          onClick={() => previous && onOpen(previous.id)}
-        >
-          <i className="ti ti-chevron-left" aria-hidden="true" />
-          {t("Previous")}
-        </Button>
-        <Button
-          variant="outline"
-          disabled={!next}
-          onClick={() => next && onOpen(next.id)}
-        >
-          {t("Next")}
-          <i className="ti ti-chevron-right" aria-hidden="true" />
-        </Button>
-      </div>
     </>
   );
 }
@@ -936,6 +1055,7 @@ function FullReviewPage(props: {
  * opening starts from what the notes hold then.
  */
 export function createReviewView(deps: ReviewViewDeps): PanelView {
+  const openShare = createOpenReviewShare(deps);
   /**
    * The tasks listed in the step shown, each with the day it was listed
    * under for the tasks due for review: every one stays in its place,
@@ -990,9 +1110,8 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
     return { step: keeping, tasks: new Set(keep.keys()) };
   };
   /** Remembers where each task still in the step is listed, while keeping. */
-  const remember = (read: ReadReviewResult) => {
-    if (keeping === undefined) return;
-    if (keeping === "projects") {
+  const remember = (read: ReadReviewResult, step: KeptStep) => {
+    if (step === "projects") {
       if (read.projects.kind !== "projects") return;
       for (const group of read.projects.groups) {
         for (const node of group.projects) {
@@ -1001,21 +1120,50 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
       }
       return;
     }
-    if (isDatedReviewStep(keeping)) {
-      for (const item of read.steps[keeping].items) {
+    if (isDatedReviewStep(step)) {
+      for (const item of read.steps[step].items) {
         if (!item.kept) keep.set(item.task.id, item.dueOn);
       }
       return;
     }
-    for (const item of read.steps[keeping].items) {
+    for (const item of read.steps[step].items) {
       if (!item.kept) keep.set(item.task.id, null);
     }
   };
-  const query = createViewQuery(async () => {
-    const read = await deps.readReview({ keep: keepOption() });
-    remember(read);
-    return read;
-  }, deps.changes);
+  const query = createViewQuery(
+    () => deps.readReview({ keep: keepOption() }),
+    deps.changes,
+  );
+  /**
+   * Set while the step just left reads again: the step opening next, in
+   * the same commit, takes that read as its first instead of reading too.
+   */
+  let readOnLeave = false;
+
+  /**
+   * Counts what `step` lists as handled there once a read tells the task
+   * was changed out of it (GLOSSARY: 本次回顾处理的任务, `handledByChange`):
+   * each task as first read after the step opened, against every later
+   * read. Into the full review under way when the step opened: a read that
+   * ends after it was completed or given up records nothing.
+   */
+  function watchHandled(step: ReviewStepKey, handling: ReviewHandling) {
+    const listed = new Map<TaskId, ListedInReviewStep>();
+    return (read: ReadReviewResult) => {
+      for (const [id, entry] of listed) {
+        const now = read.tasks.get(id);
+        if (!handledByChange(step, entry, now)) continue;
+        handling.recordTask(step, now ?? entry.task);
+        listed.delete(id);
+      }
+      const days = { today: read.today, startsBy: read.startsBy };
+      for (const item of read.steps[step].items) {
+        if (!item.kept && !listed.has(item.task.id)) {
+          listed.set(item.task.id, { task: item.task, days });
+        }
+      }
+    };
+  }
 
   /** Tasks due for review: kept ones are not counted. */
   const useCount = () => {
@@ -1027,21 +1175,57 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
 
   /**
    * Keeps what `step` lists while it shows; leaving it (another step, the
-   * page, the view) forgets it and reads again.
+   * page, the view) forgets it and reads again. In a full review it also
+   * counts the tasks changed out of the step (`watchHandled`), from the
+   * reads started after it opened, the one read on leaving it included:
+   * a change made just before leaving still counts in it, even when the
+   * plugin panel closes.
    */
   function useKeepWhileShown(step: KeptStep | undefined) {
     React.useEffect(() => {
       if (step === undefined) return;
       keeping = step;
-      // What shows already, read before the step opened.
+      const handling = deps.page.handling();
+      const observe =
+        step !== "projects" && handling
+          ? watchHandled(step, handling)
+          : undefined;
+      // What shows already, read before the step opened: kept in place,
+      // but not what the step's tasks were when it opened.
       const shown = query.current();
-      if (shown.kind === "loaded") remember(shown.data);
+      if (shown.kind === "loaded") remember(shown.data, step);
+      const stop = query.subscribe(() => {
+        const state = query.current();
+        if (state.kind !== "loaded") return;
+        remember(state.data, step);
+        observe?.(state.data);
+      });
+      // Only the latest read's outcome shows: from here on, each started
+      // after the step opened.
+      if (observe && !readOnLeave && query.current().kind !== "loading") {
+        query.reload();
+      }
       return () => {
+        // The read on leaving, still for this step; it keeps the query
+        // going until it ends, should the panel be closing.
+        const stopLeaving = observe
+          ? query.subscribe(() => {
+              const state = query.current();
+              if (state.kind === "loading") return;
+              stopLeaving?.();
+              if (state.kind === "loaded") observe(state.data);
+            })
+          : undefined;
+        stop();
         keeping = undefined;
         keep.clear();
         keepProjects.clear();
         reviewedProjects.clear();
         query.reload();
+        readOnLeave = true;
+        queueMicrotask(() => {
+          readOnLeave = false;
+        });
       };
     }, [step]);
   }
@@ -1096,6 +1280,7 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
         onOpen={open}
         onLeave={deps.page.clear}
         onComplete={complete}
+        openShare={openShare}
       />
     );
   }

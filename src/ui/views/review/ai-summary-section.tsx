@@ -5,19 +5,11 @@
 // Nothing is written until the user writes it. Verified by hand in Orca
 // (docs/ARCHITECTURE.md §5).
 import * as React from "react";
-import type { WriteAiSummary } from "../../../application/usecases/write-ai-summary";
-import type { WriteSummaryToJournal } from "../../../application/usecases/write-summary-to-journal";
 import { t } from "../../../shared/l10n/l10n";
-import { useAiSummary } from "../../hooks/use-ai-summary";
-import type { Notify } from "../../notify";
+import type { AiSummary } from "../../hooks/use-ai-summary";
 
-export function AiSummarySection(props: {
-  writeAiSummary: WriteAiSummary;
-  writeSummaryToJournal: WriteSummaryToJournal;
-  notify: Notify;
-}) {
+export function AiSummarySection({ summary }: { summary: AiSummary }) {
   const { Button, CompositionTextArea } = orca.components;
-  const summary = useAiSummary(props);
   /** Generating again would replace the user's edits: asking first. */
   const [asking, setAsking] = React.useState(false);
   const { phase } = summary;

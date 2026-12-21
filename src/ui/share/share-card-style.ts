@@ -452,6 +452,27 @@ export const shareCardCss = `
   line-height: 1;
 }
 
+.nextaction-share-card .nextaction-share-review-totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  color: var(--card-muted);
+  font-size: 13px;
+}
+
+.nextaction-share-card .nextaction-share-review-totals strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--card-accent);
+  font-size: 40px;
+  line-height: 1;
+}
+
+.nextaction-share-card .nextaction-share-review-ai-summary {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
 .nextaction-share-card .nextaction-share-stats-chart {
   margin: 0;
 }

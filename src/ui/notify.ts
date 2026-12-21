@@ -205,16 +205,19 @@ export function notifyAdvanceFailure(
  * Changes the status and reports a failure; success says nothing (the icon
  * changes), except for a recurring task that advanced or ended
  * (`notifyAdvanced`). Never throws. Shared by the task menu, the task card
- * and the task panel.
+ * and the task panel. `onChanged` runs once the status changed: not when the
+ * task already had it, nor on a failure.
  */
 export async function changeStatusReporting(
   changeStatus: ChangeStatus,
   notify: Notify,
   id: TaskId,
   status: TaskStatus,
+  onChanged?: () => void,
 ): Promise<void> {
   try {
     const result = await changeStatus(id, status);
+    if (result.kind !== "unchanged") onChanged?.();
     if (result.kind === "advanced") {
       notifyAdvanced(notify, { next: result.next, on: result.completedOn });
     } else if (result.kind === "ended") {

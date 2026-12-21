@@ -140,6 +140,12 @@ export interface DatedReviewItem extends ReviewItem {
 export interface LookBackStepRead extends ReviewStepRead {
   /** Where look back starts: the last full review, or 7 days ago. */
   readonly since: Date;
+  readonly sinceDay: CalendarDate;
+  /**
+   * How many logical days it spans: from `sinceDay` to today, 7 without a
+   * last full review. The summary and the review's share give it.
+   */
+  readonly days: number;
   /**
    * Every completion and skip since the start, one each, the latest first.
    * A history that cannot be read lists none. Each with the project its
@@ -193,6 +199,19 @@ export type ProjectsStepRead =
   | { readonly kind: "paused" };
 
 export interface ReadReviewResult {
+  readonly generatedAt: Date;
+  readonly today: CalendarDate;
+  /**
+   * The last day a start date lets a task in as a next action: today plus
+   * the start preview days.
+   */
+  readonly startsBy: CalendarDate;
+  /**
+   * Every task as it is now, by ID, whatever step it is in or none; a block
+   * that is no longer a task is not in it. For telling what became of the
+   * tasks a step listed (GLOSSARY: 本次回顾处理的任务).
+   */
+  readonly tasks: ReadonlyMap<TaskId, Task>;
   /** Each step's list, by step. */
   readonly steps: {
     /** The tasks in the inbox (GLOSSARY: 收集箱), in the order they were captured. */
@@ -277,7 +296,7 @@ export function createReadReview(
       readTodaysTaskGraph(deps),
       deps.lastFullReview.read(),
     ]);
-    const { snapshot, graph, today, boundary } = read;
+    const { snapshot, graph, today, boundary, now, startsBy } = read;
     const { tasks } = snapshot;
     const keep = options.keep;
     /** The project `task` belongs to, for its card. */
@@ -363,6 +382,7 @@ export function createReadReview(
       .sort(byCapture);
     const inboxTotal = inbox.filter((task) => task.status === "inbox").length;
     const since = lookBackStart(lastFullReviewAt, today, boundary);
+    const sinceDay = logicalDay(since, boundary);
     const looked = lookBack(
       tasks.map((item) => ({
         task: item.task,
@@ -435,7 +455,12 @@ export function createReadReview(
     // projects stand now, whatever this review did to them.
     const countProjects = (has: (node: ProjectNode) => boolean) =>
       projectsStep.nodes.filter(has).length;
+    const lookBackDays = daysBetween(sinceDay, today);
     return {
+      generatedAt: now,
+      today,
+      startsBy,
+      tasks: new Map(tasks.map(({ task }) => [task.id, task])),
       steps: {
         inbox: {
           items: inbox.map((task) => ({
@@ -450,6 +475,8 @@ export function createReadReview(
         someday: byScore("someday", (entry) => entry.task.status === "someday"),
         lookBack: {
           since,
+          sinceDay,
+          days: lookBackDays,
           entries: looked.entries.map((entry) => ({
             ...entry,
             project: projectOf(entry.task),
@@ -488,7 +515,7 @@ export function createReadReview(
       },
       lastFullReview: lastFullReviewAt && {
         at: lastFullReviewAt,
-        daysAgo: daysBetween(logicalDay(lastFullReviewAt, boundary), today),
+        daysAgo: lookBackDays,
       },
     };
   };

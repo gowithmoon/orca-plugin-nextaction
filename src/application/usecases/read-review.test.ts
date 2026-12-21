@@ -24,7 +24,7 @@ const plan = (last: number | null, on: number | null = null): ReviewRead => ({
   },
 });
 
-function setup(lastFullReviewAt: string | null = null) {
+function setup(lastFullReviewAt: string | null = null, previewDays = 0) {
   const repository = createInMemoryTaskRepository();
   const lastFullReview = createInMemoryLastFullReview(lastFullReviewAt);
   const readReview = createReadReview({
@@ -32,7 +32,7 @@ function setup(lastFullReviewAt: string | null = null) {
     // Wednesday October 14, 2026, 09:00 in UTC+8: the logical day October 14.
     clock: createFixedClock("2026-10-14T09:00:00+08:00"),
     dayBoundary: createFixedDayBoundary(),
-    startPreviewDays: createFixedStartPreviewDays(),
+    startPreviewDays: createFixedStartPreviewDays(previewDays),
     lastFullReview,
   });
   return { repository, lastFullReview, readReview };
@@ -339,6 +339,29 @@ describe("read review", () => {
     });
   });
 
+  describe("the tasks as they are now", () => {
+    it("reads every task by its ID, whatever step it is in or none", async () => {
+      const { repository, readReview } = setup();
+      repository.addTask({ id: 1, status: "inbox" });
+      repository.addTask({ id: 2, status: "done" });
+
+      const { tasks } = await readReview();
+
+      expect(tasks.get(1)?.status).toBe("inbox");
+      expect(tasks.get(2)?.status).toBe("done");
+      expect(tasks.get(3)).toBeUndefined();
+    });
+
+    it("gives the last day a start date lets a next action in: today plus the preview days", async () => {
+      const { readReview } = setup(null, 2);
+
+      const { today, startsBy } = await readReview();
+
+      expect(today).toEqual(october(14));
+      expect(startsBy).toEqual(october(16));
+    });
+  });
+
   describe("tasks in several steps", () => {
     it("lists a task in every step it belongs to", async () => {
       const { repository, readReview } = setup();
@@ -454,6 +477,15 @@ describe("read review", () => {
 
       expect(lookBack.entries.map((item) => item.task.id)).toEqual([2]);
       expect(lookBack.since).toEqual(new Date("2026-10-07T05:00:00+08:00"));
+    });
+
+    it("spans the logical days from its start to today", async () => {
+      // Completed on the logical day October 9; today is October 14.
+      const since = setup("2026-10-09T20:00:00+08:00");
+      const fallback = setup(null);
+
+      expect((await since.readReview()).steps.lookBack.days).toBe(5);
+      expect((await fallback.readReview()).steps.lookBack.days).toBe(7);
     });
 
     it("lists the tasks created since the last full review, the earliest first, whatever their status", async () => {

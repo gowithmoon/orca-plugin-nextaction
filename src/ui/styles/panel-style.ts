@@ -287,46 +287,83 @@ export const panelCss = `
   flex: 0 0 auto;
 }
 
-/*
- * The step bar: every step, numbered, in one row that wraps; the current one
- * filled as the navigation's pills, the ones opened with a check, the ones
- * not built yet faint.
- */
+/* Full review navigation sticks to the top of the scrolling view. */
+.nextaction-review-navigation {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--orca-spacing-sm);
+  margin: 0 calc(var(--orca-spacing-lg) * -1) var(--orca-spacing-md);
+  padding: var(--orca-spacing-sm) var(--orca-spacing-lg);
+  background-color: var(--orca-color-bg-1);
+  border-bottom: var(--orca-border-separator);
+}
+
+.nextaction-review-navigation > :not(.nextaction-review-steps) {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
 .nextaction-review-steps {
-  margin-bottom: var(--orca-spacing-md);
+  display: flex;
+  align-items: center;
+  gap: var(--orca-spacing-sm);
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .nextaction-review-steps > ol {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--orca-spacing-xs);
+  flex: 1 1 auto;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.nextaction-review-steps > ol > li {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.nextaction-review-steps > ol > li > span {
+  display: block;
+}
+
 .nextaction-review-step {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: var(--orca-spacing-xs);
-  padding: var(--orca-spacing-xs) var(--orca-spacing-sm);
+  width: 100%;
+  height: max(24px, var(--orca-height-segmented));
+  padding: 0;
   border: none;
-  border-radius: var(--orca-radius-md);
+  border-radius: var(--orca-radius-sm);
   background: transparent;
-  color: var(--orca-color-text-2);
-  font: inherit;
-  font-size: var(--orca-fontsize-sm);
   cursor: pointer;
 }
 
-.nextaction-review-step:hover:not(:disabled) {
-  color: var(--orca-color-text-1);
+.nextaction-review-step::before {
+  content: "";
+  width: 100%;
+  height: var(--orca-spacing-xs);
+  border-radius: var(--orca-radius-sm);
+  background-color: var(--orca-color-border);
 }
 
-.nextaction-review-step[aria-current="step"] {
-  background-color: var(--orca-color-bg-2);
-  color: var(--orca-color-text-1);
-  font-weight: var(--orca-fontweight-lg);
+.nextaction-review-step[data-opened]::before {
+  background-color: var(--orca-color-text-green, var(--orca-color-primary-5));
+}
+
+.nextaction-review-step[aria-current="step"]::before {
+  height: calc(var(--orca-spacing-xs) + 2px);
+  background-color: var(--orca-color-primary-5);
+}
+
+.nextaction-review-step:hover:not(:disabled)::before {
+  opacity: 0.75;
 }
 
 .nextaction-review-step:disabled {
@@ -339,37 +376,15 @@ export const panelCss = `
   outline-offset: 1px;
 }
 
-.nextaction-review-step-number {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 1.4em;
-  height: 1.4em;
-  border-radius: 999px;
-  border: 1px solid var(--orca-color-border);
+.nextaction-review-step-count {
+  flex: 0 0 auto;
+  color: var(--orca-color-text-2);
   font-size: var(--orca-fontsize-xs);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.nextaction-review-step[data-opened] .nextaction-review-step-number {
-  border-color: transparent;
-  color: var(--orca-color-text-green, var(--orca-color-primary-5));
-}
-
-.nextaction-review-step[aria-current="step"] .nextaction-review-step-number {
-  border-color: var(--orca-color-primary-5);
-  color: var(--orca-color-primary-5);
-}
-
-/* "Previous / Next" below a step's list. */
-.nextaction-review-pager {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--orca-spacing-sm);
-  margin-top: var(--orca-spacing-md);
-}
-
-/* The summary (#101): its numbers, the steps not opened, "Complete review". */
+/* The summary (#309): handled work, look back, and what remains. */
 .nextaction-review-summary {
   display: flex;
   flex-direction: column;
@@ -386,15 +401,14 @@ export const panelCss = `
   list-style: none;
 }
 
-.nextaction-review-summary-counts > li {
-  display: flex;
-  align-items: center;
-  gap: var(--orca-spacing-sm);
+.nextaction-review-summary-total {
+  margin-top: var(--orca-spacing-xs);
+  font-weight: var(--orca-fontweight-lg);
 }
 
-.nextaction-review-summary-count {
-  font-weight: var(--orca-fontweight-lg);
-  font-variant-numeric: tabular-nums;
+.nextaction-review-summary-remaining {
+  color: var(--orca-color-text-2);
+  font-size: var(--orca-fontsize-sm);
 }
 
 .nextaction-review-summary-unopened {

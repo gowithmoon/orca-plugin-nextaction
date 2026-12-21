@@ -104,6 +104,15 @@ export function applyShareEdits(
       ),
     };
   }
+  // The same as My Day's below, written out apart: across the union of the
+  // two, TypeScript cannot tie `kind` to its own `sections`.
+  if (snapshot.kind === "review") {
+    return {
+      ...snapshot,
+      ...editSections(snapshot.sections, edits.hiddenTaskIds),
+      ...content,
+    };
+  }
   const edited = editSections(snapshot.sections, edits.hiddenTaskIds);
   return { ...snapshot, ...edited, ...content };
 }

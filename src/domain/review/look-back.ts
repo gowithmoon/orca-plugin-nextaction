@@ -16,7 +16,7 @@ import {
 } from "../time/logical-day";
 
 /** How far look back reaches without a last full review, in logical days. */
-const fallbackDays = 7;
+export const lookBackFallbackDays = 7;
 
 /**
  * Where look back starts: when the last full review was completed (GLOSSARY:
@@ -30,7 +30,7 @@ export function lookBackStart(
 ): Date {
   return (
     lastFullReview ??
-    logicalDayRange(addDays(today, -fallbackDays), boundary).start
+    logicalDayRange(addDays(today, -lookBackFallbackDays), boundary).start
   );
 }
 

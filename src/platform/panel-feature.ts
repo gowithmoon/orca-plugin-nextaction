@@ -2,6 +2,7 @@ import type { ReadPromptContext } from "../application/ai/prompt-context";
 import type { DayBoundarySetting } from "../application/ports/day-boundary-setting";
 import type { StartPreviewDaysSetting } from "../application/ports/start-preview-days-setting";
 import type { TaskRepository } from "../application/ports/task-repository";
+import { reviewHandledStepText } from "../application/review-handled-text";
 import { createAddToMyDay } from "../application/usecases/add-to-my-day";
 import { createCompleteFullReview } from "../application/usecases/complete-full-review";
 import { createDropTask } from "../application/usecases/drop-task";
@@ -37,6 +38,7 @@ import { createReadProjectGantt } from "../application/usecases/read-project-gan
 import { createReadProjectList } from "../application/usecases/read-project-list";
 import { createReadProjectShare } from "../application/usecases/read-project-share";
 import { createReadReview } from "../application/usecases/read-review";
+import { createReadReviewShare } from "../application/usecases/read-review-share";
 import { createReadStats } from "../application/usecases/read-stats";
 import { createReadStatsShare } from "../application/usecases/read-stats-share";
 import { createReadTaskMap } from "../application/usecases/read-task-map";
@@ -441,10 +443,14 @@ export function createPanelFeature(deps: {
   views.register(
     createReviewView({
       readReview,
+      readReviewShare: createReadReviewShare(readReview),
+      share: deps.share,
       // The AI summary (#205), with Orca's AI chat behind the AiChat port
       // (ADR 0026); read over the same range as look back.
       writeAiSummary: createWriteAiSummary({
         readReview,
+        readHandled: reviewPage.handled.current,
+        handledStepText: (step, count) => reviewHandledStepText(step, count, t),
         chat: createOrcaAiChat(),
         dayBoundary: deps.dayBoundary,
         promptContext: deps.promptContext,
