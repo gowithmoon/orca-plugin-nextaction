@@ -53,6 +53,7 @@ import {
 } from "../hooks/use-task-actions";
 import { useTaskPanelActions } from "../hooks/use-task-panel-actions";
 import { useTaskPanelRelations } from "../hooks/use-task-panel-relations";
+import { ShareButton } from "../share/share-button";
 import { ChoicesField } from "./choices-field";
 import { CompletionHistoryField } from "./completion-history-field";
 import type { OpenCompletionHistoryPopup } from "./completion-history-popup";
@@ -119,6 +120,7 @@ export interface TaskPanelFormDeps {
   openReminderPopup: OpenReminderPopup;
   /** Opens the completion history popup for the task (#209). */
   openCompletionHistoryPopup: OpenCompletionHistoryPopup;
+  openTaskShare: (taskId: TaskId) => void;
   /** The current time, for which reminders are still to come. */
   now: () => Date;
   /** Marks the task reviewed (GLOSSARY: 标记已回顾, #103). */
@@ -158,6 +160,7 @@ function Header(props: {
   task: Task | undefined;
   titleId: string;
   onOpenInNotes: (() => void) | undefined;
+  onShare: (taskId: TaskId) => void;
   onClose: () => void;
 }) {
   const { Button, Tooltip } = orca.components;
@@ -173,22 +176,29 @@ function Header(props: {
       >
         {title ? title.text : t("Task panel")}
       </div>
-      {props.onOpenInNotes && (
-        <Tooltip text={t("Open in notes")}>
+      <div className="nextaction-task-panel-header-actions">
+        {props.onOpenInNotes && (
+          <Tooltip text={t("Open in notes")}>
+            <Button
+              variant="plain"
+              aria-label={t("Open in notes")}
+              onClick={props.onOpenInNotes}
+            >
+              <i className="ti ti-external-link" aria-hidden="true" />
+            </Button>
+          </Tooltip>
+        )}
+        {task && <ShareButton onClick={() => props.onShare(task.id)} />}
+        <Tooltip text={t("Close")}>
           <Button
             variant="plain"
-            aria-label={t("Open in notes")}
-            onClick={props.onOpenInNotes}
+            aria-label={t("Close")}
+            onClick={props.onClose}
           >
-            <i className="ti ti-external-link" aria-hidden="true" />
+            <i className="ti ti-x" aria-hidden="true" />
           </Button>
         </Tooltip>
-      )}
-      <Tooltip text={t("Close")}>
-        <Button variant="plain" aria-label={t("Close")} onClick={props.onClose}>
-          <i className="ti ti-x" aria-hidden="true" />
-        </Button>
-      </Tooltip>
+      </div>
     </header>
   );
 }
@@ -579,6 +589,7 @@ export function TaskPanelForm(props: TaskPanelFormProps) {
             props.onOpenedInNotes?.();
           })
         }
+        onShare={props.deps.openTaskShare}
         onClose={onClose}
       />
       <div className="nextaction-task-panel-body">{body}</div>

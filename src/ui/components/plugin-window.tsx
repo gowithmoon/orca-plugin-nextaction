@@ -8,9 +8,36 @@
 import * as React from "react";
 import type { Task } from "../../domain/task/task";
 import { t } from "../../shared/l10n/l10n";
-import { useFocusInside } from "../hooks/use-focus-inside";
+import {
+  pluginWindowOverlayClass,
+  useFocusInside,
+} from "../hooks/use-focus-inside";
 import { shownText } from "./format";
 import { PopupLayer } from "./popup-layer";
+
+function keepTabInDialog(event: React.KeyboardEvent<HTMLDivElement>) {
+  const dialog = event.currentTarget;
+  const stops = [
+    ...dialog.querySelectorAll<HTMLElement>(
+      'button, input, select, textarea, a[href], [tabindex], [contenteditable="true"]',
+    ),
+  ].filter(
+    (element) =>
+      element.tabIndex >= 0 &&
+      !element.matches(":disabled") &&
+      element.getClientRects().length > 0,
+  );
+  const first = stops[0];
+  const last = stops.at(-1);
+  const target = event.target;
+  if (
+    !first ||
+    (event.shiftKey ? target === first || target === dialog : target === last)
+  ) {
+    event.preventDefault();
+    (event.shiftKey ? (last ?? dialog) : (first ?? dialog)).focus();
+  }
+}
 
 export function PluginWindow(props: {
   /** Closes the window by unmounting it. */
@@ -32,27 +59,42 @@ export function PluginWindow(props: {
   const { ModalOverlay } = orca.components;
   const dialog = React.useRef<HTMLDivElement>(null);
   const restoreAlways = React.useRef(true);
-  useFocusInside(props.focus ?? dialog, props.restoreFocus ?? restoreAlways);
-  const onKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+  const { zIndex, isTop } = useFocusInside(
+    dialog,
+    props.focus ?? dialog,
+    props.restoreFocus ?? restoreAlways,
+  );
+  const close = () => {
+    if (isTop()) props.onClose();
+  };
+  const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     // Whether ModalOverlay closes on Esc by itself is not measured; a key a
     // control inside already handled (e.g. a picker closing) is left alone.
-    if (e.defaultPrevented || e.nativeEvent.isComposing) return;
+    if (!isTop() || event.defaultPrevented || event.nativeEvent.isComposing)
+      return;
     // Keys from a picker rendered elsewhere in the page (a portal) still
     // bubble here through React: Esc there closes the picker, not the window.
-    if (!e.currentTarget.contains(e.target as Node)) return;
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      props.onClose();
+    if (!event.currentTarget.contains(event.target as Node)) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) close();
       return;
     }
-    props.onKeyDown?.(e);
+    if (zIndex !== undefined && event.key === "Tab") keepTabInDialog(event);
+    if (!event.defaultPrevented) props.onKeyDown?.(event);
   };
   // Always visible while mounted: closing unmounts it at once instead of
   // waiting for `onClosed`, whose timing is not documented, so it can open
   // again right away, afresh.
   return (
-    <ModalOverlay visible={true} canClose={true} onClose={props.onClose}>
+    <ModalOverlay
+      visible={true}
+      canClose={true}
+      onClose={close}
+      className={pluginWindowOverlayClass}
+      style={zIndex === undefined ? undefined : { zIndex }}
+    >
       <PopupLayer>
         <div
           ref={dialog}

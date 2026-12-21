@@ -164,6 +164,7 @@ export function createNextActionPlugin(): Plugin {
     startPreviewDays: preview.startPreviewDays,
     reminderDefaultTime: reminderTime.reminderDefaultTime,
     taskActions: taskActions.taskActions,
+    openTaskShare: sharing.openTaskShare,
   });
   const aiInstructions = createLoadAiInstructions();
   // One reader shared by every AI feature (#203), so a block that is missing
