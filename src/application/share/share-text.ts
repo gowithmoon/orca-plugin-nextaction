@@ -66,15 +66,19 @@ export function shareTextContent(
     return projectShareTextContent(snapshot, t);
   }
   if (snapshot.kind === "task") {
-    const { date, location, rule, completionSummary } = taskShareDetails(
-      snapshot,
-      t,
-    );
+    const { date, rule, completionSummary } = taskShareDetails(snapshot, t);
     const status = taskStatusLabel(snapshot.status, t);
     const paragraphs = [
       t("Status: ${status}", { status: date ? `${status} · ${date}` : status }),
     ];
-    if (location) paragraphs.push(t("Location: ${location}", { location }));
+    if (snapshot.projectName) {
+      paragraphs.push(t("Project: ${name}", { name: snapshot.projectName }));
+    }
+    if (snapshot.parentTaskName) {
+      paragraphs.push(
+        t("Parent task: ${name}", { name: snapshot.parentTaskName }),
+      );
+    }
     if (rule) {
       paragraphs.push(
         t("Repeat: ${rule}", {

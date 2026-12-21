@@ -215,7 +215,8 @@ describe("task share outputs", () => {
         "顺利上线",
         "终于做完了",
         "状态：已完成 · 完成于 2026年10月17日",
-        "位置：网站改版 › 上线准备",
+        "所属项目：网站改版",
+        "父任务：上线准备",
         "重复：每周 · 按固定日程 · 已完成 3 次 · 最近一次 2026年10月17日",
         "重要性：很高 · 紧急度：很低 · 工作量：较小",
         "上下文：@公司、@家里",
@@ -223,6 +224,45 @@ describe("task share outputs", () => {
         "备注：先检查首页\n再检查表单",
       ].join("\n"),
     );
+  });
+
+  it("shares the project without a parent task in text and journal paragraphs", () => {
+    setupL10N("zh-CN", { "zh-CN": zhCN });
+    const share = applyShareEdits(
+      { ...snapshot, projectName: "网站改版" },
+      {
+        title: "",
+        shareNote: "",
+        includeCustomProperties: false,
+        hiddenTaskIds: new Set(),
+      },
+    );
+
+    const ratings = "重要性：一般 · 紧急度：一般 · 工作量：一般";
+    expect(formatShareText(share, t)).toBe(
+      `发布新版\n状态：已完成\n所属项目：网站改版\n${ratings}`,
+    );
+    expect(shareJournalParts(share, t)).toEqual([
+      { kind: "paragraph", text: "状态：已完成" },
+      { kind: "paragraph", text: "所属项目：网站改版" },
+      { kind: "paragraph", text: ratings },
+      { kind: "task-section", items: [{ taskId: 2, prefix: "", suffix: "" }] },
+    ]);
+  });
+
+  it("labels the project and parent task separately in English", () => {
+    setupL10N("en", {});
+    const share = applyShareEdits(withDetails, {
+      title: "",
+      shareNote: "",
+      includeCustomProperties: false,
+      hiddenTaskIds: new Set(),
+    });
+
+    expect(formatShareText(share, t).split("\n").slice(2, 4)).toEqual([
+      "Project: 网站改版",
+      "Parent task: 上线准备",
+    ]);
   });
 
   it("writes the share note and details before the task reference and visible subtask references", async () => {
@@ -277,7 +317,7 @@ describe("task share outputs", () => {
             kind: "paragraph",
             text: "状态：进行中 · 截止 2026年10月16日（已逾期）",
           },
-          { kind: "paragraph", text: "位置：上线准备" },
+          { kind: "paragraph", text: "父任务：上线准备" },
           { kind: "paragraph", text: "重复：每天 · 按完成日期" },
           {
             kind: "paragraph",
