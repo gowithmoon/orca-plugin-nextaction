@@ -53,6 +53,7 @@ export interface NextActionViewDeps {
   readNextActions: ReadNextActions;
   readNextActionsShare: ReadNextActionsShare;
   shareCardTheme: MemoryStore<ShareCardTheme>;
+  shareWatermark: MemoryStore<boolean>;
   shareJournal: ShareJournalActions;
   openShareWindow: (node: React.ReactNode) => void;
   /** A card dropped on a block in a note panel links the task there (#127). */
@@ -254,6 +255,7 @@ export function createNextActionView(deps: NextActionViewDeps): PanelView {
                       filter={filter}
                       readNextActionsShare={deps.readNextActionsShare}
                       shareCardTheme={deps.shareCardTheme}
+                      shareWatermark={deps.shareWatermark}
                       shareJournal={deps.shareJournal}
                       notify={deps.taskActions.notify}
                       onClose={() => deps.openShareWindow(null)}

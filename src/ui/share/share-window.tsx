@@ -35,10 +35,12 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   windowTitle: string;
   readShare: () => Promise<Snapshot>;
   shareCardTheme: MemoryStore<ShareCardTheme>;
+  shareWatermark: MemoryStore<boolean>;
   canHideTasks?: boolean;
   renderCard: (props: {
     snapshot: EditedShareSnapshot<Snapshot["kind"]>;
     theme: ShareCardTheme;
+    watermark: boolean;
     cardRef: React.Ref<HTMLElement>;
     onHide: (id: TaskId) => void;
   }) => React.ReactNode;
@@ -46,13 +48,17 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   notify: Notify;
   onClose: () => void;
 }) {
-  const { Button, CompositionInput } = orca.components;
+  const { Button, CompositionInput, Switch } = orca.components;
   const writeShareToJournal = useWriteShareToJournal(props.shareJournal);
   const readOnOpen = React.useRef(props.readShare);
   const pendingRead = React.useRef<Promise<Snapshot>>();
   const theme = React.useSyncExternalStore(
     props.shareCardTheme.subscribe,
     props.shareCardTheme.current,
+  );
+  const watermark = React.useSyncExternalStore(
+    props.shareWatermark.subscribe,
+    props.shareWatermark.current,
   );
   const cardRef = React.useRef<HTMLElement>(null);
   const [format, setFormat] = React.useState<ShareFormat>("image");
@@ -223,13 +229,30 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
         titleId={titleId}
         onClose={close}
       />
-      <ShareFormatSwitch
-        format={format}
-        onChange={(value) => {
-          clearFeedback();
-          setFormat(value);
-        }}
-      />
+      <div className="nextaction-share-toolbar">
+        <ShareFormatSwitch
+          format={format}
+          onChange={(value) => {
+            clearFeedback();
+            setFormat(value);
+          }}
+        />
+        {format === "image" && (
+          <div className="nextaction-share-watermark">
+            <span>{t("Watermark")}</span>
+            <Switch
+              role="switch"
+              aria-label={t("Watermark")}
+              aria-checked={watermark}
+              on={watermark}
+              onChange={(enabled) => {
+                clearFeedback();
+                props.shareWatermark.set(enabled);
+              }}
+            />
+          </div>
+        )}
+      </div>
       <div className="nextaction-share-body">
         {!snapshot || !edited ? (
           <div role={failure ? "alert" : "status"}>
@@ -245,6 +268,7 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
                 {props.renderCard({
                   snapshot: edited,
                   theme,
+                  watermark,
                   cardRef,
                   onHide: hide,
                 })}

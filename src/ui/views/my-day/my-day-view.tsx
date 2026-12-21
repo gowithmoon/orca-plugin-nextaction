@@ -103,6 +103,7 @@ export interface MyDayViewDeps {
   readMyDay: ReadMyDay;
   readMyDayShare: ReadMyDayShare;
   shareCardTheme: MemoryStore<ShareCardTheme>;
+  shareWatermark: MemoryStore<boolean>;
   shareJournal: ShareJournalActions;
   openShareWindow: (node: React.ReactNode) => void;
   readMyDayCandidates: ReadMyDayCandidates;
@@ -615,6 +616,7 @@ export function createMyDayView(deps: MyDayViewDeps): PanelView {
                   <ShareMyDayWindow
                     readMyDayShare={deps.readMyDayShare}
                     shareCardTheme={deps.shareCardTheme}
+                    shareWatermark={deps.shareWatermark}
                     shareJournal={deps.shareJournal}
                     notify={deps.taskActions.notify}
                     onClose={() => deps.openShareWindow(null)}

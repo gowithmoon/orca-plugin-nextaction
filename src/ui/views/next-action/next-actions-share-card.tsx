@@ -17,6 +17,7 @@ import {
 export function NextActionsShareCard(props: {
   snapshot: EditedShareSnapshot<"next-actions">;
   theme: ShareCardTheme;
+  watermark: boolean;
   cardRef: React.Ref<HTMLElement>;
   onHide: (id: TaskId) => void;
 }) {
@@ -29,6 +30,7 @@ export function NextActionsShareCard(props: {
       note={snapshot.note}
       generatedAt={snapshot.generatedAt}
       theme={theme}
+      watermark={props.watermark}
       cardRef={cardRef}
     >
       <div>
