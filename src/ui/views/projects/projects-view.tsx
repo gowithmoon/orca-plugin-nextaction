@@ -93,7 +93,7 @@ import type {
   BoardGroupingStore,
   ProjectBoardStores,
 } from "./project-board-stores";
-import { BackToProjects, ProjectAttributes } from "./project-details";
+import { ProjectAttributes, ProjectDetailsHeader } from "./project-details";
 import {
   GanttCollapseAllButton,
   GanttScaleSwitch,
@@ -124,6 +124,8 @@ export interface ProjectsViewDeps {
   projectMenuItems: () => ProjectMenuItems | undefined;
   /** The project details' attribute area opens the project panel (#234). */
   openProjectPanel: (projectId: ProjectId) => void;
+  /** Opens the project progress share window (#293). */
+  openProjectShare: (projectId: ProjectId) => void;
   /** The collapsed groups, kept in the plugin instance's memory. */
   groups: ProjectGroupsStore;
   /** The project open, `null` for the list; in the plugin instance's memory. */
@@ -898,7 +900,10 @@ export function createProjectsView(deps: ProjectsViewDeps): PanelView {
     const today = deps.today();
     return (
       <div className="nextaction-project-details" data-layout={layout}>
-        <BackToProjects onBack={() => deps.openProject.set(null)} />
+        <ProjectDetailsHeader
+          onBack={() => deps.openProject.set(null)}
+          onShare={() => deps.openProjectShare(open)}
+        />
         {layout === "gantt" ? (
           <DetailsContent
             key="gantt"
