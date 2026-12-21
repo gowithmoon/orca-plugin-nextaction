@@ -8,6 +8,7 @@
 // (ADR 0007). A step's card dragged onto a block in a note panel links the
 // task there (#127). Verified by hand in Orca (docs/ARCHITECTURE.md §5).
 import * as React from "react";
+import { reviewHandledStepText } from "../../../application/review-handled-text";
 import type { AddToMyDay } from "../../../application/usecases/add-to-my-day";
 import type { CompleteFullReview } from "../../../application/usecases/complete-full-review";
 import type { DropTask } from "../../../application/usecases/drop-task";
@@ -32,6 +33,7 @@ import type { WriteAiSummary } from "../../../application/usecases/write-ai-summ
 import type { WriteSummaryToJournal } from "../../../application/usecases/write-summary-to-journal";
 import type { ProjectId } from "../../../domain/project/project";
 import { quickDueDate } from "../../../domain/review/due-steps";
+import { lookBackFallbackDays } from "../../../domain/review/look-back";
 import type { CalendarDate, Task, TaskId } from "../../../domain/task/task";
 import type { ChangeSignalSource } from "../../../shared/change-signal";
 import { t } from "../../../shared/l10n/l10n";
@@ -274,7 +276,7 @@ function RescheduleButton(props: {
 }
 
 /** What each card action does, and when a card offers it. */
-function useCardActionButtons(deps: ReviewViewDeps) {
+function useCardActionButtons(deps: ReviewViewDeps, step?: ReviewStepKey) {
   const actions = useTaskActions(deps.taskActions);
   const markReviewed = useMarkReviewed(
     deps.markReviewed,
@@ -283,10 +285,15 @@ function useCardActionButtons(deps: ReviewViewDeps) {
   const review = useReviewCardActions({
     addToMyDay: deps.addToMyDay,
     dropTask: deps.dropTask,
+    changeStatus: deps.taskActions.changeStatus,
     editTask: deps.editTask,
     notify: deps.taskActions.notify,
   });
-  /** The button for `action` on `task`; `null` when it is not offered. */
+  const onHandled = (task: Task) => {
+    const handling = deps.page.handling();
+    if (handling && step) return () => handling.recordTask(step, task);
+  };
+  /** The button for the action on this task, or null when it is not offered. */
   const button = (action: ReviewCardAction, task: Task) => {
     switch (action) {
       case "markReviewed":
@@ -295,7 +302,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             key={action}
             label={t("Mark reviewed")}
             icon="ti ti-checks"
-            onClick={() => markReviewed(task.id)}
+            onClick={() => markReviewed(task.id, onHandled(task))}
           />
         ) : null;
       case "addToMyDay":
@@ -304,7 +311,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             key={action}
             label={t("Add to My Day")}
             icon="ti ti-sun"
-            onClick={() => review.addToMyDay(task.id)}
+            onClick={() => review.addToMyDay(task.id, onHandled(task))}
           />
         );
       // A kept card that changed already offers nothing the status menu
@@ -315,7 +322,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             key={action}
             label={t("Back to todo")}
             icon="ti ti-arrow-back-up"
-            onClick={() => actions.changeStatus(task, "todo")}
+            onClick={() => review.backToTodo(task.id, onHandled(task))}
           />
         ) : null;
       case "activate":
@@ -324,7 +331,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             key={action}
             label={t("Activate")}
             icon="ti ti-player-play"
-            onClick={() => actions.changeStatus(task, "todo")}
+            onClick={() => review.backToTodo(task.id, onHandled(task))}
           />
         ) : null;
       case "drop":
@@ -334,7 +341,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             label={t("Drop task")}
             icon="ti ti-trash"
             dangerous
-            onClick={() => review.drop(task.id)}
+            onClick={() => review.drop(task.id, onHandled(task))}
           />
         );
       case "changeReviewInterval":
@@ -343,7 +350,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             key={action}
             label={t("Change review interval")}
             icon="ti ti-calendar"
-            onClick={() => deps.openReviewPopup(task)}
+            onClick={() => deps.openReviewPopup(task, onHandled(task))}
           />
         );
       // A kept card can be rescheduled again: the user may change their mind.
@@ -353,7 +360,7 @@ function useCardActionButtons(deps: ReviewViewDeps) {
             key={action}
             task={task}
             today={deps.today()}
-            onChoose={(due) => review.reschedule(task.id, due)}
+            onChoose={(due) => review.reschedule(task.id, due, onHandled(task))}
           />
         );
     }
@@ -366,10 +373,14 @@ function StepList(props: {
   query: ViewQuery<ReadReviewResult>;
   deps: ReviewViewDeps;
   list: ReviewStepList;
+  fullReview?: boolean;
 }) {
   const { query, deps, list } = props;
   const state = useViewQuery(query);
-  const { actions, button } = useCardActionButtons(deps);
+  const { actions, button } = useCardActionButtons(
+    deps,
+    props.fullReview ? list.key : undefined,
+  );
   const menuItems = deps.menuItems();
   const { selectedTaskId, selectTask } = usePanel();
   const menuPlace = React.useMemo(() => ({ selectTask }), [selectTask]);
@@ -498,7 +509,12 @@ function ProjectsStepPage(props: {
                 <CardButton
                   label={t("Mark reviewed")}
                   icon="ti ti-checks"
-                  onClick={() => markReviewed(node.project.id)}
+                  onClick={() => {
+                    const handling = deps.page.handling();
+                    markReviewed(node.project.id, () =>
+                      handling?.recordProject(node.project),
+                    );
+                  }}
                 />
               )}
               <CardButton
@@ -618,8 +634,8 @@ function LookBackHistory(props: {
 }
 
 /**
- * The summary (#101): how the system stands now, the steps not opened in
- * this full review (a reminder only).
+ * The summary (#309): handled work, look back, what remains, and the
+ * steps still unopened.
  */
 function SummaryPage(props: {
   query: ViewQuery<ReadReviewResult>;
@@ -628,6 +644,10 @@ function SummaryPage(props: {
   onOpen: (step: FullReviewStepId) => void;
 }) {
   const { Button } = orca.components;
+  const handled = React.useSyncExternalStore(
+    props.deps.page.handled.subscribe,
+    props.deps.page.handled.current,
+  );
   const state = useViewQuery(props.query);
   if (state.kind === "loading") return <TaskListPlaceholder />;
   if (state.kind === "paused") return <PausedNotice />;
@@ -642,57 +662,71 @@ function SummaryPage(props: {
       />
     );
   }
-  const { steps, summary } = state.data;
+  const { steps, summary, lastFullReview } = state.data;
   const notOpened = fullReviewSteps.filter(
     (step) =>
       step.id !== "summary" &&
       isAvailable(step) &&
       !props.opened.includes(step.id),
   );
-  const rows: readonly { label: string; count: number; icon: string }[] = [
-    {
-      label: t("Left in the inbox"),
-      count: steps.inbox.total,
-      icon: "ti ti-inbox",
-    },
-    {
-      label: t("Overdue tasks"),
-      count: steps.overdue.total,
-      icon: "ti ti-alert-circle",
-    },
-    {
-      label: t("Completions in look back"),
-      count: summary.completedInLookBack,
-      icon: "ti ti-circle-check",
-    },
-    {
-      label: t("Tasks due for review"),
-      count: steps.dueForReview.total,
-      icon: "ti ti-list-check",
-    },
-    // The icons of the project row's signals.
+  const days = lastFullReview?.daysAgo ?? lookBackFallbackDays;
+  const skips = steps.lookBack.entries.filter(
+    (entry) => entry.kind === "skip",
+  ).length;
+  const remaining = [
+    { label: t("Inbox tasks"), count: steps.inbox.total },
+    { label: t("Overdue tasks"), count: steps.overdue.total },
     {
       label: t("Projects with no next action"),
       count: summary.projectsWithNoNextAction,
-      icon: "ti ti-alert-triangle",
     },
     {
       label: t("Projects without progress"),
       count: summary.projectsWithoutProgress,
-      icon: "ti ti-clock",
     },
-  ];
+  ]
+    .filter(({ count }) => count > 0)
+    .map(({ label, count }) =>
+      t("${label} (${count})", { label, count: String(count) }),
+    )
+    .join(t(", "));
   return (
     <div className="nextaction-review-summary">
-      <ul className="nextaction-review-summary-counts">
-        {rows.map((row) => (
-          <li key={row.label}>
-            <i className={row.icon} aria-hidden="true" />
-            <span>{row.label}</span>
-            <span className="nextaction-review-summary-count">{row.count}</span>
-          </li>
-        ))}
-      </ul>
+      <section>
+        <h3 className="nextaction-review-group-title">{t("This review")}</h3>
+        {handled.steps.length === 0 ? (
+          <div>{t("No tasks handled in this review")}</div>
+        ) : (
+          <>
+            <ul className="nextaction-review-summary-counts">
+              {handled.steps.map(({ step, count }) => (
+                <li key={step}>{reviewHandledStepText(step, count, t)}</li>
+              ))}
+            </ul>
+            <div className="nextaction-review-summary-total">
+              {t("Handled ${count} tasks in total", {
+                count: String(handled.totalTasks),
+              })}
+            </div>
+          </>
+        )}
+      </section>
+      <section>
+        <h3 className="nextaction-review-group-title">
+          {t("Since last full review (${count} days)", { count: String(days) })}
+        </h3>
+        <div>
+          {t("Completed ${completions}, skipped ${skips} recurrences", {
+            completions: String(summary.completedInLookBack),
+            skips: String(skips),
+          })}
+        </div>
+      </section>
+      {remaining && (
+        <div className="nextaction-review-summary-remaining">
+          {t("Still remaining: ${items}", { items: remaining })}
+        </div>
+      )}
       {notOpened.length > 0 && (
         <div className="nextaction-review-summary-unopened">
           <div>{t("Not opened in this review:")}</div>
@@ -934,7 +968,9 @@ function FullReviewPage(props: {
           {t("Planned but not done")}
         </h3>
       )}
-      {step.list && <StepList query={query} deps={deps} list={step.list} />}
+      {step.list && (
+        <StepList query={query} deps={deps} list={step.list} fullReview />
+      )}
       {page.step === "projects" && (
         <ProjectsStepPage query={query} deps={deps} />
       )}
@@ -1010,9 +1046,8 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
     return { step: keeping, tasks: new Set(keep.keys()) };
   };
   /** Remembers where each task still in the step is listed, while keeping. */
-  const remember = (read: ReadReviewResult) => {
-    if (keeping === undefined) return;
-    if (keeping === "projects") {
+  const remember = (read: ReadReviewResult, step: KeptStep) => {
+    if (step === "projects") {
       if (read.projects.kind !== "projects") return;
       for (const group of read.projects.groups) {
         for (const node of group.projects) {
@@ -1021,21 +1056,20 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
       }
       return;
     }
-    if (isDatedReviewStep(keeping)) {
-      for (const item of read.steps[keeping].items) {
+    if (isDatedReviewStep(step)) {
+      for (const item of read.steps[step].items) {
         if (!item.kept) keep.set(item.task.id, item.dueOn);
       }
       return;
     }
-    for (const item of read.steps[keeping].items) {
+    for (const item of read.steps[step].items) {
       if (!item.kept) keep.set(item.task.id, null);
     }
   };
-  const query = createViewQuery(async () => {
-    const read = await deps.readReview({ keep: keepOption() });
-    remember(read);
-    return read;
-  }, deps.changes);
+  const query = createViewQuery(
+    () => deps.readReview({ keep: keepOption() }),
+    deps.changes,
+  );
 
   /** Tasks due for review: kept ones are not counted. */
   const useCount = () => {
@@ -1053,10 +1087,24 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
     React.useEffect(() => {
       if (step === undefined) return;
       keeping = step;
+      const handling = deps.page.handling();
       // What shows already, read before the step opened.
       const shown = query.current();
-      if (shown.kind === "loaded") remember(shown.data);
+      if (shown.kind === "loaded") remember(shown.data, step);
+      const stop = query.subscribe(() => {
+        const state = query.current();
+        if (state.kind !== "loaded") return;
+        remember(state.data, step);
+        const page = deps.page.current();
+        if (step === "projects" || page.kind !== "full" || page.step !== step) {
+          return;
+        }
+        for (const item of state.data.steps[step].items) {
+          if (item.kept) handling?.recordTask(step, item.task);
+        }
+      });
       return () => {
+        stop();
         keeping = undefined;
         keep.clear();
         keepProjects.clear();

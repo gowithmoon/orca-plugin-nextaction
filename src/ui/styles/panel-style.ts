@@ -384,7 +384,7 @@ export const panelCss = `
   white-space: nowrap;
 }
 
-/* The summary (#101): its numbers and the steps not opened. */
+/* The summary (#309): handled work, look back, and what remains. */
 .nextaction-review-summary {
   display: flex;
   flex-direction: column;
@@ -401,15 +401,14 @@ export const panelCss = `
   list-style: none;
 }
 
-.nextaction-review-summary-counts > li {
-  display: flex;
-  align-items: center;
-  gap: var(--orca-spacing-sm);
+.nextaction-review-summary-total {
+  margin-top: var(--orca-spacing-xs);
+  font-weight: var(--orca-fontweight-lg);
 }
 
-.nextaction-review-summary-count {
-  font-weight: var(--orca-fontweight-lg);
-  font-variant-numeric: tabular-nums;
+.nextaction-review-summary-remaining {
+  color: var(--orca-color-text-2);
+  font-size: var(--orca-fontsize-sm);
 }
 
 .nextaction-review-summary-unopened {

@@ -78,7 +78,7 @@ export interface ReviewPopupDeps {
 }
 
 /** Opens the popup for `task`, replacing one already open. */
-export type OpenReviewPopup = (task: Task) => void;
+export type OpenReviewPopup = (task: Task, onHandled?: () => void) => void;
 
 /** What the project's review popup needs (#274), as `ReviewPopupDeps`. */
 export interface ProjectReviewPopupDeps {
@@ -360,8 +360,9 @@ function ReviewPopup<S extends Reviewable>(props: {
   onClose: () => void;
   /** Shows the popup afresh for it as read again. */
   onReopen: (subject: S) => void;
+  onHandled?: () => void;
 }) {
-  const { subject, deps, onClose, onReopen } = props;
+  const { subject, deps, onClose, onReopen, onHandled } = props;
   const { texts } = deps;
   const { Button, Input, Segmented } = orca.components;
   const idPrefix = React.useId();
@@ -426,6 +427,7 @@ function ReviewPopup<S extends Reviewable>(props: {
     setBusy(true);
     try {
       await write();
+      onHandled?.();
       onClose();
     } catch (error) {
       // The popup stays, with what was chosen.
@@ -642,10 +644,23 @@ export function createReviewPopup(options: {
     today: deps.today,
     notify: deps.notify,
   };
-  return createTaskWindow<ReviewWindowDeps<Task>, Task>(ReviewWindow, {
-    deps: windowDeps,
-    render: options.render,
-  });
+  type Request = {
+    task: Task;
+    onHandled?: () => void;
+  };
+  const open = createTaskWindow<ReviewWindowDeps<Task>, Request>(
+    ({ task: { task, onHandled }, deps, onClose, onReopen }) => (
+      <ReviewPopup
+        subject={task}
+        deps={deps}
+        onClose={onClose}
+        onReopen={(task) => onReopen({ task, onHandled })}
+        onHandled={onHandled}
+      />
+    ),
+    { deps: windowDeps, render: options.render },
+  );
+  return (task, onHandled) => open({ task, onHandled });
 }
 
 /**

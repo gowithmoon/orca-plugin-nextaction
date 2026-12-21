@@ -10,12 +10,13 @@ import { type Notify, notifyMarkReviewedFailure } from "../notify";
 export function useMarkReviewed(
   markReviewed: MarkReviewed,
   notify: Notify,
-): (id: TaskId) => void {
+): (id: TaskId, onHandled?: () => void) => void {
   return React.useCallback(
-    (id) => {
+    (id, onHandled) => {
       void (async () => {
         try {
           await markReviewed(id);
+          onHandled?.();
         } catch (error) {
           notifyMarkReviewedFailure(notify, error);
         }

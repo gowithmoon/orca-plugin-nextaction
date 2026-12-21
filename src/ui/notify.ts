@@ -212,9 +212,11 @@ export async function changeStatusReporting(
   notify: Notify,
   id: TaskId,
   status: TaskStatus,
+  onSuccess?: () => void,
 ): Promise<void> {
   try {
     const result = await changeStatus(id, status);
+    onSuccess?.();
     if (result.kind === "advanced") {
       notifyAdvanced(notify, { next: result.next, on: result.completedOn });
     } else if (result.kind === "ended") {
