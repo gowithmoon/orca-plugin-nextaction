@@ -11,6 +11,7 @@
 // Verified by hand in Orca (docs/ARCHITECTURE.md §5).
 import * as React from "react";
 import type { ProjectNode } from "../../../application/usecases/read-all-tasks";
+import { progressValue } from "../../../domain/project/progress";
 import type { CalendarDate } from "../../../domain/task/task";
 import { defaultRating } from "../../../domain/task/task";
 import { t } from "../../../shared/l10n/l10n";
@@ -22,11 +23,7 @@ import {
 import { ContextMenu } from "../../components/popup-controls";
 import type { ProjectMenuItems } from "../../project-menu/menu-items";
 import { ProjectMenu } from "../../project-menu/project-menu";
-import {
-  ProjectStatusIcon,
-  progressValue,
-  signalChips,
-} from "../all-tasks/project-row";
+import { ProjectStatusIcon, signalChips } from "../all-tasks/project-row";
 
 /** The "‹ Projects" button above the attribute area. */
 export function BackToProjects(props: { onBack: () => void }) {

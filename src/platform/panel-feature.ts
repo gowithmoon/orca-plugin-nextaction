@@ -29,12 +29,16 @@ import { createReadInbox } from "../application/usecases/read-inbox";
 import { createReadMoveCrossing } from "../application/usecases/read-move-crossing";
 import { createReadMyDay } from "../application/usecases/read-my-day";
 import { createReadMyDayCandidates } from "../application/usecases/read-my-day-candidates";
+import { createReadMyDayShare } from "../application/usecases/read-my-day-share";
 import { createReadNextActions } from "../application/usecases/read-next-actions";
+import { createReadNextActionsShare } from "../application/usecases/read-next-actions-share";
 import { createReadProjectBoard } from "../application/usecases/read-project-board";
 import { createReadProjectGantt } from "../application/usecases/read-project-gantt";
 import { createReadProjectList } from "../application/usecases/read-project-list";
+import { createReadProjectShare } from "../application/usecases/read-project-share";
 import { createReadReview } from "../application/usecases/read-review";
 import { createReadStats } from "../application/usecases/read-stats";
+import { createReadStatsShare } from "../application/usecases/read-stats-share";
 import { createReadTaskMap } from "../application/usecases/read-task-map";
 import { createScheduleInMyDay } from "../application/usecases/schedule-in-my-day";
 import { createSetDependencies } from "../application/usecases/set-dependencies";
@@ -44,6 +48,8 @@ import { createSetSequential } from "../application/usecases/set-sequential";
 import { createShiftLater } from "../application/usecases/shift-later";
 import { createUnscheduleInMyDay } from "../application/usecases/unschedule-in-my-day";
 import { createWriteAiSummary } from "../application/usecases/write-ai-summary";
+import { createWriteShareImageToJournal } from "../application/usecases/write-share-image-to-journal";
+import { createWriteShareToJournal } from "../application/usecases/write-share-to-journal";
 import { createWriteSummaryToJournal } from "../application/usecases/write-summary-to-journal";
 import type { ProjectId } from "../domain/project/project";
 import type { CalendarDate, TaskId } from "../domain/task/task";
@@ -64,6 +70,8 @@ import { createNextActionPanel } from "../ui/panel/nextaction-panel";
 import { createPanelButton } from "../ui/panel/panel-button";
 import { createPanelViews, type PanelViews } from "../ui/panel/panel-views";
 import type { ProjectMenuItems } from "../ui/project-menu/menu-items";
+import type { ShareCardTheme } from "../ui/share/share-card";
+import { shareCardCss } from "../ui/share/share-card-style";
 import { cardDragCss } from "../ui/styles/card-drag-style";
 import { componentCss } from "../ui/styles/component-style";
 import { dragToPanCss } from "../ui/styles/drag-to-pan-style";
@@ -73,6 +81,7 @@ import { myDayCss } from "../ui/styles/my-day-style";
 import { panelCss } from "../ui/styles/panel-style";
 import { projectBoardCss } from "../ui/styles/project-board-style";
 import { projectGanttCss } from "../ui/styles/project-gantt-style";
+import { shareCss } from "../ui/styles/share-style";
 import { statsDistributionCss } from "../ui/styles/stats-distribution-style";
 import { statsNowCss } from "../ui/styles/stats-now-style";
 import { statsPeriodCss } from "../ui/styles/stats-period-style";
@@ -100,6 +109,7 @@ import { createProjectGanttStores } from "../ui/views/projects/project-gantt-sto
 import { createProjectGroupsStore } from "../ui/views/projects/project-groups-store";
 import { createProjectLayoutStore } from "../ui/views/projects/project-layout-store";
 import { createProjectsView } from "../ui/views/projects/projects-view";
+import { createOpenProjectShare } from "../ui/views/projects/share-project-window";
 import { createReviewPageStore } from "../ui/views/review/review-page-store";
 import { createReviewView } from "../ui/views/review/review-view";
 import { createStatsScaleStore } from "../ui/views/stats/stats-scale-store";
@@ -185,6 +195,7 @@ export function createPanelFeature(deps: {
 }): {
   feature: FeatureModule;
   views: PanelViews;
+  openProjectShare: (projectId: ProjectId) => void;
   /**
    * "Show in task map" (#221): the task shown on the task map, the plugin
    * panel opened first when closed (from the active panel). Rejects when
@@ -238,24 +249,6 @@ export function createPanelFeature(deps: {
   const lastFullReview = createPluginDataLastFullReview(() => loadedPluginName);
   const readCandidates = createReadCandidates({ repository });
   // Every view's cards drag into the notes (#123, #127).
-  const linkTaskInNote = createLinkTaskInNote({ repository });
-  views.register(
-    createNextActionView({
-      readNextActions: createReadNextActions({
-        repository,
-        clock: systemClock,
-        dayBoundary: deps.dayBoundary,
-        startPreviewDays: deps.startPreviewDays,
-      }),
-      linkTaskInNote,
-      today: deps.today,
-      changes,
-      taskActions: deps.taskActions,
-      menuItems: deps.menuItems,
-      readCandidates,
-      filter: nextActionFilter,
-    }),
-  );
   const myDayDeps = {
     repository,
     clock: systemClock,
@@ -268,12 +261,66 @@ export function createPanelFeature(deps: {
   };
   // The schedule popup's root (#84) exists only while loaded.
   let renderSchedulePopup: (node: React.ReactNode) => void = () => {};
+  let renderShareWindow: (node: React.ReactNode) => void = () => {};
+  const shareCardTheme = createMemoryStore<ShareCardTheme>(
+    orca.state.themeMode,
+  );
+  const shareJournalDeps = {
+    repository,
+    clock: systemClock,
+    formatDate: (day: CalendarDate) => formatDate(day, day),
+  };
+  const shareJournal = {
+    writeShareToJournal: createWriteShareToJournal(shareJournalDeps),
+    writeShareImageToJournal: createWriteShareImageToJournal(shareJournalDeps),
+  };
+  const openShareWindow = (node: React.ReactNode) => renderShareWindow(node);
+  const openProjectShare = createOpenProjectShare({
+    readProjectShare: createReadProjectShare({
+      repository,
+      clock: systemClock,
+      dayBoundary: deps.dayBoundary,
+      startPreviewDays: deps.startPreviewDays,
+    }),
+    shareCardTheme,
+    shareJournal,
+    notify: deps.taskActions.notify,
+    render: openShareWindow,
+  });
+  const linkTaskInNote = createLinkTaskInNote({ repository });
+  const readNextActions = createReadNextActions({
+    repository,
+    clock: systemClock,
+    dayBoundary: deps.dayBoundary,
+    startPreviewDays: deps.startPreviewDays,
+  });
+  views.register(
+    createNextActionView({
+      readNextActions,
+      readNextActionsShare: createReadNextActionsShare(readNextActions),
+      linkTaskInNote,
+      today: deps.today,
+      changes,
+      taskActions: deps.taskActions,
+      menuItems: deps.menuItems,
+      readCandidates,
+      filter: nextActionFilter,
+      shareCardTheme,
+      shareJournal,
+      openShareWindow,
+    }),
+  );
+  const readMyDay = createReadMyDay({
+    ...myDayDeps,
+    startPreviewDays: deps.startPreviewDays,
+  });
   views.register(
     createMyDayView({
-      readMyDay: createReadMyDay({
-        ...myDayDeps,
-        startPreviewDays: deps.startPreviewDays,
-      }),
+      readMyDay,
+      readMyDayShare: createReadMyDayShare(readMyDay, systemClock),
+      shareCardTheme,
+      shareJournal,
+      openShareWindow,
       readMyDayCandidates: createReadMyDayCandidates(myDayDeps),
       addToMyDay: createAddToMyDay(myDayDeps),
       linkTaskInNote,
@@ -473,12 +520,22 @@ export function createPanelFeature(deps: {
       openProject,
     }),
   );
+  const readStats = createReadStats({
+    ...myDayDeps,
+    startPreviewDays: deps.startPreviewDays,
+  });
   views.register(
     createStatsView({
-      readStats: createReadStats({
-        ...myDayDeps,
-        startPreviewDays: deps.startPreviewDays,
-      }),
+      readStats,
+      share: {
+        readStatsShare: createReadStatsShare(
+          readStats,
+          () => orca.state.locale,
+        ),
+        shareCardTheme,
+        shareJournal,
+      },
+      openShareWindow,
       today: deps.today,
       changes,
       scale: statsScale,
@@ -568,6 +625,8 @@ export function createPanelFeature(deps: {
       true,
     );
     registry.css("myDayStyle", myDayCss);
+    registry.css("shareStyle", shareCss);
+    registry.css("shareCardStyle", shareCardCss);
     registry.css("statsStyle", statsCss);
     registry.css("statsPeriodStyle", statsPeriodCss);
     registry.css("statsNowStyle", statsNowCss);
@@ -578,6 +637,15 @@ export function createPanelFeature(deps: {
     // so it is released after it; then nothing renders into it any more.
     const schedulePopupRoot = registry.reactRoot("schedulePopup", null);
     renderSchedulePopup = schedulePopupRoot.render;
+    const shareWindowRoot = registry.reactRoot("shareWindow", null);
+    shareCardTheme.set(orca.state.themeMode);
+    registry.subscribe(orca.state, () =>
+      shareCardTheme.set(orca.state.themeMode),
+    );
+    renderShareWindow = shareWindowRoot.render;
+    registry.add(`${pluginName}.shareWindowClose`, () => {
+      renderShareWindow = () => {};
+    });
     registry.add(`${pluginName}.schedulePopupOpen`, () => {
       renderSchedulePopup = () => {};
     });
@@ -603,5 +671,5 @@ export function createPanelFeature(deps: {
     viewRequest.set("task-map");
     open();
   };
-  return { feature, views, showInTaskMap };
+  return { feature, views, showInTaskMap, openProjectShare };
 }

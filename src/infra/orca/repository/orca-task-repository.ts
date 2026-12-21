@@ -6,6 +6,7 @@ import {
   type ConvertToTaskResult,
   type DiscardableData,
   type InitialProperties,
+  type JournalSharePart,
   type JournalSummaryPart,
   type MoveTaskOptions,
   type NewTask,
@@ -142,6 +143,15 @@ import { type HierarchyBlock, missingParents } from "./task-hierarchy";
 
 type ReadyTag = Extract<TaskTagState, { kind: "ready" }>;
 
+const oneLine = (text: string) => text.replace(/\s*\n\s*/g, " ");
+
+function insertedBlockId(id: unknown): number {
+  if (typeof id !== "number") {
+    throw new OrcaError(`insertBlock returned ${JSON.stringify(id)}`);
+  }
+  return id;
+}
+
 /**
  * A tag whose custom properties are read and written (ADR 0023): its block,
  * which holds the definitions and which a block's values hang off the
@@ -250,7 +260,10 @@ function contentEnd(block: Block): { index: number; offset: number } {
 }
 
 /** A collapsed cursor at `at` in the target's note panel. */
-function noteCursor(target: NoteTarget, at: CursorData["anchor"]): CursorData {
+function noteCursor(
+  target: Pick<NoteTarget, "panelId" | "rootBlockId">,
+  at: CursorData["anchor"],
+): CursorData {
   return {
     anchor: at,
     focus: at,
@@ -299,15 +312,14 @@ async function linkInNewRefBlock(
     let created: number | undefined;
     await invokeGroup(async () => {
       const targetBlock = await cachedBlock(target.blockId);
-      const id = await invokeEditorCommand(
-        "core.editor.insertBlock",
-        targetBlock,
-        placement,
-        [],
+      const id = insertedBlockId(
+        await invokeEditorCommand(
+          "core.editor.insertBlock",
+          targetBlock,
+          placement,
+          [],
+        ),
       );
-      if (typeof id !== "number") {
-        throw new OrcaError(`insertBlock returned ${JSON.stringify(id)}`);
-      }
       created = id;
       await invokeEditorCommandAt(
         "core.editor.insertLink",
@@ -825,16 +837,15 @@ export function createOrcaTaskRepository(
       // appendTaskToJournal (J4, J6). The target goes in through the cache,
       // as blocks placed next to a block want it (move-blocks).
       await invokeGroup(async () => {
-        id = await invokeEditorCommand(
-          "core.editor.insertBlock",
-          await cachedBlock(target.id),
-          "lastChild",
-          // Plain text: tags and formatting in it are not parsed.
-          [{ t: "t", v: text }],
+        id = insertedBlockId(
+          await invokeEditorCommand(
+            "core.editor.insertBlock",
+            await cachedBlock(target.id),
+            "lastChild",
+            // Plain text: tags and formatting in it are not parsed.
+            [{ t: "t", v: text }],
+          ),
         );
-        if (typeof id !== "number") {
-          throw new OrcaError(`insertBlock returned ${JSON.stringify(id)}`);
-        }
         await invokeEditorCommand(
           "core.editor.insertTag",
           id,
@@ -845,10 +856,7 @@ export function createOrcaTaskRepository(
     } finally {
       if (typeof id === "number") onWritten(id);
     }
-    if (typeof id !== "number") {
-      throw new OrcaError(`insertBlock returned ${JSON.stringify(id)}`);
-    }
-    return id;
+    return insertedBlockId(id);
   };
 
   /**
@@ -1332,15 +1340,11 @@ export function createOrcaTaskRepository(
    * block (run-startup-plan).
    */
   const createPage = async (text: string, scope: string | null) => {
-    const id = await invokeEditorCommand(
-      "core.editor.insertBlock",
-      null,
-      null,
-      [{ t: "t", v: text }],
+    const id = insertedBlockId(
+      await invokeEditorCommand("core.editor.insertBlock", null, null, [
+        { t: "t", v: text },
+      ]),
     );
-    if (typeof id !== "number") {
-      throw new OrcaError(`insertBlock returned ${JSON.stringify(id)}`);
-    }
     try {
       // Succeeds with "" (tag-operations); an error object when taken.
       const aliasError = await invokeEditorCommand(
@@ -1638,21 +1642,21 @@ export function createOrcaTaskRepository(
         // insertBlock and insertTag in one group are one undo (J4, J6); a
         // journal fetched with get-block works as the reference (J5).
         await invokeGroup(async () => {
-          id = await invokeEditorCommand(
-            "core.editor.insertBlock",
-            journal,
-            "lastChild",
-            // Plain text: tags and formatting in it are not parsed.
-            [{ t: "t", v: text }],
+          const insertedId = insertedBlockId(
+            await invokeEditorCommand(
+              "core.editor.insertBlock",
+              journal,
+              "lastChild",
+              // Plain text: tags and formatting in it are not parsed.
+              [{ t: "t", v: text }],
+            ),
           );
-          if (typeof id !== "number") {
-            throw new OrcaError(`insertBlock returned ${JSON.stringify(id)}`);
-          }
+          id = insertedId;
           // Values not passed take their defaults, the status inbox; dates
           // go in as for setRefData (tag-operations step 02, date-subtype D).
           await invokeEditorCommand(
             "core.editor.insertTag",
-            id,
+            insertedId,
             state.tagName,
             ...(items.length > 0 ? [items] : []),
           );
@@ -1660,8 +1664,9 @@ export function createOrcaTaskRepository(
           // it: insertBlock, insertTag, createRef and setRefData are one
           // undo (project-tag, round 2).
           if (projectTarget !== undefined) {
-            const created = (await getBlocks([id])).get(id);
-            if (!created) throw new OrcaError(`block ${id} was not created`);
+            const created = (await getBlocks([insertedId])).get(insertedId);
+            if (!created)
+              throw new OrcaError(`block ${insertedId} was not created`);
             await runRefDataWrite(
               created,
               state.tagBlockId,
@@ -1675,10 +1680,7 @@ export function createOrcaTaskRepository(
       }
       // The group completed, so insertBlock returned a number; checked again
       // because TypeScript cannot see the assignment inside the callback.
-      if (typeof id !== "number") {
-        throw new OrcaError(`insertBlock returned ${JSON.stringify(id)}`);
-      }
-      return id;
+      return insertedBlockId(id);
     },
 
     async appendSummaryToJournal(
@@ -1690,13 +1692,6 @@ export function createOrcaTaskRepository(
       // missing, before the group below, so a journal it creates is not
       // removed by the one undo (journal-capture J2, J3).
       const journal = await journalBlock(now);
-      const oneLine = (text: string) => text.replace(/\s*\n\s*/g, " ");
-      const inserted = (id: unknown): number => {
-        if (typeof id !== "number") {
-          throw new OrcaError(`insertBlock returned ${JSON.stringify(id)}`);
-        }
-        return id;
-      };
       // As measured (orca-ai H4), in one group, one undo: the title as the
       // journal's last child; the first part's block as the title's last
       // child, each next one after the part before; each part's items as
@@ -1705,7 +1700,7 @@ export function createOrcaTaskRepository(
       // each write: lastChild of one parent object again and again puts
       // them in reverse (F1). A fetched block needs no cache (C2).
       await invokeGroup(async () => {
-        const top = inserted(
+        const top = insertedBlockId(
           await invokeEditorCommand(
             "core.editor.insertBlock",
             journal,
@@ -1720,7 +1715,7 @@ export function createOrcaTaskRepository(
           // its last children: written in order, they stay in order.
           let under = top;
           if (part.heading !== "") {
-            under = inserted(
+            under = insertedBlockId(
               await invokeEditorCommand(
                 "core.editor.insertBlock",
                 await fetchBlock(previousPart ?? top),
@@ -1740,6 +1735,118 @@ export function createOrcaTaskRepository(
             false,
             true,
           );
+        }
+      });
+    },
+
+    async appendShareImageToJournal(title, png, now) {
+      const assetPath = await invokeBackend(
+        "upload-asset-binary",
+        "image/png",
+        png,
+      );
+      if (typeof assetPath !== "string" || assetPath === "") {
+        throw new OrcaError(
+          `upload-asset-binary returned ${JSON.stringify(assetPath)}`,
+        );
+      }
+      const journal = await journalBlock(now);
+      const append = async (
+        parentId: number,
+        text: string,
+        repr: { type: "text" } | { type: "image"; src: string },
+      ): Promise<number> => {
+        const id = insertedBlockId(
+          await invokeEditorCommand(
+            "core.editor.insertBlock",
+            await fetchBlock(parentId),
+            "lastChild",
+            [{ t: "t", v: text }],
+            repr,
+          ),
+        );
+        return id;
+      };
+      await invokeGroup(async () => {
+        const top = await append(journal.id, oneLine(title), {
+          type: "text",
+        });
+        await append(top, `image: ${assetPath}`, {
+          type: "image",
+          src: assetPath,
+        });
+      });
+    },
+
+    async appendShareToJournal(
+      title: string,
+      parts: readonly JournalSharePart[],
+      now: Date,
+    ): Promise<void> {
+      const journal = await journalBlock(now);
+      const append = async (parent: Block, text: string, item = false) => {
+        const id = insertedBlockId(
+          await invokeEditorCommand(
+            "core.editor.insertBlock",
+            parent,
+            "lastChild",
+            [{ t: "t", v: text }],
+            item ? { type: "ul" } : { type: "text" },
+          ),
+        );
+        return id;
+      };
+      await invokeGroup(async () => {
+        const top = await append(journal, oneLine(title));
+        for (const part of parts) {
+          if (part.kind === "paragraph") {
+            await append(await fetchBlock(top), oneLine(part.text));
+            continue;
+          }
+          const under = part.heading
+            ? await append(await fetchBlock(top), oneLine(part.heading))
+            : top;
+          if (part.kind === "plain-section") {
+            for (const item of part.items) {
+              await append(await fetchBlock(under), oneLine(item), true);
+            }
+            continue;
+          }
+          for (const { taskId, prefix, suffix } of part.items) {
+            await cachedBlock(taskId);
+            const before = oneLine(prefix);
+            const id = await append(
+              await fetchBlock(under),
+              before + oneLine(suffix),
+              true,
+            );
+            await invokeEditorCommandAt(
+              "core.editor.insertLink",
+              noteCursor(
+                { panelId: orca.state.activePanel, rootBlockId: journal.id },
+                {
+                  blockId: id,
+                  isInline: true,
+                  index: 0,
+                  offset: before.length,
+                },
+              ),
+              true,
+              taskId,
+            );
+            const written = await fetchBlock(id);
+            const ref = written.refs.find(
+              (ref) => ref.to === taskId && ref.type === RefType.Inline,
+            );
+            if (
+              !ref ||
+              !written.content?.some(({ t, v }) => t === "r" && v === ref.id)
+            ) {
+              throw new OrcaError(
+                `insertLink did not write a reference to ${taskId}`,
+              );
+            }
+          }
         }
       });
     },
@@ -1907,16 +2014,15 @@ export function createOrcaTaskRepository(
             const reference = await fetchBlock(
               placement.kind === "after" ? anchorId : (previous ?? anchorId),
             );
-            const id = await invokeEditorCommand(
-              "core.editor.insertBlock",
-              reference,
-              after ? "after" : "lastChild",
-              // Plain text: tags and formatting in it are not parsed.
-              [{ t: "t", v: task.text }],
+            const id = insertedBlockId(
+              await invokeEditorCommand(
+                "core.editor.insertBlock",
+                reference,
+                after ? "after" : "lastChild",
+                // Plain text: tags and formatting in it are not parsed.
+                [{ t: "t", v: task.text }],
+              ),
             );
-            if (typeof id !== "number") {
-              throw new OrcaError(`insertBlock returned ${JSON.stringify(id)}`);
-            }
             created.set(index, id);
             previous = id;
             // The status and initial values go in with the tag (orca-ai F1).

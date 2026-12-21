@@ -49,6 +49,7 @@ src/
   application/
     ports/                 TaskRepository、TaskQuery、Clock、Settings、Notifier 等接口
     usecases/              每个用例一个文件
+    share/                 分享快照、文本与日记内容的纯应用逻辑
     ai/                    AI 起草共用的部分：提示词与工具定义、对话流程、大纲文字（纯函数，#201）
   infra/
     system-clock.ts        Clock 端口的真实实现（与 Orca 无关）
@@ -69,6 +70,7 @@ src/
     extract/               提取任务的草稿窗口
     components/            可复用组件
     hooks/                 React hooks（只调用 application）
+    share/                 分享窗口、卡片与格式切换的可复用组件
     styles/                CSS
   platform/
     bootstrap.ts           组合根：创建实现、注入用例、注册 UI，各功能之间的装配都在这里
@@ -142,7 +144,7 @@ tests/
 - `invokeGroup` 的回调抛错时，Orca 撤回组里已执行的写入，组以同一个错误失败；回调自己吞掉错误时，已执行的写入留在笔记里（`group-failure`）。所以回调里不要吞掉写入的错误，`orca-calls.ts` 的 `invokeGroup` 会把它重新抛出去。
 - 撤销一次安排下一次时，插件块属性比标签属性早还原，大约早 100 ms（`undo-restore-order`）。插件没有注册完成任务的命令，也就没有快捷键，人手赶不上这个窗口，所以不做处理；以后注册这样的命令时要重新评估。
 - **所有接收块 ID 的入口都先把镜像块解析成源块**（`_repr.type === "mirror"` 时改用 `mirroredId`），在仓储入口统一处理，否则数据会写到镜像块上。
-- `orca.state.blocks` 只是前端缓存，不作为任务数据的来源；批量读取用 `get-blocks`。写入它的地方只有两处，都只补缺、不覆盖：移动块之前补上目标块（`move-blocks`）；为 AI 读大纲时补上行内引用的目标块和镜像块的源块（`orca-ai` G3）。
+- `orca.state.blocks` 只是前端缓存，不作为任务数据的来源；批量读取用 `get-blocks`。以下用途都只补缺、不覆盖：移动块之前补上目标块（`move-blocks`）；分享写进日记时补上行内引用的目标块（沿用 `cachedBlock`，参照 `orca-ai` G3/G4）；为 AI 读大纲时补上行内引用的目标块和镜像块的源块（`orca-ai` G3）。
 - 任务的父任务和先后位置：取回全部任务后，对不在任务集合中的 `parent` 按层用 `get-blocks` 补取，在内存中沿 `parent` 找最近的任务祖先、按"在父块 `children` 中的序号"路径排先后。1000 个任务约 32 ms。不用 `get-block-tree`（`next-action-hierarchy-boolean-deps`）。
 
 日记与日期（`journal-capture`）：

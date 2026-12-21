@@ -28,8 +28,10 @@ import {
   type ViewQuery,
 } from "../../hooks/use-view-query";
 import type { PanelView } from "../../panel/panel-views";
+import { ShareButton } from "../../share/share-button";
 import { CompletionChart } from "./completion-chart";
 import { CompletionDistribution } from "./completion-distribution";
+import { type ShareStatsDeps, ShareStatsWindow } from "./share-stats-window";
 import { StatsNow, type StatsNowDeps } from "./stats-now";
 import { StatsPeriodBar } from "./stats-period-bar";
 import {
@@ -54,6 +56,8 @@ import {
 
 export interface StatsViewDeps extends StatsNowDeps, StatsSelectionListDeps {
   readStats: ReadStats;
+  share: ShareStatsDeps;
+  openShareWindow: (node: React.ReactNode) => void;
   /** The current logical day, for the dates shown and today's cell. */
   today: () => CalendarDate;
   /** Tasks may have changed: the stats are read again. */
@@ -260,6 +264,32 @@ export function createStatsView(deps: StatsViewDeps): PanelView {
     if (next) showPeriod(next);
   };
 
+  function StatsHeader() {
+    const state = useViewQuery(query);
+    const period = state.kind === "loaded" ? state.data.period : undefined;
+    return (
+      <ViewHeader
+        title={t("Stats")}
+        actions={
+          <ShareButton
+            disabled={!period}
+            onClick={() => {
+              if (!period) return;
+              deps.openShareWindow(
+                <ShareStatsWindow
+                  {...deps.share}
+                  period={{ scale: period.scale, anchor: period.first }}
+                  notify={deps.taskActions.notify}
+                  onClose={() => deps.openShareWindow(null)}
+                />,
+              );
+            }}
+          />
+        }
+      />
+    );
+  }
+
   function StatsView() {
     // Every opening shows the current period of the scale chosen.
     React.useEffect(
@@ -271,7 +301,7 @@ export function createStatsView(deps: StatsViewDeps): PanelView {
     );
     return (
       <>
-        <ViewHeader title={t("Stats")} />
+        <StatsHeader />
         <StatsNow query={query} deps={deps} />
         <StatsContent
           query={query}

@@ -16,6 +16,7 @@ import {
   registerDropProjectItem,
   registerMarkProjectReviewedItem,
   registerProjectPanelItem,
+  registerShareProjectItem,
 } from "../ui/project-menu/builtin-items";
 import {
   createProjectMenuItems,
@@ -37,6 +38,7 @@ export function createProjectMenuFeature(deps: {
   dayBoundary: DayBoundarySetting;
   /** Opens the project panel (#232). */
   openProjectPanel: (projectId: number) => void;
+  openProjectShare: (projectId: number) => void;
 }): { feature: FeatureModule; items: () => ProjectMenuItems | undefined } {
   const { repository } = deps;
   let current: ProjectMenuItems | undefined;
@@ -56,6 +58,7 @@ export function createProjectMenuFeature(deps: {
       pluginName,
     });
     registerProjectPanelItem(items, deps.openProjectPanel);
+    registerShareProjectItem(items, deps.openProjectShare);
     registerDropProjectItem(items, {
       readDropProjectPlan: createReadDropProjectPlan({ repository }),
       dropProject: createDropProject({ repository }),

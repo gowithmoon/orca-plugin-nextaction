@@ -11,7 +11,7 @@
 // in Orca (docs/ARCHITECTURE.md §5).
 import type * as React from "react";
 import type { ProjectNode } from "../../../application/usecases/read-all-tasks";
-import type { ProjectProgress } from "../../../domain/project/progress";
+import { progressValue } from "../../../domain/project/progress";
 import type { ProjectStatus } from "../../../domain/project/project";
 import type { CalendarDate } from "../../../domain/task/task";
 import { t } from "../../../shared/l10n/l10n";
@@ -22,15 +22,6 @@ import { selectsText } from "../../components/selects-text";
 import type { ProjectMenuItems } from "../../project-menu/menu-items";
 import { ProjectMenu } from "../../project-menu/project-menu";
 import { projectStatusIcons } from "../../project-menu/project-status-icons";
-
-/**
- * The progress shown, out of 100 and rounded down: 100 only when all is
- * done; `null` for no progress.
- */
-export function progressValue(progress: ProjectProgress): number | null {
-  if (progress.kind !== "measured") return null;
-  return Math.floor((100 * progress.done) / progress.total);
-}
 
 /**
  * The project status icon: with `open`, a button opening the project menu

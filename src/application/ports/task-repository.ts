@@ -269,6 +269,25 @@ export interface JournalSummaryPart {
   readonly items: readonly string[];
 }
 
+export interface JournalShareItem {
+  readonly taskId: TaskId;
+  readonly prefix: string;
+  readonly suffix: string;
+}
+
+export type JournalSharePart =
+  | { readonly kind: "paragraph"; readonly text: string }
+  | {
+      readonly kind: "plain-section";
+      readonly heading: string;
+      readonly items: readonly string[];
+    }
+  | {
+      readonly kind: "task-section";
+      readonly heading?: string;
+      readonly items: readonly JournalShareItem[];
+    };
+
 export interface TaskRepository {
   /**
    * The task with the given block ID, or `null` when that block is not a task
@@ -387,6 +406,28 @@ export interface TaskRepository {
   appendSummaryToJournal(
     title: string,
     parts: readonly JournalSummaryPart[],
+    now: Date,
+  ): Promise<void>;
+
+  /**
+   * Appends a share to the journal of `now`'s local date in one undo step.
+   * Its title contains the ordered parts, with unheaded items directly below
+   * the title. Item text stays plain and the task ID becomes a block reference.
+   */
+  appendShareToJournal(
+    title: string,
+    parts: readonly JournalSharePart[],
+    now: Date,
+  ): Promise<void>;
+
+  /**
+   * Stores the PNG and appends a plain title with one image child to `now`'s
+   * local calendar day's journal, creating it if missing. The two blocks are
+   * written and undone as one group; undo does not remove the PNG asset.
+   */
+  appendShareImageToJournal(
+    title: string,
+    png: ArrayBuffer,
     now: Date,
   ): Promise<void>;
 

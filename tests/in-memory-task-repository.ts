@@ -9,6 +9,7 @@ import {
   type CompletionHistoryRead,
   type ConvertToTaskResult,
   type InitialProperties,
+  type JournalSharePart,
   type JournalSummaryPart,
   type MoveTaskOptions,
   NotAProjectError,
@@ -156,6 +157,16 @@ export interface InMemoryTaskRepository extends TaskRepository {
     title: string;
     parts: readonly JournalSummaryPart[];
   }[];
+  journalShares(): readonly {
+    day: CalendarDate;
+    title: string;
+    parts: readonly JournalSharePart[];
+  }[];
+  journalShareImages(): readonly {
+    day: CalendarDate;
+    title: string;
+    png: ArrayBuffer;
+  }[];
   /** Every `moveTask` that succeeded, oldest first. */
   moves(): readonly TaskMove[];
   /** Every `linkTaskInNote` that succeeded, oldest first; the notes are not modelled. */
@@ -261,6 +272,12 @@ export function createInMemoryTaskRepository(): InMemoryTaskRepository {
     title: string;
     parts: readonly JournalSummaryPart[];
   }[] = [];
+  const journalShares: ReturnType<
+    InMemoryTaskRepository["journalShares"]
+  >[number][] = [];
+  const journalShareImages: ReturnType<
+    InMemoryTaskRepository["journalShareImages"]
+  >[number][] = [];
   /** IDs of new blocks, far from the ones tests pick. */
   let nextId = 100_000;
   /** Reference IDs of 所属项目 values, far from block IDs too. */
@@ -689,6 +706,10 @@ export function createInMemoryTaskRepository(): InMemoryTaskRepository {
           items: [...part.items],
         })),
       })),
+
+    journalShares: () => structuredClone(journalShares),
+
+    journalShareImages: () => structuredClone(journalShareImages),
 
     moves: () => [...moves],
 
@@ -1335,6 +1356,34 @@ export function createInMemoryTaskRepository(): InMemoryTaskRepository {
           },
           title,
           parts: written,
+        });
+      });
+    },
+
+    async appendShareImageToJournal(title, png, now) {
+      write(() => {
+        journalShareImages.push({
+          day: {
+            year: now.getFullYear(),
+            month: now.getMonth() + 1,
+            day: now.getDate(),
+          },
+          title,
+          png: png.slice(0),
+        });
+      });
+    },
+
+    async appendShareToJournal(title, parts, now) {
+      write(() => {
+        journalShares.push({
+          day: {
+            year: now.getFullYear(),
+            month: now.getMonth() + 1,
+            day: now.getDate(),
+          },
+          title,
+          parts: structuredClone(parts),
         });
       });
     },

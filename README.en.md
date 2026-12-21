@@ -40,6 +40,10 @@ Each morning, pick the tasks you want to do today from your task lists and add t
 
 A recurring task can have a standing schedule: on each day it is to be done, it sits in My Day at the same times, without being picked again.
 
+Share My Day, the current stats period, next actions under the current filter, or project progress. Hide items, change the title, or add a note, then copy a share card or text. You can also write either format to today's journal.
+
+The Stats view can also share the week, month, or year you're viewing as a card or text.
+
 ### Inbox and All tasks
 
 - Inbox: where new tasks start. Clarify them one by one in the Task Panel, deciding which to do, which to leave for later, and which no longer need doing.
@@ -54,6 +58,8 @@ Tag a block with the project tag to make it a project. The project list groups p
 - Gantt: day, week or month scale. Drag bars to change dates, see dependency arrows and date conflicts, and shift dependent tasks later in one click.
 
 The project panel edits a project's status, goal, dates, importance and urgency, and the custom properties you add to the project tag. Switch a project to sequential and the project root tasks under its block move forward one at a time, in note order; the switch is also on the project's box in the task map.
+
+Choose Share from a project's action menu to copy its progress as a share card or text, or write either format to today's journal.
 
 ### Review
 

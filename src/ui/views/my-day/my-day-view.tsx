@@ -33,6 +33,7 @@ import type {
   MyDayCandidate,
   ReadMyDayCandidates,
 } from "../../../application/usecases/read-my-day-candidates";
+import type { ReadMyDayShare } from "../../../application/usecases/read-my-day-share";
 import type { MyDaySchedule } from "../../../domain/task/my-day";
 import type { CalendarDate } from "../../../domain/task/task";
 import type { SelectOption } from "../../../orca.d.ts";
@@ -44,6 +45,7 @@ import {
   LayoutSwitch,
 } from "../../components/layout-switch";
 import { TaskListPlaceholder } from "../../components/loading-placeholder";
+import type { MemoryStore } from "../../components/memory-store";
 import { Select } from "../../components/popup-controls";
 import { TaskCard } from "../../components/task-card";
 import { taskSearchFilter } from "../../components/task-search-filter";
@@ -65,8 +67,11 @@ import {
   useViewQuery,
   type ViewQuery,
 } from "../../hooks/use-view-query";
+import type { ShareJournalActions } from "../../hooks/use-write-share-to-journal";
 import { usePanel, useWithoutSidePane } from "../../panel/panel-context";
 import type { PanelView } from "../../panel/panel-views";
+import { ShareButton } from "../../share/share-button";
+import type { ShareCardTheme } from "../../share/share-card";
 import type { TaskMenuItems } from "../../task-menu/menu-items";
 import {
   createMyDayDrag,
@@ -91,10 +96,15 @@ import {
   useQuadrantDrag,
 } from "./quadrant-drag";
 import type { OpenSchedulePopup } from "./schedule-popup";
+import { ShareMyDayWindow } from "./share-my-day-window";
 import { ScheduleButton, Timeline, type TimelineCardActions } from "./timeline";
 
 export interface MyDayViewDeps {
   readMyDay: ReadMyDay;
+  readMyDayShare: ReadMyDayShare;
+  shareCardTheme: MemoryStore<ShareCardTheme>;
+  shareJournal: ShareJournalActions;
+  openShareWindow: (node: React.ReactNode) => void;
   readMyDayCandidates: ReadMyDayCandidates;
   addToMyDay: AddToMyDay;
   /** A card dropped on a block in a note panel links the task there (#127). */
@@ -596,7 +606,24 @@ export function createMyDayView(deps: MyDayViewDeps): PanelView {
     const boundaryChanges = useBoundaryChanges(deps.dayBoundaryChanges);
     return (
       <div className="nextaction-my-day">
-        <ViewHeader title={t("My Day")} />
+        <ViewHeader
+          title={t("My Day")}
+          actions={
+            <ShareButton
+              onClick={() =>
+                deps.openShareWindow(
+                  <ShareMyDayWindow
+                    readMyDayShare={deps.readMyDayShare}
+                    shareCardTheme={deps.shareCardTheme}
+                    shareJournal={deps.shareJournal}
+                    notify={deps.taskActions.notify}
+                    onClose={() => deps.openShareWindow(null)}
+                  />,
+                )
+              }
+            />
+          }
+        />
         {/* A new day, or a new day boundary, mounts the content afresh:
             the query and the candidates read again, for today's range, and
             the timeline scrolls to the current time again. */}
