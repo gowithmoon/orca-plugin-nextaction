@@ -162,6 +162,11 @@ export interface InMemoryTaskRepository extends TaskRepository {
     title: string;
     parts: readonly JournalSharePart[];
   }[];
+  journalShareImages(): readonly {
+    day: CalendarDate;
+    title: string;
+    png: ArrayBuffer;
+  }[];
   /** Every `moveTask` that succeeded, oldest first. */
   moves(): readonly TaskMove[];
   /** Every `linkTaskInNote` that succeeded, oldest first; the notes are not modelled. */
@@ -269,6 +274,9 @@ export function createInMemoryTaskRepository(): InMemoryTaskRepository {
   }[] = [];
   const journalShares: ReturnType<
     InMemoryTaskRepository["journalShares"]
+  >[number][] = [];
+  const journalShareImages: ReturnType<
+    InMemoryTaskRepository["journalShareImages"]
   >[number][] = [];
   /** IDs of new blocks, far from the ones tests pick. */
   let nextId = 100_000;
@@ -700,6 +708,8 @@ export function createInMemoryTaskRepository(): InMemoryTaskRepository {
       })),
 
     journalShares: () => structuredClone(journalShares),
+
+    journalShareImages: () => structuredClone(journalShareImages),
 
     moves: () => [...moves],
 
@@ -1346,6 +1356,20 @@ export function createInMemoryTaskRepository(): InMemoryTaskRepository {
           },
           title,
           parts: written,
+        });
+      });
+    },
+
+    async appendShareImageToJournal(title, png, now) {
+      write(() => {
+        journalShareImages.push({
+          day: {
+            year: now.getFullYear(),
+            month: now.getMonth() + 1,
+            day: now.getDate(),
+          },
+          title,
+          png: png.slice(0),
         });
       });
     },

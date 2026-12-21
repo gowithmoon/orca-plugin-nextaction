@@ -1,11 +1,10 @@
 import type * as React from "react";
 import type { ReadProjectShare } from "../../../application/usecases/read-project-share";
-import type { WriteShareToJournal } from "../../../application/usecases/write-share-to-journal";
 import type { ProjectId } from "../../../domain/project/project";
 import { t } from "../../../shared/l10n/l10n";
 import type { MemoryStore } from "../../components/memory-store";
 import { useReadProjectShare } from "../../hooks/use-read-project-share";
-import { useWriteShareToJournal } from "../../hooks/use-write-share-to-journal";
+import type { ShareJournalActions } from "../../hooks/use-write-share-to-journal";
 import type { Notify } from "../../notify";
 import type { ShareCardTheme } from "../../share/share-card";
 import { ShareWindow } from "../../share/share-window";
@@ -14,7 +13,7 @@ import { ProjectShareCard } from "./project-share-card";
 interface ProjectShareWindowDeps {
   readProjectShare: ReadProjectShare;
   shareCardTheme: MemoryStore<ShareCardTheme>;
-  writeShareToJournal: WriteShareToJournal;
+  shareJournal: ShareJournalActions;
   notify: Notify;
 }
 
@@ -25,14 +24,13 @@ function ShareProjectWindow(
   },
 ) {
   const readShare = useReadProjectShare(props);
-  const writeShareToJournal = useWriteShareToJournal(props);
   return (
     <ShareWindow
       windowTitle={t("Share project progress")}
       readShare={readShare}
       shareCardTheme={props.shareCardTheme}
       renderCard={(cardProps) => <ProjectShareCard {...cardProps} />}
-      writeShareToJournal={writeShareToJournal}
+      shareJournal={props.shareJournal}
       notify={props.notify}
       onClose={props.onClose}
     />
@@ -53,7 +51,7 @@ export function createOpenProjectShare(
         projectId={projectId}
         readProjectShare={deps.readProjectShare}
         shareCardTheme={deps.shareCardTheme}
-        writeShareToJournal={deps.writeShareToJournal}
+        shareJournal={deps.shareJournal}
         notify={deps.notify}
         onClose={() => {
           if (key === opening) deps.render(null);

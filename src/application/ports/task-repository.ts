@@ -421,6 +421,17 @@ export interface TaskRepository {
   ): Promise<void>;
 
   /**
+   * Stores the PNG and appends a plain title with one image child to `now`'s
+   * local calendar day's journal, creating it if missing. The two blocks are
+   * written and undone as one group; undo does not remove the PNG asset.
+   */
+  appendShareImageToJournal(
+    title: string,
+    png: ArrayBuffer,
+    now: Date,
+  ): Promise<void>;
+
+  /**
    * Creates an inbox task with `text`, as plain text, as the last child
    * block of task `parentId` (#190), with the `initial` properties given but
    * no 所属项目: the parent task decides it (GLOSSARY: 所属项目). A mirror

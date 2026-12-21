@@ -48,6 +48,7 @@ import { createSetSequential } from "../application/usecases/set-sequential";
 import { createShiftLater } from "../application/usecases/shift-later";
 import { createUnscheduleInMyDay } from "../application/usecases/unschedule-in-my-day";
 import { createWriteAiSummary } from "../application/usecases/write-ai-summary";
+import { createWriteShareImageToJournal } from "../application/usecases/write-share-image-to-journal";
 import { createWriteShareToJournal } from "../application/usecases/write-share-to-journal";
 import { createWriteSummaryToJournal } from "../application/usecases/write-summary-to-journal";
 import type { ProjectId } from "../domain/project/project";
@@ -264,11 +265,15 @@ export function createPanelFeature(deps: {
   const shareCardTheme = createMemoryStore<ShareCardTheme>(
     orca.state.themeMode,
   );
-  const writeShareToJournal = createWriteShareToJournal({
+  const shareJournalDeps = {
     repository,
     clock: systemClock,
-    formatDate: (day) => formatDate(day, day),
-  });
+    formatDate: (day: CalendarDate) => formatDate(day, day),
+  };
+  const shareJournal = {
+    writeShareToJournal: createWriteShareToJournal(shareJournalDeps),
+    writeShareImageToJournal: createWriteShareImageToJournal(shareJournalDeps),
+  };
   const openShareWindow = (node: React.ReactNode) => renderShareWindow(node);
   const openProjectShare = createOpenProjectShare({
     readProjectShare: createReadProjectShare({
@@ -278,7 +283,7 @@ export function createPanelFeature(deps: {
       startPreviewDays: deps.startPreviewDays,
     }),
     shareCardTheme,
-    writeShareToJournal,
+    shareJournal,
     notify: deps.taskActions.notify,
     render: openShareWindow,
   });
@@ -301,7 +306,7 @@ export function createPanelFeature(deps: {
       readCandidates,
       filter: nextActionFilter,
       shareCardTheme,
-      writeShareToJournal,
+      shareJournal,
       openShareWindow,
     }),
   );
@@ -314,7 +319,7 @@ export function createPanelFeature(deps: {
       readMyDay,
       readMyDayShare: createReadMyDayShare(readMyDay, systemClock, t("My Day")),
       shareCardTheme,
-      writeShareToJournal,
+      shareJournal,
       openShareWindow,
       readMyDayCandidates: createReadMyDayCandidates(myDayDeps),
       addToMyDay: createAddToMyDay(myDayDeps),
@@ -528,7 +533,7 @@ export function createPanelFeature(deps: {
           () => orca.state.locale,
         ),
         shareCardTheme,
-        writeShareToJournal,
+        shareJournal,
       },
       openShareWindow,
       today: deps.today,
