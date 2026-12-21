@@ -1,6 +1,8 @@
 import type * as React from "react";
 import type { EditedShareSnapshot } from "../../application/share/share-edits";
+import { taskShareDetails } from "../../application/share/task-share-details";
 import type { TaskStatus } from "../../domain/task/task";
+import { t } from "../../shared/l10n/l10n";
 import { statusLabel } from "../components/status-label";
 import { ShareCard, type ShareCardTheme } from "./share-card";
 
@@ -69,6 +71,31 @@ function StatusGlyph({ status }: { status: TaskStatus }) {
   }
 }
 
+function DetailIcon({ kind }: { kind: "location" | "date" | "recurrence" }) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.3"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {kind === "location" ? (
+        <path d="M2.5 4.5a1 1 0 0 1 1-1h2.8l1.5 1.5h4.7a1 1 0 0 1 1 1v5.5a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z" />
+      ) : kind === "date" ? (
+        <>
+          <rect x="2.5" y="3.5" width="11" height="10" rx="2" />
+          <path d="M2.5 6.8h11M5.5 2v3M10.5 2v3" />
+        </>
+      ) : (
+        <path d="M3.2 7.2A4.8 4.8 0 0 1 11.6 4.6M12.8 8.8a4.8 4.8 0 0 1-8.4 2.6M11.9 2.4v2.5H9.4M4.1 13.6v-2.5h2.5" />
+      )}
+    </svg>
+  );
+}
+
 export function TaskShareCard({
   snapshot,
   theme,
@@ -82,6 +109,10 @@ export function TaskShareCard({
 }) {
   const { status } = snapshot;
   const color = `var(--card-status-${status})`;
+  const { location, date, overdue, rule, completionSummary } = taskShareDetails(
+    snapshot,
+    t,
+  );
   return (
     <ShareCard
       date={snapshot.date}
@@ -100,6 +131,32 @@ export function TaskShareCard({
       theme={theme}
       watermark={watermark}
       cardRef={cardRef}
-    />
+    >
+      {(location || date || rule) && (
+        <div className="nextaction-share-card-task-details">
+          {location && (
+            <div>
+              <DetailIcon kind="location" />
+              <span>{location}</span>
+            </div>
+          )}
+          {date && (
+            <div data-overdue={overdue || undefined}>
+              <DetailIcon kind="date" />
+              <span>{date}</span>
+            </div>
+          )}
+          {rule && (
+            <div className="nextaction-share-card-task-recurrence">
+              <DetailIcon kind="recurrence" />
+              <span>
+                <b>{rule}</b>
+                {completionSummary && ` · ${completionSummary}`}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+    </ShareCard>
   );
 }

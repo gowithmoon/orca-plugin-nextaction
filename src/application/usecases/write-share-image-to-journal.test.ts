@@ -101,6 +101,10 @@ const snapshots: { snapshot: ShareSnapshot; dateLabel: string }[] = [
   {
     snapshot: {
       kind: "task",
+      projectName: null,
+      parentTaskName: null,
+      timing: null,
+      recurrence: null,
       taskId: 20,
       defaultTitle: "Review",
       date: myDay.date,

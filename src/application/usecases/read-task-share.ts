@@ -1,3 +1,8 @@
+import {
+  entryKind,
+  lastCompletion,
+} from "../../domain/task/completion-history";
+import { isOverdue } from "../../domain/task/overdue";
 import type { TaskId } from "../../domain/task/task";
 import { NotATaskError } from "../ports/task-repository";
 import { shareName } from "../share/share-format";
@@ -21,6 +26,31 @@ export function createReadTaskShare(deps: TaskGraphReading): ReadTaskShare {
     if (!node) throw new NotATaskError(id);
 
     const { task } = node;
+    const project = graph.entry(task.id)?.project;
+    const parent = relations.parentOf(task.id)?.task;
+    const rule = task.recurrence.kind === "rule" ? task.recurrence.rule : null;
+    const history =
+      task.status === "done" || rule
+        ? await deps.repository.readCompletionHistory(task.id)
+        : undefined;
+    const entries = history?.kind === "readable" ? history.history : [];
+    const completedOn = lastCompletion(entries)?.day;
+    const completions =
+      rule && completedOn
+        ? {
+            count: entries.filter((entry) => entryKind(entry) === "completion")
+              .length,
+            latestDay: completedOn,
+          }
+        : undefined;
+    const timing: TaskShareSnapshot["timing"] =
+      task.status === "done"
+        ? completedOn
+          ? { kind: "completed", day: completedOn }
+          : null
+        : task.due
+          ? { kind: "due", day: task.due, overdue: isOverdue(task, today) }
+          : null;
     return {
       kind: "task",
       taskId: task.id,
@@ -28,6 +58,14 @@ export function createReadTaskShare(deps: TaskGraphReading): ReadTaskShare {
       date: today,
       generatedAt: now,
       status: task.status,
+      projectName: project ? shareName(project.text) : null,
+      parentTaskName: parent ? shareName(parent.text) : null,
+      timing,
+      recurrence: rule
+        ? completions
+          ? { rule, completions }
+          : { rule }
+        : null,
       sections: [],
     };
   };

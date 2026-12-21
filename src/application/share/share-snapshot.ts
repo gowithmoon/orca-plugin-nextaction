@@ -1,5 +1,6 @@
 import type { ProjectProgress } from "../../domain/project/progress";
 import type { ProjectStatus } from "../../domain/project/project";
+import type { RecurrenceRule } from "../../domain/recurrence/recurrence";
 import type { Distributions } from "../../domain/stats/distributions";
 import type { NowCounts } from "../../domain/stats/now-counts";
 import type { StatsPeriod } from "../../domain/stats/stats-period";
@@ -116,6 +117,23 @@ export interface TaskShareSnapshot extends ShareSnapshotBase<never> {
   readonly taskId: TaskId;
   readonly date: CalendarDate;
   readonly status: TaskStatus;
+  readonly projectName: string | null;
+  readonly parentTaskName: string | null;
+  readonly timing:
+    | { readonly kind: "completed"; readonly day: CalendarDate }
+    | {
+        readonly kind: "due";
+        readonly day: CalendarDate;
+        readonly overdue: boolean;
+      }
+    | null;
+  readonly recurrence: {
+    readonly rule: RecurrenceRule;
+    readonly completions?: {
+      readonly count: number;
+      readonly latestDay: CalendarDate;
+    };
+  } | null;
   readonly sections: readonly [];
 }
 

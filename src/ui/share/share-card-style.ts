@@ -75,6 +75,40 @@ export const shareCardCss = `
   flex: none;
 }
 
+.nextaction-share-card .nextaction-share-card-task-details {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-details > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-details svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--card-muted);
+}
+
+.nextaction-share-card .nextaction-share-card-task-recurrence {
+  color: var(--card-muted);
+}
+
+.nextaction-share-card .nextaction-share-card-task-recurrence b {
+  color: var(--card-text);
+  font-weight: 600;
+}
+
+.nextaction-share-card .nextaction-share-card-task-details [data-overdue],
+.nextaction-share-card .nextaction-share-card-task-details [data-overdue] svg {
+  color: var(--card-overdue);
+}
+
 .nextaction-share-card .nextaction-share-card-title {
   margin: 2px 0 0;
   font-size: 26px;

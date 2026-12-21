@@ -151,6 +151,11 @@ const zhCN: Record<string, string> = {
   Someday: "将来/也许",
   Done: "已完成",
   "Status: ${status}": "状态：${status}",
+  "Location: ${location}": "位置：${location}",
+  "Repeat: ${rule}": "重复：${rule}",
+  "${due} (overdue)": "${due}（已逾期）",
+  "Completed ${count} times · Last ${date}":
+    "已完成 ${count} 次 · 最近一次 ${date}",
   "Drop task": "放弃",
   "Task dropped": "已放弃",
   "Could not drop the task: ${reason}": "无法放弃任务：${reason}",
