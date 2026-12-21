@@ -54,7 +54,7 @@ export function ReviewShareCard({
         <h3 className="nextaction-share-card-heading">{t("This review")}</h3>
         <ul className="nextaction-share-card-list">
           {reviewShareHandledLines(snapshot, t).map((line) => (
-            <li key={line} className="nextaction-share-card-row">
+            <li key={line} className="nextaction-share-review-text-row">
               {line}
             </li>
           ))}

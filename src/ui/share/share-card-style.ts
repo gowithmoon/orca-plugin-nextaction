@@ -277,6 +277,14 @@ export const shareCardCss = `
   column-gap: 10px;
   align-items: start;
   position: relative;
+}
+
+.nextaction-share-card .nextaction-share-review-text-row {
+  display: block;
+}
+
+.nextaction-share-card .nextaction-share-card-row,
+.nextaction-share-card .nextaction-share-review-text-row {
   margin: 0;
   padding: 7px 0;
   border-top: 1px solid var(--card-line);
@@ -286,7 +294,8 @@ export const shareCardCss = `
   grid-template-columns: 88px 16px minmax(0, 1fr);
 }
 
-.nextaction-share-card .nextaction-share-card-row:first-child {
+.nextaction-share-card .nextaction-share-card-row:first-child,
+.nextaction-share-card .nextaction-share-review-text-row:first-child {
   border-top: 0;
 }
 
