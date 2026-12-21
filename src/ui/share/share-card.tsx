@@ -14,6 +14,7 @@ export function ShareCard(
     note: string;
     generatedAt: Date;
     theme: ShareCardTheme;
+    watermark: boolean;
     cardRef?: React.Ref<HTMLElement>;
     children: React.ReactNode;
   },
@@ -56,21 +57,15 @@ export function ShareCard(
       </header>
       {props.children}
       <footer className="nextaction-share-card-footer">
-        <span className="nextaction-share-card-brand">
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <rect
-              className="nextaction-share-card-check"
-              x="1.5"
-              y="1.5"
-              width="13"
-              height="13"
-              rx="4"
-            />
-            <ShareCardCheckPath />
-          </svg>
-          {t("NextAction")}
+        {props.watermark && (
+          <span className="nextaction-share-card-brand">
+            <span>{t("NextAction")}</span>
+            <span className="nextaction-share-card-orca">{t("Orca Note")}</span>
+          </span>
+        )}
+        <span className="nextaction-share-card-generated">
+          {t("Generated ${dateTime}", { dateTime })}
         </span>
-        <span>{t("Generated ${dateTime}", { dateTime })}</span>
       </footer>
     </article>
   );

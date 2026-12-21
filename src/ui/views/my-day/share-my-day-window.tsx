@@ -11,6 +11,7 @@ import { MyDayShareCard } from "./my-day-share-card";
 export function ShareMyDayWindow(props: {
   readMyDayShare: ReadMyDayShare;
   shareCardTheme: MemoryStore<ShareCardTheme>;
+  shareWatermark: MemoryStore<boolean>;
   shareJournal: ShareJournalActions;
   notify: Notify;
   onClose: () => void;
@@ -21,6 +22,7 @@ export function ShareMyDayWindow(props: {
       windowTitle={t("Share My Day")}
       readShare={readMyDayShare}
       shareCardTheme={props.shareCardTheme}
+      shareWatermark={props.shareWatermark}
       renderCard={(cardProps) => <MyDayShareCard {...cardProps} />}
       shareJournal={props.shareJournal}
       notify={props.notify}

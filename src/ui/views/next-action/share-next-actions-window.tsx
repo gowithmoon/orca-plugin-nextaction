@@ -13,6 +13,7 @@ export function ShareNextActionsWindow(props: {
   filter: NextActionFilter;
   readNextActionsShare: ReadNextActionsShare;
   shareCardTheme: MemoryStore<ShareCardTheme>;
+  shareWatermark: MemoryStore<boolean>;
   shareJournal: ShareJournalActions;
   notify: Notify;
   onClose: () => void;
@@ -23,6 +24,7 @@ export function ShareNextActionsWindow(props: {
       windowTitle={t("Share next actions")}
       readShare={() => readNextActionsShare(props.filter)}
       shareCardTheme={props.shareCardTheme}
+      shareWatermark={props.shareWatermark}
       renderCard={(cardProps) => <NextActionsShareCard {...cardProps} />}
       shareJournal={props.shareJournal}
       notify={props.notify}

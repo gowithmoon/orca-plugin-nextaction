@@ -1,6 +1,8 @@
 const zhCN: Record<string, string> = {
   "Failed to load: ${reason}": "加载失败：${reason}",
   Share: "分享",
+  Watermark: "水印",
+  "Orca Note": "虎鲸笔记",
   "Share My Day": "分享我的一天",
   "Share next actions": "分享下一步行动",
   "1 item": "共 1 项",

@@ -11,6 +11,7 @@ import { StatsShareCard } from "./stats-share-card";
 export interface ShareStatsDeps {
   readStatsShare: ReadStatsShare;
   shareCardTheme: MemoryStore<ShareCardTheme>;
+  shareWatermark: MemoryStore<boolean>;
   shareJournal: ShareJournalActions;
 }
 
@@ -27,6 +28,7 @@ export function ShareStatsWindow(
       windowTitle={t("Share Stats")}
       readShare={() => readStatsShare(props.period)}
       shareCardTheme={props.shareCardTheme}
+      shareWatermark={props.shareWatermark}
       canHideTasks={false}
       renderCard={(cardProps) => <StatsShareCard {...cardProps} />}
       shareJournal={props.shareJournal}

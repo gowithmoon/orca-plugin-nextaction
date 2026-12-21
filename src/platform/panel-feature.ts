@@ -56,6 +56,7 @@ import type { CalendarDate, TaskId } from "../domain/task/task";
 import { createPluginDataLastFullReview } from "../infra/orca/last-full-review-store";
 import { orcaNoteCursorSource } from "../infra/orca/note-cursor-source";
 import { createOrcaAiChat } from "../infra/orca/orca-ai-chat";
+import { createShareWatermarkStore } from "../infra/orca/share-watermark-store";
 import { systemClock } from "../infra/system-clock";
 import type { ChangeSignal, ChangeSignalSource } from "../shared/change-signal";
 import { t } from "../shared/l10n/l10n";
@@ -265,6 +266,7 @@ export function createPanelFeature(deps: {
   const shareCardTheme = createMemoryStore<ShareCardTheme>(
     orca.state.themeMode,
   );
+  const shareWatermark = createMemoryStore(true);
   const shareJournalDeps = {
     repository,
     clock: systemClock,
@@ -283,6 +285,7 @@ export function createPanelFeature(deps: {
       startPreviewDays: deps.startPreviewDays,
     }),
     shareCardTheme,
+    shareWatermark,
     shareJournal,
     notify: deps.taskActions.notify,
     render: openShareWindow,
@@ -306,6 +309,7 @@ export function createPanelFeature(deps: {
       readCandidates,
       filter: nextActionFilter,
       shareCardTheme,
+      shareWatermark,
       shareJournal,
       openShareWindow,
     }),
@@ -319,6 +323,7 @@ export function createPanelFeature(deps: {
       readMyDay,
       readMyDayShare: createReadMyDayShare(readMyDay, systemClock),
       shareCardTheme,
+      shareWatermark,
       shareJournal,
       openShareWindow,
       readMyDayCandidates: createReadMyDayCandidates(myDayDeps),
@@ -534,6 +539,7 @@ export function createPanelFeature(deps: {
           () => orca.state.locale,
         ),
         shareCardTheme,
+        shareWatermark,
         shareJournal,
       },
       openShareWindow,
@@ -562,11 +568,21 @@ export function createPanelFeature(deps: {
     onActivated: refresh,
   });
 
-  const feature: FeatureModule = (context) => {
+  const feature: FeatureModule = async (context) => {
     const { pluginName, registry, settings } = context;
     loadedPluginName = pluginName;
     registry.add(`${pluginName}.lastFullReviewName`, () => {
       loadedPluginName = undefined;
+    });
+    const watermarkData = createShareWatermarkStore(pluginName);
+    shareWatermark.set(await watermarkData.read());
+    let watermarkWrite = Promise.resolve();
+    const unsubscribeWatermark = shareWatermark.subscribe(() => {
+      watermarkWrite = watermarkData.write(shareWatermark.current());
+    });
+    registry.add(`${pluginName}.shareWatermark`, async () => {
+      unsubscribeWatermark();
+      await watermarkWrite;
     });
     // Identifiers share one namespace across kinds: the style sheet must not
     // be named like the panel type.

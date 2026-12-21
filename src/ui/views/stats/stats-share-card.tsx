@@ -107,10 +107,12 @@ function StatsShareDistributions({
 export function StatsShareCard({
   snapshot,
   theme,
+  watermark,
   cardRef,
 }: {
   snapshot: StatsShare;
   theme: ShareCardTheme;
+  watermark: boolean;
   cardRef: React.Ref<HTMLElement>;
 }) {
   const { totals, now } = snapshot;
@@ -123,6 +125,7 @@ export function StatsShareCard({
       note={snapshot.note}
       generatedAt={snapshot.generatedAt}
       theme={theme}
+      watermark={watermark}
       cardRef={cardRef}
     >
       <div className="nextaction-share-stats-totals">

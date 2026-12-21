@@ -13,6 +13,7 @@ import { ProjectShareCard } from "./project-share-card";
 interface ProjectShareWindowDeps {
   readProjectShare: ReadProjectShare;
   shareCardTheme: MemoryStore<ShareCardTheme>;
+  shareWatermark: MemoryStore<boolean>;
   shareJournal: ShareJournalActions;
   notify: Notify;
 }
@@ -29,6 +30,7 @@ function ShareProjectWindow(
       windowTitle={t("Share project progress")}
       readShare={readShare}
       shareCardTheme={props.shareCardTheme}
+      shareWatermark={props.shareWatermark}
       renderCard={(cardProps) => <ProjectShareCard {...cardProps} />}
       shareJournal={props.shareJournal}
       notify={props.notify}
@@ -51,6 +53,7 @@ export function createOpenProjectShare(
         projectId={projectId}
         readProjectShare={deps.readProjectShare}
         shareCardTheme={deps.shareCardTheme}
+        shareWatermark={deps.shareWatermark}
         shareJournal={deps.shareJournal}
         notify={deps.notify}
         onClose={() => {
