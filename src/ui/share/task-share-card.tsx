@@ -12,6 +12,7 @@ import {
   type TaskId,
   type TaskStatus,
 } from "../../domain/task/task";
+import { formatContext } from "../../shared/l10n/format-context";
 import { t } from "../../shared/l10n/l10n";
 import { effortName, ratingName } from "../../shared/l10n/rating-name";
 import { statusLabel } from "../components/status-label";
@@ -278,9 +279,7 @@ export function TaskShareCard({
       {(contexts.length > 0 || tags.length > 0) && (
         <div className="nextaction-share-card-task-chips">
           {contexts.map((context) => (
-            <span key={`context:${context}`}>
-              {context.startsWith("@") ? context : `@${context}`}
-            </span>
+            <span key={`context:${context}`}>{formatContext(context)}</span>
           ))}
           {tags.map((tag) => (
             <span key={`tag:${tag}`} data-tag="">

@@ -1,4 +1,5 @@
 import type { TaskId } from "../../domain/task/task";
+import { formatContext } from "../../shared/l10n/format-context";
 import type { t as translate } from "../../shared/l10n/l10n";
 import { effortName, ratingName } from "../../shared/l10n/rating-name";
 import { taskStatusLabel } from "../../shared/l10n/task-status-label";
@@ -91,7 +92,9 @@ export function shareTextContent(
     );
     if (contexts.length) {
       paragraphs.push(
-        t("Context: ${contexts}", { contexts: contexts.join(t(", ")) }),
+        t("Context: ${contexts}", {
+          contexts: contexts.map(formatContext).join(t(", ")),
+        }),
       );
     }
     if (tags.length) {

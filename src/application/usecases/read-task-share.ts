@@ -39,6 +39,7 @@ async function readCustomProperties(
           ? [{ name, value: { kind: "blockRefs", value: texts } }]
           : [];
       }
+      // An unset boolean custom property is represented by false, so omit it.
       if (value.value === null || value.value === false) return [];
       if (typeof value.value === "string" && !value.value.trim()) return [];
       if (value.kind === "multi" && value.value.length === 0) return [];

@@ -102,10 +102,7 @@ export function formatStandingSchedule(schedule: StandingSchedule): string {
   });
 }
 
-/** A context always reads with `@` (GLOSSARY: 上下文); a label never gets one. */
-export function formatContext(context: string): string {
-  return context.startsWith("@") ? context : `@${context}`;
-}
+export { formatContext } from "../../shared/l10n/format-context";
 
 /** A tag as Orca shows one (GLOSSARY: 标签, #224): `#` and its name. */
 export function formatTag(tag: string): string {

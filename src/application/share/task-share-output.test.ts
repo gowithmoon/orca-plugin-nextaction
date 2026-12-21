@@ -44,7 +44,7 @@ const withDetails: TaskShareSnapshot = {
   importance: 6,
   urgency: 2,
   effort: 3,
-  contexts: ["公司", "家里"],
+  contexts: ["公司", "@家里"],
   tags: ["上线", "清单"],
   note: "先检查首页\n再检查表单",
 };
@@ -218,7 +218,7 @@ describe("task share outputs", () => {
         "位置：网站改版 › 上线准备",
         "重复：每周 · 按固定日程 · 已完成 3 次 · 最近一次 2026年10月17日",
         "重要性：很高 · 紧急度：很低 · 工作量：较小",
-        "上下文：公司、家里",
+        "上下文：@公司、@家里",
         "标签：#上线 #清单",
         "备注：先检查首页\n再检查表单",
       ].join("\n"),
@@ -283,7 +283,7 @@ describe("task share outputs", () => {
             kind: "paragraph",
             text: "重要性：很高 · 紧急度：很低 · 工作量：较小",
           },
-          { kind: "paragraph", text: "上下文：公司、家里" },
+          { kind: "paragraph", text: "上下文：@公司、@家里" },
           { kind: "paragraph", text: "标签：#上线 #清单" },
           { kind: "paragraph", text: "备注：先检查首页\n再检查表单" },
           {
