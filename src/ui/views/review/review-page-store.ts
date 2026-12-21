@@ -37,7 +37,7 @@ export type ReviewPage =
 const start: ReviewPage = { kind: "start" };
 
 /** A recorder belongs to one full review, so late writes cannot reach the next. */
-interface ReviewHandling {
+export interface ReviewHandling {
   recordTask(
     step: ReviewHandledTaskStep,
     task: Pick<Task, "id" | "text">,

@@ -67,7 +67,7 @@ describe("read review share", () => {
       },
     ];
     const pending = readShare(
-      { steps, totalTasks: 1, totalProjects: 2 },
+      { steps, totalTasks: 1 },
       " Edited AI summary.\nSecond line. ",
     );
     inbox.count = 5;
@@ -90,10 +90,7 @@ describe("read review share", () => {
 
   it("starts seven logical days earlier when the last full review is missing and omits empty AI text", async () => {
     const { readShare } = setup();
-    const share = await readShare(
-      { steps: [], totalTasks: 0, totalProjects: 0 },
-      "  \n",
-    );
+    const share = await readShare({ steps: [], totalTasks: 0 }, "  \n");
     expect(share).toMatchObject({
       date: october(14),
       period: { first: october(7), days: 7 },

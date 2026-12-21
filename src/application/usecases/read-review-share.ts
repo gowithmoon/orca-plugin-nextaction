@@ -1,6 +1,5 @@
 import type { ReviewHandledSummary } from "../../domain/review/handled-in-review";
 import type { TaskId } from "../../domain/task/task";
-import { daysBetween } from "../../domain/time/calendar-days";
 import { t } from "../../shared/l10n/l10n";
 import { shareDate } from "../share/share-format";
 import type { ReviewShareSnapshot, ShareItem } from "../share/share-snapshot";
@@ -38,7 +37,7 @@ export function createReadReviewShare(readReview: ReadReview): ReadReviewShare {
       defaultTitle: t("Review · ${date}", { date: shareDate(date, t) }),
       date,
       generatedAt,
-      period: { first, days: daysBetween(first, date) },
+      period: { first, days: steps.lookBack.days },
       handledTasks,
       completedTasks: summary.completedInLookBack,
       handledSteps,

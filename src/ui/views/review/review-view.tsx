@@ -34,7 +34,10 @@ import type { WriteAiSummary } from "../../../application/usecases/write-ai-summ
 import type { WriteSummaryToJournal } from "../../../application/usecases/write-summary-to-journal";
 import type { ProjectId } from "../../../domain/project/project";
 import { quickDueDate } from "../../../domain/review/due-steps";
-import { lookBackFallbackDays } from "../../../domain/review/look-back";
+import {
+  handledByChange,
+  type ListedInReviewStep,
+} from "../../../domain/review/handled-in-review";
 import type { CalendarDate, Task, TaskId } from "../../../domain/task/task";
 import type { ChangeSignalSource } from "../../../shared/change-signal";
 import { t } from "../../../shared/l10n/l10n";
@@ -86,7 +89,11 @@ import {
   ProjectsPausedNotice,
 } from "../projects/projects-view";
 import { AiSummarySection } from "./ai-summary-section";
-import type { ReviewPage, ReviewPageStore } from "./review-page-store";
+import type {
+  ReviewHandling,
+  ReviewPage,
+  ReviewPageStore,
+} from "./review-page-store";
 import {
   adjacentStep,
   cardActions,
@@ -714,14 +721,14 @@ function SummaryContent(props: {
       />
     );
   }
-  const { steps, summary, lastFullReview } = state.data;
+  const { steps, summary } = state.data;
   const notOpened = fullReviewSteps.filter(
     (step) =>
       step.id !== "summary" &&
       isAvailable(step) &&
       !props.opened.includes(step.id),
   );
-  const days = lastFullReview?.daysAgo ?? lookBackFallbackDays;
+  const days = steps.lookBack.days;
   const skips = steps.lookBack.entries.filter(
     (entry) => entry.kind === "skip",
   ).length;
@@ -1123,6 +1130,36 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
     () => deps.readReview({ keep: keepOption() }),
     deps.changes,
   );
+  /**
+   * Set while the step just left reads again: the step opening next, in
+   * the same commit, takes that read as its first instead of reading too.
+   */
+  let readOnLeave = false;
+
+  /**
+   * Counts what `step` lists as handled there once a read tells the task
+   * was changed out of it (GLOSSARY: 本次回顾处理的任务, `handledByChange`):
+   * each task as first read after the step opened, against every later
+   * read. Into the full review under way when the step opened: a read that
+   * ends after it was completed or given up records nothing.
+   */
+  function watchHandled(step: ReviewStepKey, handling: ReviewHandling) {
+    const listed = new Map<TaskId, ListedInReviewStep>();
+    return (read: ReadReviewResult) => {
+      for (const [id, entry] of listed) {
+        const now = read.tasks.get(id);
+        if (!handledByChange(step, entry, now)) continue;
+        handling.recordTask(step, now ?? entry.task);
+        listed.delete(id);
+      }
+      const days = { today: read.today, startsBy: read.startsBy };
+      for (const item of read.steps[step].items) {
+        if (!item.kept && !listed.has(item.task.id)) {
+          listed.set(item.task.id, { task: item.task, days });
+        }
+      }
+    };
+  }
 
   /** Tasks due for review: kept ones are not counted. */
   const useCount = () => {
@@ -1134,35 +1171,57 @@ export function createReviewView(deps: ReviewViewDeps): PanelView {
 
   /**
    * Keeps what `step` lists while it shows; leaving it (another step, the
-   * page, the view) forgets it and reads again.
+   * page, the view) forgets it and reads again. In a full review it also
+   * counts the tasks changed out of the step (`watchHandled`), from the
+   * reads started after it opened, the one read on leaving it included:
+   * a change made just before leaving still counts in it, even when the
+   * plugin panel closes.
    */
   function useKeepWhileShown(step: KeptStep | undefined) {
     React.useEffect(() => {
       if (step === undefined) return;
       keeping = step;
       const handling = deps.page.handling();
-      // What shows already, read before the step opened.
+      const observe =
+        step !== "projects" && handling
+          ? watchHandled(step, handling)
+          : undefined;
+      // What shows already, read before the step opened: kept in place,
+      // but not what the step's tasks were when it opened.
       const shown = query.current();
       if (shown.kind === "loaded") remember(shown.data, step);
       const stop = query.subscribe(() => {
         const state = query.current();
         if (state.kind !== "loaded") return;
         remember(state.data, step);
-        const page = deps.page.current();
-        if (step === "projects" || page.kind !== "full" || page.step !== step) {
-          return;
-        }
-        for (const item of state.data.steps[step].items) {
-          if (item.kept) handling?.recordTask(step, item.task);
-        }
+        observe?.(state.data);
       });
+      // Only the latest read's outcome shows: from here on, each started
+      // after the step opened.
+      if (observe && !readOnLeave && query.current().kind !== "loading") {
+        query.reload();
+      }
       return () => {
+        // The read on leaving, still for this step; it keeps the query
+        // going until it ends, should the panel be closing.
+        const stopLeaving = observe
+          ? query.subscribe(() => {
+              const state = query.current();
+              if (state.kind === "loading") return;
+              stopLeaving?.();
+              if (state.kind === "loaded") observe(state.data);
+            })
+          : undefined;
         stop();
         keeping = undefined;
         keep.clear();
         keepProjects.clear();
         reviewedProjects.clear();
         query.reload();
+        readOnLeave = true;
+        queueMicrotask(() => {
+          readOnLeave = false;
+        });
       };
     }, [step]);
   }

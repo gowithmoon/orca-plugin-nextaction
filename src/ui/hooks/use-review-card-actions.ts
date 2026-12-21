@@ -61,9 +61,10 @@ export function useReviewCardActions(deps: {
         void (async () => {
           try {
             // Unchanged (already in today's My Day) says the same, as the
-            // task menu does: the task is where the user wanted it.
-            await addToMyDay(id);
-            onHandled?.();
+            // task menu does: the task is where the user wanted it. It is
+            // not handled in this review, though: nothing changed (#307).
+            const result = await addToMyDay(id);
+            if (result.kind === "changed") onHandled?.();
             notify("success", t("Added to My Day"));
           } catch (error) {
             notifyMyDayFailure(notify, error);

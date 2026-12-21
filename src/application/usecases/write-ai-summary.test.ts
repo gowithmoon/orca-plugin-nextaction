@@ -26,7 +26,6 @@ function setup(
   readHandled: () => ReviewHandledSummary = () => ({
     steps: [],
     totalTasks: 0,
-    totalProjects: 0,
   }),
 ) {
   const repository = createInMemoryTaskRepository();
@@ -106,7 +105,6 @@ describe("write AI summary: what the AI is given", () => {
         { step: "projects", count: 1, names: ["Move house"] },
       ],
       totalTasks: 3,
-      totalProjects: 1,
     }));
 
     await pieces(writeAiSummary(noSignal()));
