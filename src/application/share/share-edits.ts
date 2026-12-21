@@ -71,8 +71,8 @@ export function applyShareEdits(
   if (snapshot.kind === "task") {
     return {
       ...snapshot,
+      ...editSections(snapshot.sections, edits.hiddenTaskIds),
       ...content,
-      card: shareCardItems<never>(snapshot.sections),
     };
   }
   if (snapshot.kind === "project") {

@@ -3,6 +3,16 @@ import { ruleText } from "../../shared/l10n/recurrence-text";
 import { shareDate } from "./share-format";
 import type { TaskShareSnapshot } from "./share-snapshot";
 
+export function taskShareSubtaskProgress(
+  { done, total }: TaskShareSnapshot["subtaskCounts"],
+  t: typeof translate,
+): string {
+  return t("Done ${done} / ${total}", {
+    done: String(done),
+    total: String(total),
+  });
+}
+
 export function taskShareDetails(
   snapshot: TaskShareSnapshot,
   t: typeof translate,

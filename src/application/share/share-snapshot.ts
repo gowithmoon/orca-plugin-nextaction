@@ -118,7 +118,7 @@ export interface ProjectShareSnapshot
 }
 
 export interface TaskShareSnapshot
-  extends ShareSnapshotBase<never>,
+  extends ShareSnapshotBase<ShareItem<TaskStatus>>,
     Pick<
       Task,
       "importance" | "urgency" | "effort" | "contexts" | "tags" | "note"
@@ -144,7 +144,7 @@ export interface TaskShareSnapshot
       readonly latestDay: CalendarDate;
     };
   } | null;
-  readonly sections: readonly [];
+  readonly subtaskCounts: { readonly done: number; readonly total: number };
 }
 
 export type ShareSnapshotsByKind = {

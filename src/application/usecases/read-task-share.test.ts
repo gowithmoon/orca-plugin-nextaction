@@ -51,8 +51,36 @@ describe("read task share", () => {
       status: "waiting",
       projectName: "Website",
       parentTaskName: "Release",
+      subtaskCounts: { done: 0, total: 0 },
       sections: [],
     });
+  });
+
+  it("shares only direct subtasks in note order and counts those done", async () => {
+    const { repository, readShare } = setup();
+    repository.addTask({ id: 1 });
+    repository.addBlock(10, { parentId: 1, position: 2 });
+    repository.addTask(
+      { id: 2, text: "Ship it", status: "doing" },
+      { parentId: 1, position: 5 },
+    );
+    repository.addTask(
+      { id: 3, text: "Check it", status: "done" },
+      { parentId: 10, position: 3 },
+    );
+    repository.addTask({ id: 4, status: "done" }, { parentId: 3, position: 4 });
+    repository.addTask({ id: 5, status: "done" });
+
+    const share = await readShare(1);
+    expect(share).toMatchObject({ subtaskCounts: { done: 1, total: 2 } });
+    expect(share.sections).toEqual([
+      {
+        items: [
+          { taskId: 3, name: "Check it", mark: "done" },
+          { taskId: 2, name: "Ship it", mark: "doing" },
+        ],
+      },
+    ]);
   });
 
   it("shares the task's own ratings, ordered contexts and tags, and note, but not its score", async () => {

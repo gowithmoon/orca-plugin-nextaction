@@ -115,6 +115,7 @@ const snapshots: { snapshot: ShareSnapshot; dateLabel: string }[] = [
       defaultTitle: "Review",
       date: myDay.date,
       generatedAt: myDay.generatedAt,
+      subtaskCounts: { done: 0, total: 0 },
       sections: [],
       status: "done",
     },

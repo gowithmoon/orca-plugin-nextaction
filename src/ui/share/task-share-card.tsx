@@ -1,11 +1,25 @@
 import type * as React from "react";
 import type { EditedShareSnapshot } from "../../application/share/share-edits";
-import { taskShareDetails } from "../../application/share/task-share-details";
-import { type Rating, ratings, type TaskStatus } from "../../domain/task/task";
+import { shareName } from "../../application/share/share-format";
+import {
+  taskShareDetails,
+  taskShareSubtaskProgress,
+} from "../../application/share/task-share-details";
+import {
+  type Rating,
+  ratings,
+  type TaskId,
+  type TaskStatus,
+} from "../../domain/task/task";
 import { t } from "../../shared/l10n/l10n";
 import { effortName, ratingName } from "../../shared/l10n/rating-name";
 import { statusLabel } from "../components/status-label";
-import { ShareCard, type ShareCardTheme } from "./share-card";
+import {
+  ShareCard,
+  ShareCardHideButton,
+  ShareCardRemaining,
+  type ShareCardTheme,
+} from "./share-card";
 
 function StatusRing({ dashed = false }: { dashed?: boolean }) {
   return (
@@ -121,16 +135,76 @@ function RatingColumn({
   );
 }
 
+function SubtaskList({
+  snapshot,
+  onHide,
+}: {
+  snapshot: EditedShareSnapshot<"task">;
+  onHide: (id: TaskId) => void;
+}) {
+  const { subtaskCounts, card } = snapshot;
+  const { done, total } = subtaskCounts;
+  if (total === 0) return null;
+  const items = card.sections.flatMap((section) => section.items);
+
+  return (
+    <section>
+      <div className="nextaction-share-card-task-subtasks-heading">
+        <span>{t("Subtasks")}</span>
+        <span>{taskShareSubtaskProgress(subtaskCounts, t)}</span>
+      </div>
+      <div
+        className="nextaction-share-card-task-subtasks-track"
+        aria-hidden="true"
+      >
+        <div style={{ width: `${(done / total) * 100}%` }} />
+      </div>
+      {items.length > 0 && (
+        <ul className="nextaction-share-card-list">
+          {items.map(({ taskId, name, mark }) => {
+            const label = shareName(name, t);
+            return (
+              <li
+                key={taskId}
+                className="nextaction-share-card-row"
+                data-mark={mark}
+              >
+                <svg
+                  className="nextaction-share-card-icon"
+                  viewBox="0 0 16 16"
+                  role="img"
+                  aria-label={statusLabel(mark)}
+                  style={{ color: `var(--card-status-${mark})` }}
+                >
+                  <StatusGlyph status={mark} />
+                </svg>
+                <span className="nextaction-share-card-name">{label}</span>
+                <ShareCardHideButton
+                  name={label}
+                  onHide={() => onHide(taskId)}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <ShareCardRemaining count={card.remaining} />
+    </section>
+  );
+}
+
 export function TaskShareCard({
   snapshot,
   theme,
   watermark,
   cardRef,
+  onHide,
 }: {
   snapshot: EditedShareSnapshot<"task">;
   theme: ShareCardTheme;
   watermark: boolean;
   cardRef: React.Ref<HTMLElement>;
+  onHide: (id: TaskId) => void;
 }) {
   const { status, importance, urgency, effort, contexts, tags, note } =
     snapshot;
@@ -223,6 +297,7 @@ export function TaskShareCard({
           {note}
         </blockquote>
       )}
+      <SubtaskList snapshot={snapshot} onHide={onHide} />
     </ShareCard>
   );
 }

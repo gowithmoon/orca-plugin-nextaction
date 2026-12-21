@@ -12,7 +12,10 @@ import type { EditedShareSnapshot } from "./share-edits";
 import { shareClock, shareDate, shareName } from "./share-format";
 import type { MyDayShareItem } from "./share-snapshot";
 import { statsShareTextContent } from "./stats-share-text";
-import { taskShareDetails } from "./task-share-details";
+import {
+  taskShareDetails,
+  taskShareSubtaskProgress,
+} from "./task-share-details";
 
 type Translate = typeof translate;
 
@@ -96,7 +99,23 @@ export function shareTextContent(
       );
     }
     if (note?.trim()) paragraphs.push(t("Note: ${note}", { note }));
-    return { shareNote: snapshot.shareNote, paragraphs, sections: [] };
+    const sections = snapshot.sections.map(({ items }) => ({
+      heading: t("Subtasks ${progress}", {
+        progress: taskShareSubtaskProgress(snapshot.subtaskCounts, t),
+      }),
+      items: items.map(({ taskId, name, mark }) => ({
+        name: shareName(name, t),
+        reference: {
+          taskId,
+          prefix: mark === "done" ? "[x] " : "[ ] ",
+          suffix:
+            mark === "done" || mark === "todo"
+              ? ""
+              : t(" (${status})", { status: taskStatusLabel(mark, t) }),
+        },
+      })),
+    }));
+    return { shareNote: snapshot.shareNote, paragraphs, sections };
   }
   const sections = snapshot.sections
     .filter((section) => section.items.length > 0)

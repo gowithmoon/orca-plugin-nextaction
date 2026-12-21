@@ -27,6 +27,7 @@ const snapshot: TaskShareSnapshot = {
   contexts: [],
   tags: [],
   note: null,
+  subtaskCounts: { done: 0, total: 0 },
   sections: [],
 };
 
@@ -47,8 +48,87 @@ const withDetails: TaskShareSnapshot = {
   note: "先检查首页\n再检查表单",
 };
 
+const longShare: TaskShareSnapshot = {
+  ...snapshot,
+  subtaskCounts: { done: 1, total: 16 },
+  sections: [
+    {
+      items: Array.from({ length: 16 }, (_, index) => ({
+        taskId: 10 + index,
+        name: `子任务 ${index + 1}`,
+        mark: index === 0 ? "done" : "todo",
+      })),
+    },
+  ],
+};
+
 describe("task share outputs", () => {
   afterEach(() => setupL10N("en", {}));
+
+  it("refills the 12 card slots after hiding tasks without changing progress", () => {
+    const edits = { title: "", shareNote: "" };
+    const original = applyShareEdits(longShare, {
+      ...edits,
+      hiddenTaskIds: new Set(),
+    });
+    const hidden = applyShareEdits(longShare, {
+      ...edits,
+      hiddenTaskIds: new Set([10, 24]),
+    });
+
+    expect(original.card.remaining).toBe(4);
+    expect(hidden.subtaskCounts).toEqual({ done: 1, total: 16 });
+    expect(hidden.card.remaining).toBe(2);
+    expect(
+      hidden.card.sections.flatMap(({ items }) =>
+        items.map(({ taskId }) => taskId),
+      ),
+    ).toEqual([11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]);
+  });
+
+  it("copies every visible subtask with a completion mark, even beyond the card limit", () => {
+    setupL10N("zh-CN", { "zh-CN": zhCN });
+    const share = applyShareEdits(longShare, {
+      title: "",
+      shareNote: "",
+      hiddenTaskIds: new Set([11]),
+    });
+
+    expect(formatShareText(share, t).split("\n").slice(3)).toEqual([
+      "",
+      "子任务 已完成 1 / 16",
+      "- [x] 子任务 1",
+      ...Array.from({ length: 14 }, (_, index) => `- [ ] 子任务 ${index + 3}`),
+    ]);
+  });
+
+  it("labels statuses other than todo and done in the subtask list", () => {
+    setupL10N("zh-CN", { "zh-CN": zhCN });
+    const share = applyShareEdits(
+      {
+        ...snapshot,
+        subtaskCounts: { done: 0, total: 4 },
+        sections: [
+          {
+            items: [
+              { taskId: 3, name: "收集", mark: "inbox" },
+              { taskId: 4, name: "排版", mark: "doing" },
+              { taskId: 5, name: "审阅", mark: "waiting" },
+              { taskId: 6, name: "翻译", mark: "someday" },
+            ],
+          },
+        ],
+      },
+      { title: "", shareNote: "", hiddenTaskIds: new Set() },
+    );
+
+    expect(formatShareText(share, t).split("\n").slice(-4)).toEqual([
+      "- [ ] 收集（收集箱）",
+      "- [ ] 排版（进行中）",
+      "- [ ] 审阅（等待中）",
+      "- [ ] 翻译（将来/也许）",
+    ]);
+  });
 
   it("copies the edited title, share note and all task details in order", () => {
     setupL10N("zh-CN", { "zh-CN": zhCN });
@@ -73,7 +153,7 @@ describe("task share outputs", () => {
     );
   });
 
-  it("writes the share note and detail paragraphs before the task reference", async () => {
+  it("writes the share note and details before the task reference and visible subtask references", async () => {
     setupL10N("zh-CN", { "zh-CN": zhCN });
     const repository = createInMemoryTaskRepository();
     const write = createWriteShareToJournal({
@@ -95,11 +175,21 @@ describe("task share outputs", () => {
         recurrence: {
           rule: { period: { unit: "day", interval: 1 }, basis: "completion" },
         },
+        subtaskCounts: { done: 1, total: 3 },
+        sections: [
+          {
+            items: [
+              { taskId: 3, name: "排版", mark: "done" },
+              { taskId: 4, name: "审阅", mark: "waiting" },
+              { taskId: 5, name: "翻译", mark: "todo" },
+            ],
+          },
+        ],
       },
       {
         title: "  ",
         shareNote: "  终于做完了  ",
-        hiddenTaskIds: new Set(),
+        hiddenTaskIds: new Set([5]),
       },
     );
 
@@ -126,6 +216,14 @@ describe("task share outputs", () => {
           {
             kind: "task-section",
             items: [{ taskId: 2, prefix: "", suffix: "" }],
+          },
+          {
+            kind: "task-section",
+            heading: "子任务 已完成 1 / 3",
+            items: [
+              { taskId: 3, prefix: "[x] ", suffix: "" },
+              { taskId: 4, prefix: "[ ] ", suffix: "（等待中）" },
+            ],
           },
         ],
       },

@@ -28,6 +28,11 @@ export function createReadTaskShare(deps: TaskGraphReading): ReadTaskShare {
     const { task } = node;
     const project = graph.entry(task.id)?.project;
     const parent = relations.parentOf(task.id)?.task;
+    const subtasks = relations.childrenOf(task.id).map(({ task: child }) => ({
+      taskId: child.id,
+      name: shareName(child.text),
+      mark: child.status,
+    }));
     const rule = task.recurrence.kind === "rule" ? task.recurrence.rule : null;
     const history =
       task.status === "done" || rule
@@ -72,7 +77,11 @@ export function createReadTaskShare(deps: TaskGraphReading): ReadTaskShare {
       contexts: [...task.contexts],
       tags: [...task.tags],
       note: task.note,
-      sections: [],
+      subtaskCounts: {
+        done: subtasks.filter(({ mark }) => mark === "done").length,
+        total: subtasks.length,
+      },
+      sections: subtasks.length ? [{ items: subtasks }] : [],
     };
   };
 }
