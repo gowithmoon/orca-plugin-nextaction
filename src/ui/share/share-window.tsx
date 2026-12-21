@@ -46,7 +46,7 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   notify: Notify;
   onClose: () => void;
 }) {
-  const { Button } = orca.components;
+  const { Button, CompositionInput } = orca.components;
   const writeShareToJournal = useWriteShareToJournal(props.shareJournal);
   const readOnOpen = React.useRef(props.readShare);
   const pendingRead = React.useRef<Promise<Snapshot>>();
@@ -68,6 +68,8 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
   const busyNow = React.useRef(false);
   const closed = React.useRef(false);
   const titleId = React.useId();
+  const titleInputId = React.useId();
+  const noteInputId = React.useId();
 
   React.useEffect(() => {
     let mounted = true;
@@ -256,22 +258,24 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
               </section>
             )}
             <div className="nextaction-share-controls">
-              <label>
+              <label htmlFor={titleInputId}>
                 {t("Title")}
-                <input
+                <CompositionInput
+                  id={titleInputId}
                   value={title}
-                  onChange={(event) => {
+                  onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
                     clearFeedback();
                     setTitle(event.target.value);
                   }}
                 />
               </label>
-              <label>
+              <label htmlFor={noteInputId}>
                 {t("Note (optional)")}
-                <input
+                <CompositionInput
+                  id={noteInputId}
                   value={note}
                   placeholder={t("Add a note under the title")}
-                  onChange={(event) => {
+                  onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
                     clearFeedback();
                     setNote(event.target.value);
                   }}
@@ -311,13 +315,14 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
         {notice && <div role="status">{notice}</div>}
         {failure && snapshot && <div role="alert">{failure}</div>}
         <WindowSpacer />
-        <button
+        <Button
           type="button"
+          variant="outline"
           disabled={!edited || busy}
           onClick={() => void write()}
         >
           {t("Write to today's journal")}
-        </button>
+        </Button>
         <Button
           variant="solid"
           disabled={!edited || busy}
