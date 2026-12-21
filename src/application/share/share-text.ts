@@ -1,5 +1,6 @@
 import type { TaskId } from "../../domain/task/task";
 import type { t as translate } from "../../shared/l10n/l10n";
+import { effortName, ratingName } from "../../shared/l10n/rating-name";
 import { taskStatusLabel } from "../../shared/l10n/task-status-label";
 import type { JournalShareItem } from "../ports/task-repository";
 import { nextActionsShareTextContent } from "./next-actions-share-text";
@@ -76,6 +77,25 @@ export function shareTextContent(
         }),
       );
     }
+    const { importance, urgency, effort, contexts, tags, note } = snapshot;
+    paragraphs.push(
+      [
+        t("Importance: ${level}", { level: ratingName(importance, t) }),
+        t("Urgency: ${level}", { level: ratingName(urgency, t) }),
+        t("Effort: ${level}", { level: effortName(effort, t) }),
+      ].join(" · "),
+    );
+    if (contexts.length) {
+      paragraphs.push(
+        t("Context: ${contexts}", { contexts: contexts.join(t(", ")) }),
+      );
+    }
+    if (tags.length) {
+      paragraphs.push(
+        t("Tags: ${tags}", { tags: tags.map((tag) => `#${tag}`).join(" ") }),
+      );
+    }
+    if (note?.trim()) paragraphs.push(t("Note: ${note}", { note }));
     return { shareNote: snapshot.shareNote, paragraphs, sections: [] };
   }
   const sections = snapshot.sections

@@ -109,6 +109,82 @@ export const shareCardCss = `
   color: var(--card-overdue);
 }
 
+.nextaction-share-card .nextaction-share-card-task-ratings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  color: var(--card-muted);
+  font-size: 12px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-level {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-level b {
+  color: var(--card-text);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.nextaction-share-card .nextaction-share-card-task-meter {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  flex: 0 1 81px;
+  gap: 3px;
+  height: 6px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-meter > span {
+  border-radius: 3px;
+  background: var(--card-line);
+}
+
+.nextaction-share-card .nextaction-share-card-task-meter > [data-filled] {
+  background: var(--card-accent);
+}
+
+.nextaction-share-card .nextaction-share-card-task-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-chips > span {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 1px 10px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--card-line);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.nextaction-share-card .nextaction-share-card-task-chips > [data-tag] {
+  box-shadow: none;
+  background: var(--card-accent-soft);
+  color: var(--card-accent);
+}
+
+.nextaction-share-card .nextaction-share-card-task-note {
+  margin: 0;
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid;
+  font-family: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", SimSun, Georgia, serif;
+  white-space: pre-wrap;
+}
+
+.nextaction-share-card .nextaction-share-card-task-note > span {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--card-muted);
+  font: 600 11px/1.6 system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: 0.04em;
+}
+
 .nextaction-share-card .nextaction-share-card-title {
   margin: 2px 0 0;
   font-size: 26px;

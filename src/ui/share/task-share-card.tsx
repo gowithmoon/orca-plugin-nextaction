@@ -1,8 +1,9 @@
 import type * as React from "react";
 import type { EditedShareSnapshot } from "../../application/share/share-edits";
 import { taskShareDetails } from "../../application/share/task-share-details";
-import type { TaskStatus } from "../../domain/task/task";
+import { type Rating, ratings, type TaskStatus } from "../../domain/task/task";
 import { t } from "../../shared/l10n/l10n";
+import { effortName, ratingName } from "../../shared/l10n/rating-name";
 import { statusLabel } from "../components/status-label";
 import { ShareCard, type ShareCardTheme } from "./share-card";
 
@@ -96,6 +97,30 @@ function DetailIcon({ kind }: { kind: "location" | "date" | "recurrence" }) {
   );
 }
 
+function RatingColumn({
+  label,
+  value,
+  name,
+}: {
+  label: string;
+  value: Rating;
+  name: string;
+}) {
+  return (
+    <div>
+      <span>{label}</span>
+      <div className="nextaction-share-card-task-level">
+        <span className="nextaction-share-card-task-meter" aria-hidden="true">
+          {ratings.map((level) => (
+            <span key={level} data-filled={level <= value || undefined} />
+          ))}
+        </span>
+        <b>{name}</b>
+      </div>
+    </div>
+  );
+}
+
 export function TaskShareCard({
   snapshot,
   theme,
@@ -107,7 +132,8 @@ export function TaskShareCard({
   watermark: boolean;
   cardRef: React.Ref<HTMLElement>;
 }) {
-  const { status } = snapshot;
+  const { status, importance, urgency, effort, contexts, tags, note } =
+    snapshot;
   const color = `var(--card-status-${status})`;
   const { location, date, overdue, rule, completionSummary } = taskShareDetails(
     snapshot,
@@ -156,6 +182,46 @@ export function TaskShareCard({
             </div>
           )}
         </div>
+      )}
+      <div className="nextaction-share-card-task-ratings">
+        <RatingColumn
+          label={t("Importance")}
+          value={importance}
+          name={ratingName(importance, t)}
+        />
+        <RatingColumn
+          label={t("Urgency")}
+          value={urgency}
+          name={ratingName(urgency, t)}
+        />
+        <RatingColumn
+          label={t("Effort")}
+          value={effort}
+          name={effortName(effort, t)}
+        />
+      </div>
+      {(contexts.length > 0 || tags.length > 0) && (
+        <div className="nextaction-share-card-task-chips">
+          {contexts.map((context) => (
+            <span key={`context:${context}`}>
+              {context.startsWith("@") ? context : `@${context}`}
+            </span>
+          ))}
+          {tags.map((tag) => (
+            <span key={`tag:${tag}`} data-tag="">
+              #{tag}
+            </span>
+          ))}
+        </div>
+      )}
+      {note?.trim() && (
+        <blockquote
+          className="nextaction-share-card-task-note"
+          style={{ borderLeftColor: color }}
+        >
+          <span>{t("Note")}</span>
+          {note}
+        </blockquote>
       )}
     </ShareCard>
   );

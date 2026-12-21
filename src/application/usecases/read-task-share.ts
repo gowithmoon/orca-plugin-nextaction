@@ -66,6 +66,12 @@ export function createReadTaskShare(deps: TaskGraphReading): ReadTaskShare {
           ? { rule, completions }
           : { rule }
         : null,
+      importance: task.importance,
+      urgency: task.urgency,
+      effort: task.effort,
+      contexts: [...task.contexts],
+      tags: [...task.tags],
+      note: task.note,
       sections: [],
     };
   };

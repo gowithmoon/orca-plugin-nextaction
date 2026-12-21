@@ -55,6 +55,34 @@ describe("read task share", () => {
     });
   });
 
+  it("shares the task's own ratings, ordered contexts and tags, and note, but not its score", async () => {
+    const { repository, readShare } = setup();
+    repository.addTask({ id: 1, importance: 7, urgency: 7, note: "Parent" });
+    repository.addTask(
+      {
+        id: 2,
+        importance: 6,
+        urgency: 1,
+        effort: 3,
+        contexts: ["Office", "Home"],
+        tags: ["Release", "Checklist"],
+        note: "First line\nSecond line",
+      },
+      { parentId: 1 },
+    );
+
+    const snapshot = await readShare(2);
+    expect(snapshot).toMatchObject({
+      importance: 6,
+      urgency: 1,
+      effort: 3,
+      contexts: ["Office", "Home"],
+      tags: ["Release", "Checklist"],
+      note: "First line\nSecond line",
+    });
+    expect(snapshot).not.toHaveProperty("score");
+  });
+
   it("uses the last actual completion's logical day instead of the due date", async () => {
     const { repository, readShare } = setup();
     repository.addTask(

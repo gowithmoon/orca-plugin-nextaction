@@ -5,7 +5,12 @@ import type { Distributions } from "../../domain/stats/distributions";
 import type { NowCounts } from "../../domain/stats/now-counts";
 import type { StatsPeriod } from "../../domain/stats/stats-period";
 import type { MyDaySchedule } from "../../domain/task/my-day";
-import type { CalendarDate, TaskId, TaskStatus } from "../../domain/task/task";
+import type {
+  CalendarDate,
+  Task,
+  TaskId,
+  TaskStatus,
+} from "../../domain/task/task";
 
 export type ShareMark =
   | "inbox"
@@ -112,7 +117,12 @@ export interface ProjectShareSnapshot
   readonly taskCounts: ProjectShareTaskCounts;
 }
 
-export interface TaskShareSnapshot extends ShareSnapshotBase<never> {
+export interface TaskShareSnapshot
+  extends ShareSnapshotBase<never>,
+    Pick<
+      Task,
+      "importance" | "urgency" | "effort" | "contexts" | "tags" | "note"
+    > {
   readonly kind: "task";
   readonly taskId: TaskId;
   readonly date: CalendarDate;
