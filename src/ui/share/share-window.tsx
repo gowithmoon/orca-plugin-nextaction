@@ -1,4 +1,5 @@
 import * as React from "react";
+import { NotATaskError } from "../../application/ports/task-repository";
 import {
   applyShareEdits,
   type EditedShareSnapshot,
@@ -84,10 +85,12 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
         }
       },
       (error: unknown) => {
-        if (mounted)
-          setFailure(
-            t("Failed to load: ${reason}", { reason: describeError(error) }),
-          );
+        if (!mounted) return;
+        const reason =
+          error instanceof NotATaskError
+            ? t("Block ${id} is not a task.", { id: String(error.id) })
+            : describeError(error);
+        setFailure(t("Failed to load: ${reason}", { reason }));
       },
     );
     return () => {

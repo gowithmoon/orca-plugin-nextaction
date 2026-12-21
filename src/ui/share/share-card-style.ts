@@ -9,6 +9,12 @@ export const shareCardCss = `
   --card-accent: #3557e8;
   --card-accent-soft: #e8edfd;
   --card-overdue: #b62b2b;
+  --card-status-inbox: #687488;
+  --card-status-todo: #596479;
+  --card-status-doing: #3557e8;
+  --card-status-waiting: #986013;
+  --card-status-someday: #754fc7;
+  --card-status-done: #2443c7;
   box-sizing: border-box;
   width: ${shareCardWidth}px;
   margin: 0;
@@ -32,6 +38,12 @@ export const shareCardCss = `
   --card-accent: #8297ff;
   --card-accent-soft: #262d4a;
   --card-overdue: #ff9b9b;
+  --card-status-inbox: #8a93a6;
+  --card-status-todo: #a0a7b6;
+  --card-status-doing: #8297ff;
+  --card-status-waiting: #f0b35a;
+  --card-status-someday: #b39cff;
+  --card-status-done: #9cb7ff;
 }
 
 .nextaction-share-card .nextaction-share-card-date {
@@ -40,11 +52,52 @@ export const shareCardCss = `
   letter-spacing: 0.02em;
 }
 
+.nextaction-share-card .nextaction-share-card-date-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.nextaction-share-card .nextaction-share-card-task-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.nextaction-share-card .nextaction-share-card-task-status svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
 .nextaction-share-card .nextaction-share-card-title {
   margin: 2px 0 0;
   font-size: 26px;
   line-height: 1.3;
   font-weight: 700;
+}
+
+.nextaction-share-card .nextaction-share-card-title[data-accented] {
+  margin-top: 12px;
+  font-size: 30px;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.nextaction-share-card .nextaction-share-card-title-accent {
+  width: 44px;
+  height: 4px;
+  margin-top: 14px;
+  border-radius: 2px;
+}
+
+.nextaction-share-card .nextaction-share-card-title-accent + .nextaction-share-card-share-note {
+  margin-top: 12px;
 }
 
 .nextaction-share-card .nextaction-share-card-share-note {

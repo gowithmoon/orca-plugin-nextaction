@@ -1,5 +1,6 @@
 import type { TaskId } from "../../domain/task/task";
 import type { t as translate } from "../../shared/l10n/l10n";
+import { taskStatusLabel } from "../../shared/l10n/task-status-label";
 import type { JournalShareItem } from "../ports/task-repository";
 import { nextActionsShareTextContent } from "./next-actions-share-text";
 import {
@@ -49,13 +50,22 @@ function shareTextItem(item: MyDayShareItem, t: Translate) {
 }
 
 export function shareTextContent(
-  snapshot: EditedShareSnapshot<"my-day" | "project" | "next-actions">,
+  snapshot: EditedShareSnapshot<"my-day" | "project" | "next-actions" | "task">,
   t: Translate,
 ): ShareTextContent {
   if (snapshot.kind === "next-actions")
     return nextActionsShareTextContent(snapshot, t);
   if (snapshot.kind === "project") {
     return projectShareTextContent(snapshot, t);
+  }
+  if (snapshot.kind === "task") {
+    return {
+      shareNote: snapshot.shareNote,
+      paragraphs: [
+        t("Status: ${status}", { status: taskStatusLabel(snapshot.status, t) }),
+      ],
+      sections: [],
+    };
   }
   const sections = snapshot.sections
     .filter((section) => section.items.length > 0)
@@ -110,7 +120,9 @@ export function shareTextLines(
       text:
         snapshot.kind === "project"
           ? projectShareHeading(snapshot, t)
-          : `${snapshot.title} · ${shareDate(snapshot.date, t)}`,
+          : snapshot.kind === "task"
+            ? snapshot.title
+            : `${snapshot.title} · ${shareDate(snapshot.date, t)}`,
       kind: "paragraph",
     },
   ];

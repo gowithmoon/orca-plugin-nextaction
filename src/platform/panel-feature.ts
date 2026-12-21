@@ -48,15 +48,12 @@ import { createSetSequential } from "../application/usecases/set-sequential";
 import { createShiftLater } from "../application/usecases/shift-later";
 import { createUnscheduleInMyDay } from "../application/usecases/unschedule-in-my-day";
 import { createWriteAiSummary } from "../application/usecases/write-ai-summary";
-import { createWriteShareImageToJournal } from "../application/usecases/write-share-image-to-journal";
-import { createWriteShareToJournal } from "../application/usecases/write-share-to-journal";
 import { createWriteSummaryToJournal } from "../application/usecases/write-summary-to-journal";
 import type { ProjectId } from "../domain/project/project";
 import type { CalendarDate, TaskId } from "../domain/task/task";
 import { createPluginDataLastFullReview } from "../infra/orca/last-full-review-store";
 import { orcaNoteCursorSource } from "../infra/orca/note-cursor-source";
 import { createOrcaAiChat } from "../infra/orca/orca-ai-chat";
-import { createShareWatermarkStore } from "../infra/orca/share-watermark-store";
 import { systemClock } from "../infra/system-clock";
 import type { ChangeSignal, ChangeSignalSource } from "../shared/change-signal";
 import { t } from "../shared/l10n/l10n";
@@ -71,8 +68,6 @@ import { createNextActionPanel } from "../ui/panel/nextaction-panel";
 import { createPanelButton } from "../ui/panel/panel-button";
 import { createPanelViews, type PanelViews } from "../ui/panel/panel-views";
 import type { ProjectMenuItems } from "../ui/project-menu/menu-items";
-import type { ShareCardTheme } from "../ui/share/share-card";
-import { shareCardCss } from "../ui/share/share-card-style";
 import type { ShareDeps } from "../ui/share/share-deps";
 import { cardDragCss } from "../ui/styles/card-drag-style";
 import { componentCss } from "../ui/styles/component-style";
@@ -83,7 +78,6 @@ import { myDayCss } from "../ui/styles/my-day-style";
 import { panelCss } from "../ui/styles/panel-style";
 import { projectBoardCss } from "../ui/styles/project-board-style";
 import { projectGanttCss } from "../ui/styles/project-gantt-style";
-import { shareCss } from "../ui/styles/share-style";
 import { statsDistributionCss } from "../ui/styles/stats-distribution-style";
 import { statsNowCss } from "../ui/styles/stats-now-style";
 import { statsPeriodCss } from "../ui/styles/stats-period-style";
@@ -171,6 +165,7 @@ export function createPanelFeature(deps: {
   startPreviewDays: StartPreviewDaysSetting;
   /** The cards' status change, "open in notes" and notices (#39). */
   taskActions: TaskActionsDeps;
+  share: ShareDeps;
   /** The current load's task menu registrations, for a right-click on a card. */
   menuItems: () => TaskMenuItems | undefined;
   /** The current load's project menu registrations, for the project rows. */
@@ -261,27 +256,6 @@ export function createPanelFeature(deps: {
   };
   // The schedule popup's root (#84) exists only while loaded.
   let renderSchedulePopup: (node: React.ReactNode) => void = () => {};
-  let renderShareWindow: (node: React.ReactNode) => void = () => {};
-  const shareCardTheme = createMemoryStore<ShareCardTheme>(
-    orca.state.themeMode,
-  );
-  const shareWatermark = createMemoryStore(true);
-  const shareJournalDeps = {
-    repository,
-    clock: systemClock,
-    formatDate: (day: CalendarDate) => formatDate(day, day),
-  };
-  const shareJournal = {
-    writeShareToJournal: createWriteShareToJournal(shareJournalDeps),
-    writeShareImageToJournal: createWriteShareImageToJournal(shareJournalDeps),
-  };
-  const share: ShareDeps = {
-    shareCardTheme,
-    shareWatermark,
-    shareJournal,
-    notify: deps.taskActions.notify,
-    openShareWindow: (node) => renderShareWindow(node),
-  };
   const linkTaskInNote = createLinkTaskInNote({ repository });
   const readNextActions = createReadNextActions({
     repository,
@@ -300,7 +274,7 @@ export function createPanelFeature(deps: {
       menuItems: deps.menuItems,
       readCandidates,
       filter: nextActionFilter,
-      share,
+      share: deps.share,
     }),
   );
   const readMyDay = createReadMyDay({
@@ -311,7 +285,7 @@ export function createPanelFeature(deps: {
     createMyDayView({
       readMyDay,
       readMyDayShare: createReadMyDayShare(readMyDay, systemClock),
-      share,
+      share: deps.share,
       readMyDayCandidates: createReadMyDayCandidates(myDayDeps),
       addToMyDay: createAddToMyDay(myDayDeps),
       linkTaskInNote,
@@ -393,7 +367,7 @@ export function createPanelFeature(deps: {
         dayBoundary: deps.dayBoundary,
         startPreviewDays: deps.startPreviewDays,
       }),
-      share,
+      share: deps.share,
       groups: projectGroups,
       readAllTasks,
       openProject,
@@ -526,7 +500,7 @@ export function createPanelFeature(deps: {
     createStatsView({
       readStats,
       readStatsShare: createReadStatsShare(readStats, () => orca.state.locale),
-      share,
+      share: deps.share,
       today: deps.today,
       changes,
       scale: statsScale,
@@ -557,27 +531,6 @@ export function createPanelFeature(deps: {
     loadedPluginName = pluginName;
     registry.add(`${pluginName}.lastFullReviewName`, () => {
       loadedPluginName = undefined;
-    });
-    const watermarkData = createShareWatermarkStore(pluginName);
-    shareWatermark.set(true);
-    let watermarkReleased = false;
-    let watermarkChanged = false;
-    let restoringWatermark = false;
-    const unsubscribeWatermark = shareWatermark.subscribe(() => {
-      if (watermarkReleased || context.releasing() || restoringWatermark)
-        return;
-      watermarkChanged = true;
-      void watermarkData.write(shareWatermark.current()).catch((error) => {
-        console.warn(
-          `[${pluginName}] could not save the share watermark`,
-          error,
-        );
-      });
-    });
-    registry.add(`${pluginName}.shareWatermark`, async () => {
-      watermarkReleased = true;
-      unsubscribeWatermark();
-      await watermarkData.settled();
     });
     // Identifiers share one namespace across kinds: the style sheet must not
     // be named like the panel type.
@@ -637,8 +590,6 @@ export function createPanelFeature(deps: {
       true,
     );
     registry.css("myDayStyle", myDayCss);
-    registry.css("shareStyle", shareCss);
-    registry.css("shareCardStyle", shareCardCss);
     registry.css("statsStyle", statsCss);
     registry.css("statsPeriodStyle", statsPeriodCss);
     registry.css("statsNowStyle", statsNowCss);
@@ -649,15 +600,6 @@ export function createPanelFeature(deps: {
     // so it is released after it; then nothing renders into it any more.
     const schedulePopupRoot = registry.reactRoot("schedulePopup", null);
     renderSchedulePopup = schedulePopupRoot.render;
-    const shareWindowRoot = registry.reactRoot("shareWindow", null);
-    shareCardTheme.set(orca.state.themeMode);
-    registry.subscribe(orca.state, () =>
-      shareCardTheme.set(orca.state.themeMode),
-    );
-    renderShareWindow = shareWindowRoot.render;
-    registry.add(`${pluginName}.shareWindowClose`, () => {
-      renderShareWindow = () => {};
-    });
     registry.add(`${pluginName}.schedulePopupOpen`, () => {
       renderSchedulePopup = () => {};
     });
@@ -675,24 +617,6 @@ export function createPanelFeature(deps: {
       "panelButton",
       createPanelButton(placement.toggle, pluginName),
     );
-    void watermarkData
-      .read()
-      .then((enabled) => {
-        if (watermarkReleased || context.releasing() || watermarkChanged)
-          return;
-        restoringWatermark = true;
-        try {
-          shareWatermark.set(enabled);
-        } finally {
-          restoringWatermark = false;
-        }
-      })
-      .catch((error) => {
-        console.warn(
-          `[${pluginName}] could not restore the share watermark`,
-          error,
-        );
-      });
   };
   const showInTaskMap = async (taskId: TaskId) => {
     const open = showPanel;

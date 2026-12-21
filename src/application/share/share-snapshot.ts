@@ -111,10 +111,19 @@ export interface ProjectShareSnapshot
   readonly taskCounts: ProjectShareTaskCounts;
 }
 
+export interface TaskShareSnapshot extends ShareSnapshotBase<never> {
+  readonly kind: "task";
+  readonly taskId: TaskId;
+  readonly date: CalendarDate;
+  readonly status: TaskStatus;
+  readonly sections: readonly [];
+}
+
 export type ShareSnapshotsByKind = {
   stats: StatsShareSnapshot;
   "my-day": MyDayShareSnapshot;
   project: ProjectShareSnapshot;
+  task: TaskShareSnapshot;
   "next-actions": NextActionsShareSnapshot;
 };
 

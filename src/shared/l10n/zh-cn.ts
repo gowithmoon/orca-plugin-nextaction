@@ -26,6 +26,8 @@ const zhCN: Record<string, string> = {
   "No tag": "无标签",
   "Completed once": "完成 1 次",
   "Skipped once": "跳过 1 次",
+  "Share task": "分享任务",
+  "Block ${id} is not a task.": "块 ${id} 不是任务。",
   "Share project progress": "分享项目进展",
   "${title} (${status}) · ${date}": "${title}（${status}）· ${date}",
   " (${status})": "（${status}）",

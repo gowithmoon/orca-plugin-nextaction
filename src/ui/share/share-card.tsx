@@ -9,14 +9,16 @@ export function ShareCard(
     | { date: CalendarDate; dateLabel?: never }
     | { date?: never; dateLabel: string }
   ) & {
+    dateRowEnd?: React.ReactNode;
     title: string;
+    titleAccentColor?: string;
     titleBadge?: string;
     shareNote: string;
     generatedAt: Date;
     theme: ShareCardTheme;
     watermark: boolean;
     cardRef?: React.Ref<HTMLElement>;
-    children: React.ReactNode;
+    children?: React.ReactNode;
   },
 ) {
   const { date, generatedAt } = props;
@@ -42,8 +44,18 @@ export function ShareCard(
       ref={props.cardRef}
     >
       <header>
-        <div className="nextaction-share-card-date">{day}</div>
-        <h2 className="nextaction-share-card-title">
+        {props.dateRowEnd == null ? (
+          <div className="nextaction-share-card-date">{day}</div>
+        ) : (
+          <div className="nextaction-share-card-date-row">
+            <div className="nextaction-share-card-date">{day}</div>
+            {props.dateRowEnd}
+          </div>
+        )}
+        <h2
+          className="nextaction-share-card-title"
+          data-accented={props.titleAccentColor ? "" : undefined}
+        >
           {props.title}
           {props.titleBadge && (
             <span className="nextaction-share-card-tag nextaction-share-card-title-badge">
@@ -51,6 +63,13 @@ export function ShareCard(
             </span>
           )}
         </h2>
+        {props.titleAccentColor && (
+          <div
+            className="nextaction-share-card-title-accent"
+            style={{ backgroundColor: props.titleAccentColor }}
+            aria-hidden="true"
+          />
+        )}
         {props.shareNote && (
           <p className="nextaction-share-card-share-note">{props.shareNote}</p>
         )}

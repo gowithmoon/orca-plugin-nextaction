@@ -25,6 +25,7 @@ export const taskMenuGroups = {
   /** "Create subtask" (#190). */
   subtask: 40,
   taskPanel: 50,
+  share: 60,
   drop: 100,
 } as const;
 

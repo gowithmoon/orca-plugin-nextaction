@@ -68,6 +68,13 @@ export function applyShareEdits(
   if (snapshot.kind === "stats") {
     return { ...snapshot, ...content, card: statsShareCardData(snapshot) };
   }
+  if (snapshot.kind === "task") {
+    return {
+      ...snapshot,
+      ...content,
+      card: shareCardItems<never>(snapshot.sections),
+    };
+  }
   if (snapshot.kind === "project") {
     const sections = visibleSections(snapshot.sections, edits.hiddenTaskIds);
     const open = sections.map(({ items, ...section }) => ({

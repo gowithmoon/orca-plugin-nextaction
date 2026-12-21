@@ -29,6 +29,12 @@ export function shareJournalParts(
   const parts: JournalSharePart[] = [];
   if (shareNote) parts.push({ kind: "paragraph", text: shareNote });
   for (const text of paragraphs ?? []) parts.push({ kind: "paragraph", text });
+  if (snapshot.kind === "task") {
+    parts.push({
+      kind: "task-section",
+      items: [{ taskId: snapshot.taskId, prefix: "", suffix: "" }],
+    });
+  }
   for (const { heading, items } of sections) {
     parts.push({
       kind: "task-section",

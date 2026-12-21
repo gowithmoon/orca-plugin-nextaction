@@ -100,6 +100,18 @@ const snapshots: { snapshot: ShareSnapshot; dateLabel: string }[] = [
   },
   {
     snapshot: {
+      kind: "task",
+      taskId: 20,
+      defaultTitle: "Review",
+      date: myDay.date,
+      generatedAt: myDay.generatedAt,
+      sections: [],
+      status: "done",
+    },
+    dateLabel: "10/18",
+  },
+  {
+    snapshot: {
       ...myDay,
       kind: "project",
       sections: [],
