@@ -619,14 +619,13 @@ function LookBackHistory(props: {
 
 /**
  * The summary (#101): how the system stands now, the steps not opened in
- * this full review (a reminder only), and "Complete review".
+ * this full review (a reminder only).
  */
 function SummaryPage(props: {
   query: ViewQuery<ReadReviewResult>;
   deps: ReviewViewDeps;
   opened: readonly FullReviewStepId[];
   onOpen: (step: FullReviewStepId) => void;
-  onComplete: () => void;
 }) {
   const { Button } = orca.components;
   const state = useViewQuery(props.query);
@@ -713,12 +712,6 @@ function SummaryPage(props: {
         writeSummaryToJournal={props.deps.writeSummaryToJournal}
         notify={props.deps.taskActions.notify}
       />
-      <div>
-        <Button variant="solid" onClick={props.onComplete}>
-          <i className="ti ti-circle-check" aria-hidden="true" />
-          {t("Complete review")}
-        </Button>
-      </div>
     </div>
   );
 }
@@ -763,60 +756,82 @@ function ReviewStart(props: {
   );
 }
 
-/** The step bar: every step in order, numbered; the ones not built disabled. */
+/** The ordered review steps, with the current step number beside them. */
 function StepBar(props: {
   current: FullReviewStepId;
   opened: readonly FullReviewStepId[];
   onOpen: (step: FullReviewStepId) => void;
 }) {
   const { Tooltip } = orca.components;
+  const currentNumber =
+    fullReviewSteps.findIndex((step) => step.id === props.current) + 1;
   return (
-    <nav className="nextaction-review-steps" aria-label={t("Review steps")}>
+    <div className="nextaction-review-steps">
       <ol>
         {fullReviewSteps.map((step, index) => {
           const available = isAvailable(step);
           const current = step.id === props.current;
-          const opened = props.opened.includes(step.id);
-          const item = (
-            <button
-              type="button"
-              className="nextaction-review-step"
-              aria-current={current ? "step" : undefined}
-              data-opened={(opened && !current) || undefined}
-              disabled={!available}
-              onClick={() => props.onOpen(step.id)}
-            >
-              <span className="nextaction-review-step-number">
-                {opened && !current ? (
-                  <i className="ti ti-check" aria-hidden="true" />
-                ) : (
-                  index + 1
-                )}
-              </span>
-              <span className="nextaction-review-step-label">
-                {step.label()}
-              </span>
-              {opened && !current && (
-                <span className="nextaction-visually-hidden">
-                  {t("(opened)")}
-                </span>
-              )}
-            </button>
-          );
+          const opened = current || props.opened.includes(step.id);
+          const name = step.label();
           return (
             <li key={step.id}>
-              {available ? (
-                item
-              ) : (
-                <Tooltip text={t("Not available yet")}>
-                  <span>{item}</span>
-                </Tooltip>
-              )}
+              <Tooltip
+                text={available ? name : t("Not available yet")}
+                defaultPlacement="bottom"
+              >
+                <span>
+                  <button
+                    type="button"
+                    className="nextaction-review-step"
+                    aria-label={t("${number}. ${name} ${status}", {
+                      number: String(index + 1),
+                      name,
+                      status: opened ? t("(opened)") : t("(not opened)"),
+                    })}
+                    aria-current={current ? "step" : undefined}
+                    data-opened={opened || undefined}
+                    disabled={!available}
+                    onClick={() => props.onOpen(step.id)}
+                  />
+                </span>
+              </Tooltip>
             </li>
           );
         })}
       </ol>
-    </nav>
+      <span className="nextaction-review-step-count">
+        {currentNumber}/{fullReviewSteps.length}
+      </span>
+    </div>
+  );
+}
+
+function ReviewStepButton(props: {
+  direction: "previous" | "next";
+  onClick?: () => void;
+}) {
+  const { Button, Tooltip } = orca.components;
+  const { tier } = usePanel();
+  const previous = props.direction === "previous";
+  const label = previous ? t("Previous") : t("Next");
+  const button = (
+    <Button
+      variant="outline"
+      aria-label={label}
+      disabled={!props.onClick}
+      onClick={props.onClick}
+    >
+      {previous && <i className="ti ti-chevron-left" aria-hidden="true" />}
+      {tier !== "narrow" && label}
+      {!previous && <i className="ti ti-chevron-right" aria-hidden="true" />}
+    </Button>
+  );
+  return tier === "narrow" ? (
+    <Tooltip text={label} defaultPlacement="bottom">
+      <span>{button}</span>
+    </Tooltip>
+  ) : (
+    button
   );
 }
 
@@ -855,7 +870,7 @@ function BackButton(props: { onClick: () => void }) {
   );
 }
 
-/** A full review's page: the step bar, the step's list, "Previous / Next". */
+/** A full review's page: navigation and the current step. */
 function FullReviewPage(props: {
   query: ViewQuery<ReadReviewResult>;
   deps: ReviewViewDeps;
@@ -882,7 +897,31 @@ function FullReviewPage(props: {
   return (
     <>
       <BackButton onClick={props.onLeave} />
-      <StepBar current={page.step} opened={page.opened} onOpen={onOpen} />
+      <nav
+        className="nextaction-review-navigation"
+        aria-label={t("Review steps")}
+      >
+        <ReviewStepButton
+          direction="previous"
+          onClick={previous ? () => onOpen(previous.id) : undefined}
+        />
+        <StepBar current={page.step} opened={page.opened} onOpen={onOpen} />
+        {page.step === "summary" ? (
+          <Button
+            variant="solid"
+            disabled={state.kind !== "loaded"}
+            onClick={props.onComplete}
+          >
+            <i className="ti ti-circle-check" aria-hidden="true" />
+            {t("Complete review")}
+          </Button>
+        ) : (
+          <ReviewStepButton
+            direction="next"
+            onClick={next ? () => onOpen(next.id) : undefined}
+          />
+        )}
+      </nav>
       <div className="nextaction-review-title">
         <ViewHeader title={step.label()} count={total} countInEveryTier />
         <CaptureButton onClick={() => deps.openQuickCapture()} />
@@ -905,27 +944,8 @@ function FullReviewPage(props: {
           deps={deps}
           opened={page.opened}
           onOpen={onOpen}
-          onComplete={props.onComplete}
         />
       )}
-      <div className="nextaction-review-pager">
-        <Button
-          variant="outline"
-          disabled={!previous}
-          onClick={() => previous && onOpen(previous.id)}
-        >
-          <i className="ti ti-chevron-left" aria-hidden="true" />
-          {t("Previous")}
-        </Button>
-        <Button
-          variant="outline"
-          disabled={!next}
-          onClick={() => next && onOpen(next.id)}
-        >
-          {t("Next")}
-          <i className="ti ti-chevron-right" aria-hidden="true" />
-        </Button>
-      </div>
     </>
   );
 }
