@@ -34,7 +34,6 @@ import type {
   ReadMyDayCandidates,
 } from "../../../application/usecases/read-my-day-candidates";
 import type { ReadMyDayShare } from "../../../application/usecases/read-my-day-share";
-import type { WriteShareToJournal } from "../../../application/usecases/write-share-to-journal";
 import type { MyDaySchedule } from "../../../domain/task/my-day";
 import type { CalendarDate } from "../../../domain/task/task";
 import type { SelectOption } from "../../../orca.d.ts";
@@ -68,6 +67,7 @@ import {
   useViewQuery,
   type ViewQuery,
 } from "../../hooks/use-view-query";
+import type { ShareJournalActions } from "../../hooks/use-write-share-to-journal";
 import { usePanel, useWithoutSidePane } from "../../panel/panel-context";
 import type { PanelView } from "../../panel/panel-views";
 import type { ShareCardTheme } from "../../share/share-card";
@@ -102,7 +102,7 @@ export interface MyDayViewDeps {
   readMyDay: ReadMyDay;
   readMyDayShare: ReadMyDayShare;
   shareCardTheme: MemoryStore<ShareCardTheme>;
-  writeShareToJournal: WriteShareToJournal;
+  shareJournal: ShareJournalActions;
   openShareWindow: (node: React.ReactNode) => void;
   readMyDayCandidates: ReadMyDayCandidates;
   addToMyDay: AddToMyDay;
@@ -618,7 +618,7 @@ export function createMyDayView(deps: MyDayViewDeps): PanelView {
                     <ShareMyDayWindow
                       readMyDayShare={deps.readMyDayShare}
                       shareCardTheme={deps.shareCardTheme}
-                      writeShareToJournal={deps.writeShareToJournal}
+                      shareJournal={deps.shareJournal}
                       notify={deps.taskActions.notify}
                       onClose={() => deps.openShareWindow(null)}
                     />,

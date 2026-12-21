@@ -64,8 +64,6 @@ const zhCN: Record<string, string> = {
   "No tasks planned for today.": "今天还没有安排任务。",
   " (Skipped)": "（已跳过）",
   "NextAction ${title} (${day})": "NextAction ${title}（${day}）",
-  "Switch to text to write this share to the journal.":
-    "切换到文本后才能写进今天日记。",
   "The share was written to today's journal": "分享已写进今天日记",
   "Could not write the share to the journal: ${reason}":
     "没能把分享写进日记：${reason}",

@@ -21,9 +21,13 @@ import {
   WindowHeader,
   WindowSpacer,
 } from "../components/plugin-window";
+import {
+  type ShareJournalActions,
+  useWriteShareToJournal,
+} from "../hooks/use-write-share-to-journal";
 import { type Notify, notifyActionFailure } from "../notify";
 import type { ShareCardTheme } from "./share-card";
-import { copyShareImage } from "./share-card-png";
+import { copyShareImage, renderShareCardPng } from "./share-card-png";
 import { type ShareFormat, ShareFormatSwitch } from "./share-format-switch";
 
 export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
@@ -37,13 +41,12 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
     cardRef: React.Ref<HTMLElement>;
     onHide: (id: TaskId) => void;
   }) => React.ReactNode;
-  writeShareToJournal: (
-    share: EditedShareSnapshot<Snapshot["kind"]>,
-  ) => Promise<void>;
+  shareJournal: ShareJournalActions;
   notify: Notify;
   onClose: () => void;
 }) {
   const { Button } = orca.components;
+  const writeShareToJournal = useWriteShareToJournal(props.shareJournal);
   const readOnOpen = React.useRef(props.readShare);
   const pendingRead = React.useRef<Promise<Snapshot>>();
   const theme = React.useSyncExternalStore(
@@ -134,15 +137,18 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
       finishAction();
     }
   };
-  const journalUnavailable =
-    format === "image"
-      ? t("Switch to text to write this share to the journal.")
-      : undefined;
+  const readPng = async () => {
+    if (!cardRef.current) throw new Error(t("The share card is not visible."));
+    return (await renderShareCardPng(cardRef.current)).arrayBuffer();
+  };
   const write = async () => {
-    if (!edited || busyNow.current || journalUnavailable) return;
+    if (!edited || busyNow.current) return;
     beginAction();
     try {
-      await props.writeShareToJournal(edited);
+      await writeShareToJournal(
+        edited,
+        format === "image" ? readPng : undefined,
+      );
       props.notify("success", t("The share was written to today's journal"));
       close();
     } catch (error) {
@@ -278,15 +284,13 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
         {notice && <div role="status">{notice}</div>}
         {failure && snapshot && <div role="alert">{failure}</div>}
         <WindowSpacer />
-        <span title={journalUnavailable}>
-          <button
-            type="button"
-            disabled={!snapshot || busy || journalUnavailable !== undefined}
-            onClick={() => void write()}
-          >
-            {t("Write to today's journal")}
-          </button>
-        </span>
+        <button
+          type="button"
+          disabled={!edited || busy}
+          onClick={() => void write()}
+        >
+          {t("Write to today's journal")}
+        </button>
         <Button
           variant="solid"
           disabled={!edited || busy}

@@ -1,9 +1,8 @@
 import type { ReadStatsShare } from "../../../application/usecases/read-stats-share";
-import type { WriteShareToJournal } from "../../../application/usecases/write-share-to-journal";
 import { t } from "../../../shared/l10n/l10n";
 import type { MemoryStore } from "../../components/memory-store";
 import { useReadStatsShare } from "../../hooks/use-read-stats-share";
-import { useWriteShareToJournal } from "../../hooks/use-write-share-to-journal";
+import type { ShareJournalActions } from "../../hooks/use-write-share-to-journal";
 import type { Notify } from "../../notify";
 import type { ShareCardTheme } from "../../share/share-card";
 import { ShareWindow } from "../../share/share-window";
@@ -12,7 +11,7 @@ import { StatsShareCard } from "./stats-share-card";
 export interface ShareStatsDeps {
   readStatsShare: ReadStatsShare;
   shareCardTheme: MemoryStore<ShareCardTheme>;
-  writeShareToJournal: WriteShareToJournal;
+  shareJournal: ShareJournalActions;
 }
 
 export function ShareStatsWindow(
@@ -23,7 +22,6 @@ export function ShareStatsWindow(
   },
 ) {
   const readStatsShare = useReadStatsShare(props);
-  const writeShareToJournal = useWriteShareToJournal(props);
   return (
     <ShareWindow
       windowTitle={t("Share Stats")}
@@ -31,7 +29,7 @@ export function ShareStatsWindow(
       shareCardTheme={props.shareCardTheme}
       canHideTasks={false}
       renderCard={(cardProps) => <StatsShareCard {...cardProps} />}
-      writeShareToJournal={writeShareToJournal}
+      shareJournal={props.shareJournal}
       notify={props.notify}
       onClose={props.onClose}
     />

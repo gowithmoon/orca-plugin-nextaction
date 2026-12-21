@@ -4,6 +4,7 @@ import type { Clock } from "../ports/clock";
 import type { TaskRepository } from "../ports/task-repository";
 import type { EditedShareSnapshot } from "../share/share-edits";
 import { shareJournalParts } from "../share/share-journal-parts";
+import { shareJournalTitle } from "../share/share-journal-title";
 
 export type WriteShareToJournal = (share: EditedShareSnapshot) => Promise<void>;
 
@@ -16,13 +17,7 @@ export function createWriteShareToJournal(deps: {
   return async (share) => {
     const now = deps.clock.now();
     await deps.repository.appendShareToJournal(
-      t("NextAction ${title} (${day})", {
-        title: share.title,
-        day:
-          share.kind === "stats"
-            ? share.periodLine
-            : deps.formatDate(share.date),
-      }),
+      shareJournalTitle(share, deps.formatDate, t),
       shareJournalParts(share, t),
       now,
     );

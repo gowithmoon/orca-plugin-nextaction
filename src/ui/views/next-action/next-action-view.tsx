@@ -14,7 +14,6 @@ import type {
   ReadNextActions,
 } from "../../../application/usecases/read-next-actions";
 import type { ReadNextActionsShare } from "../../../application/usecases/read-next-actions-share";
-import type { WriteShareToJournal } from "../../../application/usecases/write-share-to-journal";
 import type { CalendarDate, Task, TaskId } from "../../../domain/task/task";
 import { filterChoosesAny } from "../../../domain/task/task-filter";
 import type { ChangeSignalSource } from "../../../shared/change-signal";
@@ -40,6 +39,7 @@ import {
   useViewQuery,
   type ViewQuery,
 } from "../../hooks/use-view-query";
+import type { ShareJournalActions } from "../../hooks/use-write-share-to-journal";
 import { usePanel } from "../../panel/panel-context";
 import type { PanelView } from "../../panel/panel-views";
 import type { ShareCardTheme } from "../../share/share-card";
@@ -52,7 +52,7 @@ export interface NextActionViewDeps {
   readNextActions: ReadNextActions;
   readNextActionsShare: ReadNextActionsShare;
   shareCardTheme: MemoryStore<ShareCardTheme>;
-  writeShareToJournal: WriteShareToJournal;
+  shareJournal: ShareJournalActions;
   openShareWindow: (node: React.ReactNode) => void;
   /** A card dropped on a block in a note panel links the task there (#127). */
   linkTaskInNote: LinkTaskInNote;
@@ -257,7 +257,7 @@ export function createNextActionView(deps: NextActionViewDeps): PanelView {
                         filter={filter}
                         readNextActionsShare={deps.readNextActionsShare}
                         shareCardTheme={deps.shareCardTheme}
-                        writeShareToJournal={deps.writeShareToJournal}
+                        shareJournal={deps.shareJournal}
                         notify={deps.taskActions.notify}
                         onClose={() => deps.openShareWindow(null)}
                       />,

@@ -1748,6 +1748,46 @@ export function createOrcaTaskRepository(
       });
     },
 
+    async appendShareImageToJournal(title, png, now) {
+      const assetPath = await invokeBackend(
+        "upload-asset-binary",
+        "image/png",
+        png,
+      );
+      if (typeof assetPath !== "string" || assetPath === "") {
+        throw new OrcaError(
+          `upload-asset-binary returned ${JSON.stringify(assetPath)}`,
+        );
+      }
+      const journal = await journalBlock(now);
+      const append = async (
+        parentId: number,
+        text: string,
+        repr: { type: "text" } | { type: "image"; src: string },
+      ): Promise<number> => {
+        const id = await invokeEditorCommand(
+          "core.editor.insertBlock",
+          await fetchBlock(parentId),
+          "lastChild",
+          [{ t: "t", v: text }],
+          repr,
+        );
+        if (typeof id !== "number") {
+          throw new OrcaError(`insertBlock returned ${JSON.stringify(id)}`);
+        }
+        return id;
+      };
+      await invokeGroup(async () => {
+        const top = await append(journal.id, title.replace(/\s*\n\s*/g, " "), {
+          type: "text",
+        });
+        await append(top, `image: ${assetPath}`, {
+          type: "image",
+          src: assetPath,
+        });
+      });
+    },
+
     async appendShareToJournal(
       title: string,
       parts: readonly JournalSharePart[],
