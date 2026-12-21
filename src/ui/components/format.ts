@@ -4,6 +4,7 @@ import type { StandingSchedule } from "../../domain/task/standing-schedule";
 import type { CalendarDate, Rating, Task } from "../../domain/task/task";
 import type { TimeOfDay } from "../../domain/time/time-of-day";
 import { t } from "../../shared/l10n/l10n";
+import { ratingName } from "../../shared/l10n/rating-name";
 
 /**
  * The task's text as shown: a placeholder when it is blank, which `empty`
@@ -113,22 +114,7 @@ export function formatTag(tag: string): string {
 
 /** The name of an importance level (GLOSSARY: 重要性). */
 export function importanceName(level: Rating): string {
-  switch (level) {
-    case 1:
-      return t("Lowest");
-    case 2:
-      return t("Very low");
-    case 3:
-      return t("Low");
-    case 4:
-      return t("Medium");
-    case 5:
-      return t("High");
-    case 6:
-      return t("Very high");
-    case 7:
-      return t("Highest");
-  }
+  return ratingName(level, t);
 }
 
 /** The name of an urgency level (GLOSSARY: 紧急度): the importance's names. */

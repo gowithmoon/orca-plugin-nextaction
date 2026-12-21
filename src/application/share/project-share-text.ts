@@ -2,7 +2,8 @@ import type { ProjectStatus } from "../../domain/project/project";
 import type { TaskStatus } from "../../domain/task/task";
 import type { t as translate } from "../../shared/l10n/l10n";
 import type { EditedShareSnapshot } from "./share-edits";
-import type { ProjectShareProgress } from "./share-snapshot";
+import { shareDate, shareName } from "./share-format";
+import type { ProjectShareTaskCounts } from "./share-snapshot";
 
 type Translate = typeof translate;
 
@@ -49,7 +50,7 @@ export function projectShareGoal(goal: string, t: Translate): string {
 }
 
 export function projectShareCount(
-  { done, total }: ProjectShareProgress,
+  { done, total }: ProjectShareTaskCounts,
   t: Translate,
 ): string {
   return t("Done ${done} / ${total}", {
@@ -66,15 +67,10 @@ export function projectShareHeading(
   snapshot: EditedShareSnapshot<"project">,
   t: Translate,
 ): string {
-  const { year, month, day } = snapshot.date;
   return t("${title} (${status}) · ${date}", {
     title: snapshot.title,
     status: projectShareStatus(snapshot.status, t),
-    date: t("${month}/${day}/${year}", {
-      year: String(year),
-      month: String(month),
-      day: String(day),
-    }),
+    date: shareDate(snapshot.date, t),
   });
 }
 
@@ -90,7 +86,7 @@ export function projectShareTextContent(
       {
         heading: done ? t("Done") : t("Unfinished"),
         items: group.map(({ taskId, name, mark }) => ({
-          name: name.trim() ? name : t("(No text)"),
+          name: shareName(name, t),
           reference: {
             taskId,
             prefix: "",
@@ -107,7 +103,7 @@ export function projectShareTextContent(
     paragraphs.push(projectShareGoal(snapshot.goal, t));
   paragraphs.push(
     t("Progress: ${progress}", {
-      progress: projectShareCount(snapshot.progress, t),
+      progress: projectShareCount(snapshot.taskCounts, t),
     }),
   );
   return {

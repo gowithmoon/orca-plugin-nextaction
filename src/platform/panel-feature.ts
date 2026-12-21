@@ -317,7 +317,7 @@ export function createPanelFeature(deps: {
   views.register(
     createMyDayView({
       readMyDay,
-      readMyDayShare: createReadMyDayShare(readMyDay, systemClock, t("My Day")),
+      readMyDayShare: createReadMyDayShare(readMyDay, systemClock),
       shareCardTheme,
       shareJournal,
       openShareWindow,
@@ -637,13 +637,13 @@ export function createPanelFeature(deps: {
     // so it is released after it; then nothing renders into it any more.
     const schedulePopupRoot = registry.reactRoot("schedulePopup", null);
     renderSchedulePopup = schedulePopupRoot.render;
-    const shareWindowRoot = registry.reactRoot("shareMyDayWindow", null);
+    const shareWindowRoot = registry.reactRoot("shareWindow", null);
     shareCardTheme.set(orca.state.themeMode);
     registry.subscribe(orca.state, () =>
       shareCardTheme.set(orca.state.themeMode),
     );
     renderShareWindow = shareWindowRoot.render;
-    registry.add(`${pluginName}.shareMyDayWindowClose`, () => {
+    registry.add(`${pluginName}.shareWindowClose`, () => {
       renderShareWindow = () => {};
     });
     registry.add(`${pluginName}.schedulePopupOpen`, () => {

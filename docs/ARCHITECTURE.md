@@ -49,6 +49,7 @@ src/
   application/
     ports/                 TaskRepository、TaskQuery、Clock、Settings、Notifier 等接口
     usecases/              每个用例一个文件
+    share/                 分享快照、文本与日记内容的纯应用逻辑
     ai/                    AI 起草共用的部分：提示词与工具定义、对话流程、大纲文字（纯函数，#201）
   infra/
     system-clock.ts        Clock 端口的真实实现（与 Orca 无关）
@@ -69,6 +70,7 @@ src/
     extract/               提取任务的草稿窗口
     components/            可复用组件
     hooks/                 React hooks（只调用 application）
+    share/                 分享窗口、卡片与格式切换的可复用组件
     styles/                CSS
   platform/
     bootstrap.ts           组合根：创建实现、注入用例、注册 UI，各功能之间的装配都在这里

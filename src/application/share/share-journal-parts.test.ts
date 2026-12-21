@@ -19,8 +19,8 @@ describe("share journal parts", () => {
               name: "Test #release",
               mark: "skipped",
               schedule: {
-                start: new Date(2026, 9, 8, 10, 0),
-                end: new Date(2026, 9, 8, 11, 0),
+                start: new Date(2026, 9, 8, 8, 5),
+                end: new Date(2026, 9, 8, 9, 30),
               },
             },
           ],
@@ -44,11 +44,11 @@ describe("share journal parts", () => {
     ).toEqual([
       { kind: "paragraph", text: "For the team." },
       {
-        kind: "section",
-        items: [{ taskId: 1, prefix: "⏭️ 10:00–11:00 ", suffix: " (Skipped)" }],
+        kind: "task-section",
+        items: [{ taskId: 1, prefix: "⏭️ 08:05–09:30 ", suffix: " (Skipped)" }],
       },
       {
-        kind: "section",
+        kind: "task-section",
         heading: "Unscheduled",
         items: [{ taskId: 2, prefix: "⬜ ", suffix: "" }],
       },

@@ -4,9 +4,9 @@ import {
   nextActionsShareSummary,
 } from "../../../application/share/next-actions-share-text";
 import type { EditedShareSnapshot } from "../../../application/share/share-edits";
+import { shareName } from "../../../application/share/share-format";
 import type { TaskId } from "../../../domain/task/task";
 import { t } from "../../../shared/l10n/l10n";
-import { shownText } from "../../components/format";
 import {
   ShareCard,
   ShareCardHideButton,
@@ -42,7 +42,7 @@ export function NextActionsShareCard(props: {
         ) : (
           <ul className="nextaction-share-card-list">
             {items.map(({ taskId, name, mark, projectName, due }) => {
-              const label = shownText({ text: name }).text;
+              const label = shareName(name);
               return (
                 <li className="nextaction-share-card-row" key={taskId}>
                   <NextActionMark doing={mark === "doing"} />

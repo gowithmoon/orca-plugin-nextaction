@@ -34,7 +34,7 @@ function setup() {
   return {
     repository,
     clock,
-    readShare: createReadMyDayShare(readMyDay, clock, "My Day"),
+    readShare: createReadMyDayShare(readMyDay, clock),
   };
 }
 
@@ -257,15 +257,24 @@ describe("read My Day share", () => {
     ]);
   });
 
-  it("translates the unscheduled heading while keeping the default title and date", async () => {
-    setupL10N("zh-CN", { "zh-CN": zhCN });
+  it("translates the default title and unscheduled heading on every read", async () => {
     const { repository, readShare } = setup();
     repository.addTask({ id: 1, text: "Today" }, myDay());
+    expect((await readShare()).defaultTitle).toBe("My Day");
+    setupL10N("zh-CN", { "zh-CN": zhCN });
 
     const snapshot = await readShare();
 
-    expect(snapshot.defaultTitle).toBe("My Day");
+    expect(snapshot.defaultTitle).toBe("我的一天");
     expect(snapshot.date).toEqual(today);
     expect(snapshot.sections[1]?.heading).toBe("未排期");
+  });
+
+  it("translates the default title when each snapshot is read", async () => {
+    const { readShare } = setup();
+    setupL10N("en", { en: { "My Day": "My Day" } });
+    expect((await readShare()).defaultTitle).toBe("My Day");
+    setupL10N("zh-CN", { "zh-CN": zhCN });
+    expect((await readShare()).defaultTitle).toBe("我的一天");
   });
 });

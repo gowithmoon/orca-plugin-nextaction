@@ -3,6 +3,7 @@ import {
   applyShareEdits,
   type EditedShareSnapshot,
 } from "../../application/share/share-edits";
+import { shareName } from "../../application/share/share-format";
 import type {
   ShareItem,
   ShareSnapshot,
@@ -96,10 +97,18 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
       applyShareEdits(snapshot, { hiddenTaskIds: hidden, title, note }),
     [snapshot, hidden, title, note],
   );
-  const hide = (id: TaskId) =>
+  const clearFeedback = () => {
+    setNotice("");
+    setFailure("");
+  };
+  const hide = (id: TaskId) => {
+    clearFeedback();
     setHidden((current) => new Set([...current, id]));
-  const restore = (id: TaskId) =>
+  };
+  const restore = (id: TaskId) => {
+    clearFeedback();
     setHidden((current) => new Set([...current].filter((item) => item !== id)));
+  };
   const close = () => {
     if (closed.current) return;
     closed.current = true;
@@ -212,7 +221,13 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
         titleId={titleId}
         onClose={close}
       />
-      <ShareFormatSwitch format={format} onChange={setFormat} />
+      <ShareFormatSwitch
+        format={format}
+        onChange={(value) => {
+          clearFeedback();
+          setFormat(value);
+        }}
+      />
       <div className="nextaction-share-body">
         {!snapshot || !edited ? (
           <div role={failure ? "alert" : "status"}>
@@ -245,7 +260,10 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
                 {t("Title")}
                 <input
                   value={title}
-                  onChange={(event) => setTitle(event.target.value)}
+                  onChange={(event) => {
+                    clearFeedback();
+                    setTitle(event.target.value);
+                  }}
                 />
               </label>
               <label>
@@ -253,7 +271,10 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
                 <input
                   value={note}
                   placeholder={t("Add a note under the title")}
-                  onChange={(event) => setNote(event.target.value)}
+                  onChange={(event) => {
+                    clearFeedback();
+                    setNote(event.target.value);
+                  }}
                 />
               </label>
               {props.canHideTasks !== false && (
@@ -268,7 +289,13 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
                     return item ? (
                       <span className="nextaction-share-chip" key={id}>
                         {item.name}
-                        <button type="button" onClick={() => restore(id)}>
+                        <button
+                          type="button"
+                          aria-label={t("Restore ${name}", {
+                            name: shareName(item.name),
+                          })}
+                          onClick={() => restore(id)}
+                        >
                           {t("Restore")}
                         </button>
                       </span>

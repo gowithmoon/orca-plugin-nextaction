@@ -42,6 +42,7 @@ import {
 import type { ShareJournalActions } from "../../hooks/use-write-share-to-journal";
 import { usePanel } from "../../panel/panel-context";
 import type { PanelView } from "../../panel/panel-views";
+import { ShareButton } from "../../share/share-button";
 import type { ShareCardTheme } from "../../share/share-card";
 import type { TaskMenuItems } from "../../task-menu/menu-items";
 import { NextActionFilterButton } from "./next-action-filter-button";
@@ -202,7 +203,6 @@ export function createNextActionView(deps: NextActionViewDeps): PanelView {
   };
 
   function NextActionView() {
-    const { Button, Tooltip } = orca.components;
     const total = useCount();
     const state = useViewQuery(query);
     const filter = React.useSyncExternalStore(
@@ -247,26 +247,20 @@ export function createNextActionView(deps: NextActionViewDeps): PanelView {
                 onChange={deps.filter.set}
                 onClear={deps.filter.clear}
               />
-              <Tooltip text={t("Share")}>
-                <Button
-                  variant="plain"
-                  aria-label={t("Share")}
-                  onClick={() =>
-                    deps.openShareWindow(
-                      <ShareNextActionsWindow
-                        filter={filter}
-                        readNextActionsShare={deps.readNextActionsShare}
-                        shareCardTheme={deps.shareCardTheme}
-                        shareJournal={deps.shareJournal}
-                        notify={deps.taskActions.notify}
-                        onClose={() => deps.openShareWindow(null)}
-                      />,
-                    )
-                  }
-                >
-                  <i className="ti ti-share" aria-hidden="true" />
-                </Button>
-              </Tooltip>
+              <ShareButton
+                onClick={() =>
+                  deps.openShareWindow(
+                    <ShareNextActionsWindow
+                      filter={filter}
+                      readNextActionsShare={deps.readNextActionsShare}
+                      shareCardTheme={deps.shareCardTheme}
+                      shareJournal={deps.shareJournal}
+                      notify={deps.taskActions.notify}
+                      onClose={() => deps.openShareWindow(null)}
+                    />,
+                  )
+                }
+              />
             </>
           }
         />

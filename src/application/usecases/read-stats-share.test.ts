@@ -46,6 +46,11 @@ it("shares the week still holding the logical day before the day boundary", asyn
     period: { scale: "week", first: december(7), last: december(13) },
     now: { nextActions: 2, doing: 1, waiting: 1, overdue: 1 },
   });
+  expect(current.cells).toHaveLength(7);
+  expect(
+    applyShareEdits(current, { hiddenTaskIds: new Set(), title: "", note: "" })
+      .card.chart,
+  ).toEqual(current.cells);
   expect(
     formatShareText(
       applyShareEdits(current, {
@@ -152,12 +157,12 @@ it("reads a paged month by day and a paged year by month, with aggregate distrib
   expect(
     applyShareEdits(year, { hiddenTaskIds: new Set(), title: "", note: "" })
       .card.chart,
-  ).toEqual({ items: year.cells, remaining: 0 });
+  ).toEqual(year.cells);
   expect((await read({ scale: "month" })).defaultTitle).toBe("本月统计");
   expect((await read({ scale: "year" })).defaultTitle).toBe("今年统计");
 });
 
-it("edits the title and note without hiding any aggregate counts, and limits only the card", async () => {
+it("keeps all chart cells in order and limits only the card's distributions", async () => {
   const { read, repository } = setup("en-US", "2027-01-03T03:00:00+08:00");
   addRecordedTasks(repository);
   const snapshot = await read({ scale: "month", anchor: december(15) });
@@ -171,10 +176,10 @@ it("edits the title and note without hiding any aggregate counts, and limits onl
   expect(edited.note).toBe("For the team");
   expect(edited.totals).toEqual({ completions: 3, skips: 1 });
   expect(edited.cells).toHaveLength(31);
-  expect(edited.card.chart.items.map(({ first }) => first.day)).toEqual([
-    1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 28, 31,
-  ]);
-  expect(edited.card.chart.remaining).toBe(19);
+  expect(edited.card.chart).toEqual(snapshot.cells);
+  expect(edited.card.chart.map(({ first }) => first.day)).toEqual(
+    Array.from({ length: 31 }, (_, index) => index + 1),
+  );
   expect(
     edited.card.distributions.context.items.map(({ value }) => value),
   ).toEqual(["Calls", "Home", "Online"]);
@@ -205,9 +210,7 @@ it("copies a past period with all distribution entries, but no chart, now counts
     note: " For the team ",
   });
 
-  expect(
-    formatShareText(edited, t),
-  ).toBe(`Year end · December 1, 2026 – December 31, 2026
+  expect(formatShareText(edited, t)).toBe(`Year end · 2026/12/1 – 2026/12/31
 For the team
 Completed 3 times · Skipped once
 
@@ -271,7 +274,7 @@ it("keeps the skip count even when the period has no completions", async () => {
   expect(snapshot.totals).toEqual({ completions: 0, skips: 1 });
   expect(
     formatShareText(edited, t),
-  ).toBe(`December 21 – 27 stats · December 21, 2026 – December 27, 2026
+  ).toBe(`December 21 – 27 stats · 2026/12/21 – 2026/12/27
 Completed 0 times · Skipped once
 
 Nothing completed in this period`);
@@ -304,7 +307,7 @@ it("writes the edited past period to today's calendar journal, with plain-text d
         { kind: "paragraph", text: "发给团队" },
         { kind: "paragraph", text: "完成 3 次 · 跳过 1 次" },
         {
-          kind: "text-section",
+          kind: "plain-section",
           heading: "上下文",
           items: [
             "@Calls：2",
@@ -315,7 +318,7 @@ it("writes the edited past period to today's calendar journal, with plain-text d
           ],
         },
         {
-          kind: "text-section",
+          kind: "plain-section",
           heading: "标签",
           items: [
             "#Design：2",
@@ -326,7 +329,7 @@ it("writes the edited past period to today's calendar journal, with plain-text d
           ],
         },
         {
-          kind: "text-section",
+          kind: "plain-section",
           heading: "重要性",
           items: [
             "极低：0",

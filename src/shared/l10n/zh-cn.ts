@@ -26,7 +26,6 @@ const zhCN: Record<string, string> = {
   "Skipped once": "跳过 1 次",
   "Share project progress": "分享项目进展",
   "${title} (${status}) · ${date}": "${title}（${status}）· ${date}",
-  "${month}/${day}/${year}": "${year}年${month}月${day}日",
   " (${status})": "（${status}）",
   "Goal: ${goal}": "目标：${goal}",
   "Done ${done} / ${total}": "已完成 ${done} / ${total}",
@@ -40,6 +39,7 @@ const zhCN: Record<string, string> = {
   "Hide any tasks you do not want to share.": "隐藏不想给别人看的条目。",
   "Hidden items": "已隐藏的条目：",
   Restore: "恢复",
+  "Restore ${name}": "恢复${name}",
   "Hide ${name}": "隐藏${name}",
   Image: "图片",
   Text: "文本",
@@ -56,7 +56,6 @@ const zhCN: Record<string, string> = {
   "The text clipboard is not available.": "剪贴板不支持复制文本。",
   "The canvas is not available.": "无法使用画布绘制分享卡片。",
   "Could not create the PNG image.": "无法生成 PNG 图片。",
-  "${brand}": "今天干点啥 · ${brand}",
   "Generated ${dateTime}": "生成于 ${dateTime}",
   "1 more item": "还有 1 项",
   "${count} more items": "还有 ${count} 项",
@@ -156,7 +155,7 @@ const zhCN: Record<string, string> = {
   "Could not mark the task done: its completion history cannot be read and is kept as it is.":
     "无法设为已完成：任务的完成历史无法读取，已原样保留。",
   "Could not open the task menu: ${reason}": "无法打开任务操作菜单：${reason}",
-  NextAction: "今天干点啥",
+  NextAction: "今天干点啥 · NextAction",
   "Could not open or close the plugin panel: ${reason}":
     "无法打开或关闭插件面板：${reason}",
   Views: "视图",

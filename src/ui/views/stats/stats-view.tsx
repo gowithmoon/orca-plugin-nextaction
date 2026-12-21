@@ -28,6 +28,7 @@ import {
   type ViewQuery,
 } from "../../hooks/use-view-query";
 import type { PanelView } from "../../panel/panel-views";
+import { ShareButton } from "../../share/share-button";
 import { CompletionChart } from "./completion-chart";
 import { CompletionDistribution } from "./completion-distribution";
 import { type ShareStatsDeps, ShareStatsWindow } from "./share-stats-window";
@@ -266,31 +267,24 @@ export function createStatsView(deps: StatsViewDeps): PanelView {
   function StatsHeader() {
     const state = useViewQuery(query);
     const period = state.kind === "loaded" ? state.data.period : undefined;
-    const { Button, Tooltip } = orca.components;
     return (
       <ViewHeader
         title={t("Stats")}
         actions={
-          <Tooltip text={t("Share")}>
-            <Button
-              variant="plain"
-              aria-label={t("Share")}
-              disabled={!period}
-              onClick={() => {
-                if (!period) return;
-                deps.openShareWindow(
-                  <ShareStatsWindow
-                    {...deps.share}
-                    period={{ scale: period.scale, anchor: period.first }}
-                    notify={deps.taskActions.notify}
-                    onClose={() => deps.openShareWindow(null)}
-                  />,
-                );
-              }}
-            >
-              <i className="ti ti-share" aria-hidden="true" />
-            </Button>
-          </Tooltip>
+          <ShareButton
+            disabled={!period}
+            onClick={() => {
+              if (!period) return;
+              deps.openShareWindow(
+                <ShareStatsWindow
+                  {...deps.share}
+                  period={{ scale: period.scale, anchor: period.first }}
+                  notify={deps.taskActions.notify}
+                  onClose={() => deps.openShareWindow(null)}
+                />,
+              );
+            }}
+          />
         }
       />
     );

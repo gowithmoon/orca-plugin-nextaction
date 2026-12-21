@@ -7,6 +7,7 @@ import {
   projectShareTextContent,
 } from "./project-share-text";
 import type { EditedShareSnapshot } from "./share-edits";
+import { shareClock, shareDate, shareName } from "./share-format";
 import type { MyDayShareItem } from "./share-snapshot";
 import { statsShareTextContent } from "./stats-share-text";
 
@@ -30,19 +31,15 @@ interface ShareTextContent {
 
 const marks = { done: "✅", unfinished: "⬜", skipped: "⏭️" };
 
-function clock(at: Date): string {
-  return `${at.getHours()}:${String(at.getMinutes()).padStart(2, "0")}`;
-}
-
 function shareTextItem(item: MyDayShareItem, t: Translate) {
   const times = item.schedule
     ? `${t("${start}–${end}", {
-        start: clock(item.schedule.start),
-        end: clock(item.schedule.end),
+        start: shareClock(item.schedule.start),
+        end: shareClock(item.schedule.end),
       })} `
     : "";
   return {
-    name: item.name.trim() ? item.name : t("(No text)"),
+    name: shareName(item.name, t),
     reference: {
       taskId: item.taskId,
       prefix: `${marks[item.mark]} ${times}`,
@@ -85,7 +82,13 @@ export function shareTextLines(
       t,
     );
     const lines: ShareTextLine[] = [
-      { text: `${snapshot.title} · ${snapshot.periodLine}`, kind: "paragraph" },
+      {
+        text: `${snapshot.title} · ${t("${first} – ${last}", {
+          first: shareDate(snapshot.period.first, t),
+          last: shareDate(snapshot.period.last, t),
+        })}`,
+        kind: "paragraph",
+      },
     ];
     if (snapshot.note) lines.push({ text: snapshot.note, kind: "paragraph" });
     lines.push({ text: summary, kind: "paragraph" });
@@ -101,17 +104,12 @@ export function shareTextLines(
       lines.push({ text: "" }, { text: emptyMessage, kind: "paragraph" });
     return lines;
   }
-  const date = t("${year}/${month}/${day}", {
-    year: String(snapshot.date.year),
-    month: String(snapshot.date.month),
-    day: String(snapshot.date.day),
-  });
   const lines: ShareTextLine[] = [
     {
       text:
         snapshot.kind === "project"
           ? projectShareHeading(snapshot, t)
-          : `${snapshot.title} · ${date}`,
+          : `${snapshot.title} · ${shareDate(snapshot.date, t)}`,
       kind: "paragraph",
     },
   ];

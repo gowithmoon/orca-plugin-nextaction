@@ -1,3 +1,4 @@
+import type { ProjectProgress } from "../../domain/project/progress";
 import type { ProjectStatus } from "../../domain/project/project";
 import type { Distributions } from "../../domain/stats/distributions";
 import type { NowCounts } from "../../domain/stats/now-counts";
@@ -95,19 +96,9 @@ export interface StatsShareSnapshot extends ShareSnapshotBase<never> {
 
 export type ProjectShareItem = ShareItem<TaskStatus>;
 
-export interface ProjectShareProgress {
+export interface ProjectShareTaskCounts {
   readonly done: number;
   readonly total: number;
-}
-
-export function projectShareProgress(
-  sections: readonly ShareSection<ProjectShareItem>[],
-): ProjectShareProgress {
-  const items = sections.flatMap((section) => section.items);
-  return {
-    done: items.filter((item) => item.mark === "done").length,
-    total: items.length,
-  };
 }
 
 export interface ProjectShareSnapshot
@@ -116,7 +107,8 @@ export interface ProjectShareSnapshot
   readonly date: CalendarDate;
   readonly status: ProjectStatus;
   readonly goal: string | null;
-  readonly progress: ProjectShareProgress;
+  readonly progress: ProjectProgress;
+  readonly taskCounts: ProjectShareTaskCounts;
 }
 
 export type ShareSnapshotsByKind = {

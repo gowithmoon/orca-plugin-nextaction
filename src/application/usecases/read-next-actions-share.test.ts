@@ -150,6 +150,9 @@ describe("share next actions", () => {
       "上下文 公司、电话、无上下文；标签 客户、无标签；重要性 一般、较高；紧急度 极高",
     );
     expect(snapshot.total).toBe(2);
+    expect(formatShareText(edit(snapshot), t).split("\n")[1]).toBe(
+      "筛选：上下文 公司、电话、无上下文；标签 客户、无标签；重要性 一般、较高；紧急度 极高 · 共 2 项",
+    );
     expect(
       snapshot.sections.flatMap(({ items }) =>
         items.map(({ taskId }) => taskId),
@@ -294,7 +297,7 @@ describe("share next actions", () => {
           { kind: "paragraph", text: "给团队。" },
           { kind: "paragraph", text: "筛选：标签 客户 · 共 1 项" },
           {
-            kind: "section",
+            kind: "task-section",
             items: [
               {
                 taskId: 2,

@@ -1,10 +1,12 @@
+import { projectProgress } from "../../domain/project/progress";
 import type { ProjectId } from "../../domain/project/project";
-import { t } from "../../shared/l10n/l10n";
-import {
-  type ProjectShareItem,
-  type ProjectShareSnapshot,
-  projectShareProgress,
+import { NotAProjectError } from "../ports/task-repository";
+import { shareName } from "../share/share-format";
+import type {
+  ProjectShareItem,
+  ProjectShareSnapshot,
 } from "../share/share-snapshot";
+import { summarizeProjects } from "./project-nodes";
 import { projectRootTasks } from "./read-all-tasks";
 import {
   readTodaysTaskGraph,
@@ -21,7 +23,7 @@ export function createReadProjectShare(
     const project = snapshot.projects?.find(
       ({ project }) => project.id === id,
     )?.project;
-    if (!project) throw new Error(t("This block is no longer a project"));
+    if (!project) throw new NotAProjectError(id);
 
     const items: ProjectShareItem[] = [];
     const visit = ({ task }: (typeof graph.relations.tasks)[number]) => {
@@ -29,16 +31,20 @@ export function createReadProjectShare(
       graph.relations.childrenOf(task.id).forEach(visit);
     };
     projectRootTasks(graph, id).forEach(visit);
-    const sections = [{ items }];
+    const tasks = summarizeProjects(snapshot, graph).get(id)?.tasks ?? [];
     return {
       kind: "project",
-      defaultTitle: project.text.trim() ? project.text : t("(No text)"),
+      defaultTitle: shareName(project.text),
       date: today,
       generatedAt: now,
       status: project.status,
       goal: project.goal,
-      progress: projectShareProgress(sections),
-      sections,
+      progress: projectProgress(tasks),
+      taskCounts: {
+        done: tasks.filter(({ status }) => status === "done").length,
+        total: tasks.length,
+      },
+      sections: [{ items }],
     };
   };
 }
