@@ -294,20 +294,16 @@ export function ShareWindow<Snapshot extends ShareSnapshot>(props: {
                 <CompositionInput
                   id={noteInputId}
                   value={note}
-                  placeholder={t("Add a note under the title")}
+                  placeholder={t("Custom text under the title")}
                   onChange={(event: React.ChangeEvent<HTMLInputElement>) => {
                     clearFeedback();
                     setNote(event.target.value);
                   }}
                 />
               </label>
-              {props.canHideTasks !== false && (
+              {props.canHideTasks !== false && hidden.size > 0 && (
                 <div className="nextaction-share-hidden">
-                  <span>
-                    {hidden.size
-                      ? t("Hidden items")
-                      : t("Hide any tasks you do not want to share.")}
-                  </span>
+                  <span>{t("Hidden items")}</span>
                   {[...hidden].map((id) => {
                     const item = items.find((entry) => entry.taskId === id);
                     return item ? (
