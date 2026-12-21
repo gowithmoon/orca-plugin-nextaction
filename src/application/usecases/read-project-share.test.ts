@@ -3,6 +3,8 @@ import { createFixedClock } from "../../../tests/fixed-clock";
 import { createFixedDayBoundary } from "../../../tests/fixed-day-boundary";
 import { createFixedStartPreviewDays } from "../../../tests/fixed-start-preview-days";
 import { createInMemoryTaskRepository } from "../../../tests/in-memory-task-repository";
+import { progressValue } from "../../domain/project/progress";
+import { NotAProjectError } from "../ports/task-repository";
 import { createReadProjectShare } from "./read-project-share";
 
 const now = new Date(2026, 9, 19, 3);
@@ -58,7 +60,8 @@ describe("read project share", () => {
       defaultTitle: "Website",
       status: "active",
       goal: "Ship the new site",
-      progress: { done: 3, total: 5 },
+      progress: { kind: "measured", done: 12, total: 21 },
+      taskCounts: { done: 3, total: 5 },
       date: { year: 2026, month: 10, day: 18 },
       generatedAt: now,
       sections: [
@@ -82,11 +85,44 @@ describe("read project share", () => {
     expect(await readShare(1)).toMatchObject({
       defaultTitle: "Website",
       goal: null,
-      progress: { done: 0, total: 0 },
+      progress: { kind: "noTasks" },
+      taskCounts: { done: 0, total: 0 },
       sections: [{ items: [] }],
     });
-    await expect(readShare(2)).rejects.toThrow(
-      "This block is no longer a project",
+    await expect(readShare(2)).rejects.toEqual(new NotAProjectError(2));
+  });
+
+  it("weighs counted tasks including those with a done ancestor without changing task statuses or counts", async () => {
+    const { repository, readShare } = setup();
+    repository.addProject({ id: 1, text: "Website" });
+    const recurrence = {
+      kind: "rule",
+      rule: { basis: "schedule", period: { interval: 1, unit: "day" } },
+    } as const;
+    repository.addTask(
+      { id: 11, status: "someday", effort: 7 },
+      { parentId: 1 },
     );
+    repository.addTask(
+      { id: 12, status: "done", effort: 7, recurrence },
+      { parentId: 1 },
+    );
+
+    const uncounted = await readShare(1);
+    expect(uncounted.progress).toEqual({ kind: "uncounted" });
+    expect(progressValue(uncounted.progress)).toBeNull();
+    expect(uncounted.taskCounts).toEqual({ done: 1, total: 2 });
+
+    repository.addTask({ id: 13, status: "done", effort: 2 }, { parentId: 1 });
+    repository.addTask({ id: 14, status: "todo", effort: 3 }, { parentId: 13 });
+    repository.addTask({ id: 15, status: "todo", effort: 1 }, { parentId: 1 });
+
+    const measured = await readShare(1);
+    expect(measured.progress).toEqual({ kind: "measured", done: 5, total: 6 });
+    expect(progressValue(measured.progress)).toBe(83);
+    expect(measured.taskCounts).toEqual({ done: 2, total: 5 });
+    expect(
+      measured.sections[0]?.items.find(({ taskId }) => taskId === 14)?.mark,
+    ).toBe("todo");
   });
 });

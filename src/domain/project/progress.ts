@@ -57,6 +57,13 @@ export function projectProgress(
   return { kind: "measured", done, total };
 }
 
+/** Progress out of 100, rounded down; null when nothing counts. */
+export function progressValue(progress: ProjectProgress): number | null {
+  return progress.kind === "measured"
+    ? Math.floor((100 * progress.done) / progress.total)
+    : null;
+}
+
 /**
  * The project lacks a next action (GLOSSARY: 缺少下一步行动): active, its
  * start reached (`started`, the start preview days counted), and none of its

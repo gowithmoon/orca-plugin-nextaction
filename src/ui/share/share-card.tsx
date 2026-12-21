@@ -68,7 +68,7 @@ export function ShareCard(
             />
             <ShareCardCheckPath />
           </svg>
-          {t("${brand}", { brand: "NextAction" })}
+          {t("NextAction")}
         </span>
         <span>{t("Generated ${dateTime}", { dateTime })}</span>
       </footer>

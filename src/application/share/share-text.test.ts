@@ -56,13 +56,13 @@ describe("share text", () => {
 
   it("puts the title, date and note before the scheduled and unscheduled lists, without a footer", () => {
     expect(text(snapshot(), new Set(), "Stand-up", "For the team.")).toBe(
-      "Stand-up · 2026/10/8\nFor the team.\n\n- ✅ 8:05–9:30 Finished\n- ⏭️ 10:00–11:00 Skipped (Skipped)\n\nUnscheduled\n- ⬜ Still to do",
+      "Stand-up · 2026/10/8\nFor the team.\n\n- ✅ 08:05–09:30 Finished\n- ⏭️ 10:00–11:00 Skipped (Skipped)\n\nUnscheduled\n- ⬜ Still to do",
     );
   });
 
   it("omits an empty section without changing the order or wording of the other section", () => {
     expect(text(snapshot(), new Set([3]))).toBe(
-      "My Day · 2026/10/8\n\n- ✅ 8:05–9:30 Finished\n- ⏭️ 10:00–11:00 Skipped (Skipped)",
+      "My Day · 2026/10/8\n\n- ✅ 08:05–09:30 Finished\n- ⏭️ 10:00–11:00 Skipped (Skipped)",
     );
     expect(text(snapshot(), new Set([1, 2]))).toBe(
       "My Day · 2026/10/8\n\nUnscheduled\n- ⬜ Still to do",
@@ -78,7 +78,7 @@ describe("share text", () => {
   it("localizes the date, skipped suffix, heading, and empty message in Chinese", () => {
     setupL10N("zh-CN", { "zh-CN": zhCN });
     expect(text(snapshot())).toBe(
-      "我的一天 · 2026年10月8日\n\n- ✅ 8:05–9:30 Finished\n- ⏭️ 10:00–11:00 Skipped（已跳过）\n\n未排期\n- ⬜ Still to do",
+      "我的一天 · 2026年10月8日\n\n- ✅ 08:05–09:30 Finished\n- ⏭️ 10:00–11:00 Skipped（已跳过）\n\n未排期\n- ⬜ Still to do",
     );
     expect(text(snapshot(), new Set([1, 2, 3]), "", "给团队。")).toBe(
       "我的一天 · 2026年10月8日\n给团队。\n今天还没有安排任务。",

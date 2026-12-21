@@ -25,7 +25,7 @@ function StatsShareChart({
   snapshot: StatsShare;
   number: Intl.NumberFormat;
 }) {
-  const { chart } = snapshot.card;
+  const chart = snapshot.card.chart;
   const { scale } = snapshot.period;
   const formatter = new Intl.DateTimeFormat(orca.state.locale, {
     timeZone: "UTC",
@@ -35,14 +35,14 @@ function StatsShareChart({
         ? { weekday: "short" }
         : { day: "numeric" }),
   });
-  const most = Math.max(1, ...chart.items.map((cell) => cell.completions));
+  const most = Math.max(1, ...chart.map((cell) => cell.completions));
   return (
     <figure className="nextaction-share-stats-chart">
       <figcaption className="nextaction-share-card-heading">
         {chartLabel(scale)}
       </figcaption>
       <ul className="nextaction-share-stats-columns">
-        {chart.items.map(({ first, completions }) => {
+        {chart.map(({ first, completions }) => {
           const date = formatter.format(
             Date.UTC(first.year, first.month - 1, first.day),
           );
@@ -57,7 +57,6 @@ function StatsShareChart({
           );
         })}
       </ul>
-      <ShareCardRemaining count={chart.remaining} />
     </figure>
   );
 }

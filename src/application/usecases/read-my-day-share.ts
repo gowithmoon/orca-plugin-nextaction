@@ -19,14 +19,13 @@ function shareItem(item: MyDayItem): MyDayShareItem {
 export function createReadMyDayShare(
   readMyDay: ReadMyDay,
   clock: Clock,
-  defaultTitle: string,
 ): ReadMyDayShare {
   return async () => {
     const generatedAt = clock.now();
     const read = await readMyDay();
     return {
       kind: "my-day",
-      defaultTitle,
+      defaultTitle: t("My Day"),
       date: {
         year: read.range.start.getFullYear(),
         month: read.range.start.getMonth() + 1,

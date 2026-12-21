@@ -1,17 +1,9 @@
 import type { t as translate } from "../../shared/l10n/l10n";
 import type { EditedShareSnapshot } from "./share-edits";
+import { shareName } from "./share-format";
 import type { NextActionsShareItem } from "./share-snapshot";
 
 type Translate = typeof translate;
-
-export function interpolate(
-  template: string,
-  values: Record<string, string>,
-): string {
-  return template.replace(/\$\{([^}]+)\}/g, (placeholder, name: string) =>
-    Object.hasOwn(values, name) ? (values[name] ?? placeholder) : placeholder,
-  );
-}
 
 export function nextActionsShareSummary(
   { filterDescription, total }: EditedShareSnapshot<"next-actions">,
@@ -20,7 +12,7 @@ export function nextActionsShareSummary(
   const count =
     total === 1 ? t("1 item") : t("${count} items", { count: String(total) });
   return filterDescription
-    ? interpolate(t("Filter: ${filter} · ${count}"), {
+    ? t("Filter: ${filter} · ${count}", {
         filter: filterDescription,
         count,
       })
@@ -41,9 +33,9 @@ export function nextActionsShareDue(
   const date = showYear
     ? t("${year}/${month}/${day}", values)
     : t("${month}/${day}", values);
-  return interpolate(due.overdue ? t("Overdue ${date}") : t("Due ${date}"), {
-    date,
-  });
+  return due.overdue
+    ? t("Overdue ${date}", { date })
+    : t("Due ${date}", { date });
 }
 
 function nextActionsShareTextItem(item: NextActionsShareItem, t: Translate) {
@@ -53,14 +45,12 @@ function nextActionsShareTextItem(item: NextActionsShareItem, t: Translate) {
     item.due ? nextActionsShareDue(item.due, t) : "",
   ].filter(Boolean);
   return {
-    name: item.name.trim() ? item.name : t("(No text)"),
+    name: shareName(item.name, t),
     reference: {
       taskId: item.taskId,
       prefix: "",
       suffix: details.length
-        ? interpolate(t(" (${details})"), {
-            details: details.join(t(", ")),
-          })
+        ? t(" (${details})", { details: details.join(t(", ")) })
         : "",
     },
   };

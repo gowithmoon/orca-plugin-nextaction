@@ -70,6 +70,7 @@ import {
 import type { ShareJournalActions } from "../../hooks/use-write-share-to-journal";
 import { usePanel, useWithoutSidePane } from "../../panel/panel-context";
 import type { PanelView } from "../../panel/panel-views";
+import { ShareButton } from "../../share/share-button";
 import type { ShareCardTheme } from "../../share/share-card";
 import type { TaskMenuItems } from "../../task-menu/menu-items";
 import {
@@ -603,31 +604,24 @@ export function createMyDayView(deps: MyDayViewDeps): PanelView {
   function MyDayView() {
     const today = useToday(deps.today, deps.dayBoundaryChanges);
     const boundaryChanges = useBoundaryChanges(deps.dayBoundaryChanges);
-    const { Button, Tooltip } = orca.components;
     return (
       <div className="nextaction-my-day">
         <ViewHeader
           title={t("My Day")}
           actions={
-            <Tooltip text={t("Share")}>
-              <Button
-                variant="plain"
-                aria-label={t("Share")}
-                onClick={() =>
-                  deps.openShareWindow(
-                    <ShareMyDayWindow
-                      readMyDayShare={deps.readMyDayShare}
-                      shareCardTheme={deps.shareCardTheme}
-                      shareJournal={deps.shareJournal}
-                      notify={deps.taskActions.notify}
-                      onClose={() => deps.openShareWindow(null)}
-                    />,
-                  )
-                }
-              >
-                <i className="ti ti-share" aria-hidden="true" />
-              </Button>
-            </Tooltip>
+            <ShareButton
+              onClick={() =>
+                deps.openShareWindow(
+                  <ShareMyDayWindow
+                    readMyDayShare={deps.readMyDayShare}
+                    shareCardTheme={deps.shareCardTheme}
+                    shareJournal={deps.shareJournal}
+                    notify={deps.taskActions.notify}
+                    onClose={() => deps.openShareWindow(null)}
+                  />,
+                )
+              }
+            />
           }
         />
         {/* A new day, or a new day boundary, mounts the content afresh:

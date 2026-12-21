@@ -1,6 +1,5 @@
 import type { TaskId } from "../../domain/task/task";
 import {
-  projectShareProgress,
   type ShareCardItems,
   type ShareItem,
   type ShareSection,
@@ -79,7 +78,6 @@ export function applyShareEdits(
       ...snapshot,
       ...content,
       sections,
-      progress: projectShareProgress(sections),
       card: shareCardItems(open),
     };
   }

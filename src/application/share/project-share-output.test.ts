@@ -31,7 +31,10 @@ function snapshot(
     goal,
     date: { year: 2026, month: 10, day: 18 },
     generatedAt: new Date(2026, 9, 18, 22),
-    progress: {
+    progress: tasks.length
+      ? { kind: "measured", done: 4, total: 19 }
+      : { kind: "noTasks" },
+    taskCounts: {
       done: tasks.filter(({ mark }) => mark === "done").length,
       total: tasks.length,
     },
@@ -57,13 +60,14 @@ describe("project share outputs", () => {
       ),
     ).toEqual(Array.from({ length: 12 }, (_, index) => index + 11));
     expect(share.card.remaining).toBe(1);
-    expect(share.progress).toEqual({ done: 1, total: 14 });
+    expect(share.progress).toEqual({ kind: "measured", done: 4, total: 19 });
+    expect(share.taskCounts).toEqual({ done: 2, total: 16 });
     expect(formatShareText(share, t)).toBe(
       [
         "每周同步（进行中）· 2026年10月18日",
         "给团队",
         "目标：发布新版",
-        "进度：已完成 1 / 14",
+        "进度：已完成 2 / 16",
         "",
         "未完成",
         ...Array.from(
@@ -93,11 +97,10 @@ describe("project share outputs", () => {
         title: "NextAction 每周同步（10月18日）",
         parts: [
           { kind: "paragraph", text: "给团队" },
-          { kind: "paragraph", text: "项目状态：进行中" },
           { kind: "paragraph", text: "目标：发布新版" },
-          { kind: "paragraph", text: "进度：已完成 1 / 14" },
+          { kind: "paragraph", text: "进度：已完成 2 / 16" },
           {
-            kind: "section",
+            kind: "task-section",
             heading: "未完成",
             items: Array.from({ length: 13 }, (_, index) => ({
               taskId: index + 11,
@@ -106,7 +109,7 @@ describe("project share outputs", () => {
             })),
           },
           {
-            kind: "section",
+            kind: "task-section",
             heading: "已完成",
             items: [{ taskId: 30, prefix: "", suffix: "" }],
           },
@@ -118,7 +121,8 @@ describe("project share outputs", () => {
     const restored = applyShareEdits(original, edit);
     expect(restored.title).toBe("Website");
     expect(restored.card.remaining).toBe(2);
-    expect(restored.progress).toEqual({ done: 2, total: 16 });
+    expect(restored.progress).toEqual(share.progress);
+    expect(restored.taskCounts).toEqual(share.taskCounts);
   });
 
   it("writes an empty project with its default title and no task references", async () => {
@@ -129,14 +133,16 @@ describe("project share outputs", () => {
       formatDate: ({ month, day }) => `${month}/${day}`,
     });
 
-    await write(applyShareEdits(snapshot([], null), edit));
+    const empty = applyShareEdits(snapshot([], null), edit);
+    expect(empty.progress).toEqual({ kind: "noTasks" });
+    expect(empty.card).toEqual({ sections: [], remaining: 0 });
+    await write(empty);
 
     expect(repository.journalShares()).toEqual([
       {
         day: { year: 2026, month: 10, day: 18 },
         title: "NextAction Website (10/18)",
         parts: [
-          { kind: "paragraph", text: "Project status: Active" },
           { kind: "paragraph", text: "Progress: Done 0 / 0" },
           { kind: "paragraph", text: "No tasks to share in this project." },
         ],
@@ -147,7 +153,7 @@ describe("project share outputs", () => {
   it("localizes the date and states, and omits sections with no visible tasks", () => {
     const empty = applyShareEdits(snapshot([], null), edit);
     expect(formatShareText(empty, t)).toBe(
-      "Website (Active) · 10/18/2026\nProgress: Done 0 / 0\nNo tasks to share in this project.",
+      "Website (Active) · 2026/10/18\nProgress: Done 0 / 0\nNo tasks to share in this project.",
     );
 
     const original = snapshot(
@@ -166,14 +172,14 @@ describe("project share outputs", () => {
         t,
       ),
     ).toBe(
-      "Website (Active) · 10/18/2026\nProgress: Done 0 / 4\n\nUnfinished\n- (No text) (Inbox)\n- Test (Doing)\n- Reply (Waiting)\n- Later (Someday)",
+      "Website (Active) · 2026/10/18\nProgress: Done 1 / 5\n\nUnfinished\n- (No text) (Inbox)\n- Test (Doing)\n- Reply (Waiting)\n- Later (Someday)",
     );
     const allDone = applyShareEdits(original, {
       ...edit,
       hiddenTaskIds: new Set([2, 3, 4, 5]),
     });
     expect(formatShareText(allDone, t)).toBe(
-      "Website (Active) · 10/18/2026\nProgress: Done 1 / 1\n\nDone\n- Finished",
+      "Website (Active) · 2026/10/18\nProgress: Done 1 / 5\n\nDone\n- Finished",
     );
     expect(allDone.card).toEqual({ sections: [], remaining: 0 });
     expect(
@@ -184,6 +190,8 @@ describe("project share outputs", () => {
         }),
         t,
       ),
-    ).toBe(formatShareText(empty, t));
+    ).toBe(
+      "Website (Active) · 2026/10/18\nProgress: Done 1 / 5\nNo tasks to share in this project.",
+    );
   });
 });

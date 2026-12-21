@@ -51,7 +51,7 @@ describe("write share to journal", () => {
         parts: [
           { kind: "paragraph", text: "#For the team" },
           {
-            kind: "section",
+            kind: "task-section",
             heading: "Unscheduled",
             items: [{ taskId: 20, prefix: "⏭️ ", suffix: " (Skipped)" }],
           },

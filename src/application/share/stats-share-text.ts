@@ -4,6 +4,7 @@ import type {
 } from "../../domain/stats/distributions";
 import type { NowCounts } from "../../domain/stats/now-counts";
 import type { t as translate } from "../../shared/l10n/l10n";
+import { ratingName } from "../../shared/l10n/rating-name";
 import type { EditedShareSnapshot } from "./share-edits";
 
 type Translate = typeof translate;
@@ -35,22 +36,7 @@ export function statsShareDistributionName(
     case "tag":
       return item.value === null ? t("No tag") : `#${item.value}`;
     case "importance":
-      switch (item.value) {
-        case 1:
-          return t("Lowest");
-        case 2:
-          return t("Very low");
-        case 3:
-          return t("Low");
-        case 4:
-          return t("Medium");
-        case 5:
-          return t("High");
-        case 6:
-          return t("Very high");
-        case 7:
-          return t("Highest");
-      }
+      return ratingName(item.value, t);
   }
 }
 

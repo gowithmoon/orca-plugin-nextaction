@@ -1,5 +1,6 @@
 import type * as React from "react";
 import type { EditedShareSnapshot } from "../../../application/share/share-edits";
+import { shareName } from "../../../application/share/share-format";
 import type { MyDayShareItem } from "../../../application/share/share-snapshot";
 import type { TaskId } from "../../../domain/task/task";
 import { t } from "../../../shared/l10n/l10n";
@@ -44,7 +45,7 @@ export function MyDayShareCard(props: {
           )}
           <ul className="nextaction-share-card-list">
             {section.items.map(({ taskId, name, schedule, mark }) => {
-              const label = name.trim() ? name : t("(No text)");
+              const label = shareName(name);
               return (
                 <li
                   className="nextaction-share-card-row"

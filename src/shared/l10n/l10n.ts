@@ -17,8 +17,7 @@ export function t(
 
   if (args == null) return template;
 
-  return Object.entries(args).reduce(
-    (str, [name, val]) => str.replaceAll(`\${${name}}`, val),
-    template,
+  return template.replace(/\$\{([^}]+)\}/g, (placeholder, name: string) =>
+    Object.hasOwn(args, name) ? (args[name] ?? placeholder) : placeholder,
   );
 }

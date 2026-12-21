@@ -7,6 +7,8 @@ import {
   projectShareTaskStatus,
 } from "../../../application/share/project-share-text";
 import type { EditedShareSnapshot } from "../../../application/share/share-edits";
+import { shareName } from "../../../application/share/share-format";
+import { progressValue } from "../../../domain/project/progress";
 import type { TaskId } from "../../../domain/task/task";
 import { t } from "../../../shared/l10n/l10n";
 import {
@@ -24,7 +26,8 @@ export function ProjectShareCard(props: {
   onHide: (id: TaskId) => void;
 }) {
   const { snapshot, theme, cardRef, onHide } = props;
-  const { done, total } = snapshot.progress;
+  const { done, total } = snapshot.taskCounts;
+  const progress = progressValue(snapshot.progress);
   const goal = snapshot.goal?.trim();
   const tasks = snapshot.card.sections.flatMap(({ items }) => items);
   return (
@@ -46,13 +49,15 @@ export function ProjectShareCard(props: {
           )}
           {total > 0 && (
             <div className="nextaction-share-card-meter">
-              <div className="nextaction-share-card-track" aria-hidden="true">
-                <div
-                  className="nextaction-share-card-fill"
-                  style={{ width: `${(done / total) * 100}%` }}
-                />
-              </div>
-              <span>{projectShareCount(snapshot.progress, t)}</span>
+              {progress !== null && (
+                <div className="nextaction-share-card-track" aria-hidden="true">
+                  <div
+                    className="nextaction-share-card-fill"
+                    style={{ width: `${progress}%` }}
+                  />
+                </div>
+              )}
+              <span>{projectShareCount(snapshot.taskCounts, t)}</span>
             </div>
           )}
         </div>
@@ -65,7 +70,7 @@ export function ProjectShareCard(props: {
           <h3 className="nextaction-share-card-heading">{t("Unfinished")}</h3>
           <ul className="nextaction-share-card-list">
             {tasks.map(({ taskId, name, mark }) => {
-              const label = name.trim() ? name : t("(No text)");
+              const label = shareName(name);
               return (
                 <li
                   className="nextaction-share-card-row nextaction-share-card-project-row"
